@@ -10,6 +10,7 @@
   <img src="https://img.shields.io/badge/Results-31%20%2F%2031%20Verified-brightgreen?style=flat-square" alt="31/31 Verified" />
   <img src="https://img.shields.io/badge/sorry-0-success?style=flat-square" alt="Zero Sorry" />
   <img src="https://img.shields.io/badge/Axioms-Standard%20Only-lightgrey?style=flat-square" alt="Standard Axioms Only" />
+  <a href="proposition_map.pdf"><img src="https://img.shields.io/badge/Proposition%20Map-PDF-red?style=flat-square" alt="Proposition Map PDF" /></a>
 </p>
 
 <p>
@@ -70,3 +71,45 @@
 ```bash
 lake exe cache get
 lake build
+```
+
+<p>Individual build targets:</p>
+
+```bash
+lake build +EMA       # Our paper's library only (no external corollary proofs)
+lake build +External  # Standalone verification of Nguyen-Cung & Nguyen (2026), Corollary 6
+lake build +Main      # Full library + theorem index, statement checks, and #print axioms audit
+```
+
+<h2>📂 Repository Structure</h2>
+
+```text
+EMA.lean                  Root module for our paper's library
+Main.lean                 Verification entry point (EMA + External + Verification/*)
+proposition_map.pdf       Complete paper-to-Lean proposition correspondence (typeset PDF)
+EMA/
+  Foundations/            Weights q_{T,t}, online/EMA dynamics, quadratic potentials,
+                          and optimizer characterizations (SGD, Momentum, Adam, signSGD, Muon)
+  Tracking/               EMA expansion, variational characterization, worst-case bounds,
+                          potential evolution, and conditional update fluctuations
+  Geometry/               Historical covariance Σ_T, update energy E_T, kernel K_T,
+                          sharp spectral dispersion bounds, stochastic history, predictive memory
+  Generalization/         Historical learning comparison, correlated history, potential stability,
+                          sample propagation, dataset variance & Möbius inversion,
+                          retained exposure bounds, and signed generalization transfer
+  Auxiliary/              Weighted moments, conditional moments, martingales & Pinelis tail bound,
+                          minibatch variance, McDiarmid bounded differences, Hoeffding tools
+External/
+  NguyenCung2026.lean     Umbrella module for the external corollary verification
+  NguyenCung2026/         Standalone formalization of Nguyen-Cung & Nguyen (2026), Corollary 6
+Verification/
+  TheoremRegistry.lean    Elaboration checks (#check) for all main and supporting declarations
+  StatementChecks.lean    Sanity checks on definitions and boundary conventions
+  AxiomAudit.lean         Kernel axiom audit (#print axioms) across all main declarations
+```
+
+<h2>📑 Proposition-to-Code Correspondence</h2>
+
+<p>
+  A complete one-to-one mapping between all 31 mathematical statements in Appendices A to E and their verbatim Lean 4 declarations (with clickable source line links) is provided in <a href="proposition_map.pdf"><code>proposition_map.pdf</code></a>.
+</p>
