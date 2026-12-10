@@ -1,4 +1,4 @@
-# EMA as Gradient Descent on a Moving Quadratic Potential — Lean 4 Formalization
+# Exponential Moving Average: Gradient Descent on Moving Quadratic Potentials — Lean 4 Formalization
 
 This repository contains the Lean 4 formalization of all 31 numbered results (Appendices A–E) from:
 
