@@ -35,20 +35,20 @@ Every Lean 4 declaration below is extracted verbatim with **no omitted hypothese
 
 | Paper Notation | Mathematical Definition | Lean Declaration |
 | :--- | :--- | :--- |
-| $q_{T,0},\, q_{T,t}$ | $q_{T,0}=\beta^T$, $q_{T,t}=(1-\beta)\beta^{T-t}$ ($1\le t\le T$) | `EMA.weight β T t` |
-| $w_{t+1}$ | $w_0$ given, $w_{t+1}=w_t-\alpha_t u_t$ | `EMA.online w₀ α u` |
-| $\tilde{w}_{t+1}$ | $\tilde{w}_0=w_0$, $\tilde{w}_{t+1}=\beta\tilde{w}_t+(1-\beta)w_{t+1}$ | `EMA.ema β w` |
-| $e_t$ | $e_t = \tilde{w}_t - w_t$ | `EMA.lag β w t` |
-| $\phi_t(z; H)$ | $\frac{1}{2}\langle z - w_{t+1}, H(z - w_{t+1})\rangle$ | `EMA.phi H w t z` |
-| $Q_T(z; H)$ | $\sum_{t=0}^T q_{T,t}\phi_{t-1}(z;H)$ (indexed via `quadPot H (w t) z`) | `EMA.histPot β H w T z` |
-| $c_T$ | $c_T = Q_T(\tilde{w}_T; I) = \min_z Q_T(z; I)$ | `EMA.histMin β w T` |
-| $\Sigma_T$ | $\sum_{t=0}^T q_{T,t}(w_t-\tilde{w}_T)(w_t-\tilde{w}_T)^\top$ | `EMA.histCov` / `EMA.histCovMat` |
-| $E_T$ | $(1-\beta)\sum_{t=0}^{T-1}\alpha_t^2 \beta^{T-t} u_t u_t^\top$ | `EMA.updateEnergy` / `EMA.updateEnergyMat` |
-| $(K_T)_{i,j}$ | $\beta^{T-\min(i,j)}(1-\beta^{T-\max(i,j)})$ | `EMA.histKernel β T i j` |
-| $\mathcal{L}_P,\ \mathcal{L}_S,\ p_T$ | Population risk, empirical risk, objective lag $\sum_{t=0}^T q_{T,t}\mathcal{L}(w_t)-\mathcal{L}(w_T)$ | `EMA.popRisk`, `EMA.empRisk`, `EMA.objLag` |
-| $h_k,\ \rho_T(r)$ | Response kernel $h_k$ and finite-horizon remainder $\rho_T(r)$ | `EMA.responseKernel`, `EMA.rhoT` |
-| $\chi_T(\beta, r),\ \chi_T^*(\beta, r)$ | Temporal correlation kernel and stationary history factor | `EMA.chiT`, `EMA.chiStar` |
-| $p_\delta,\ c_\eta$ | $p_\delta=\log(e^2/\delta)$, $c_\eta=\sqrt{1-1/N}+\sqrt{\log(1/\eta)}$ | `EMA.pDelta`, `EMA.cEta` |
+| $`q_{T,0},\, q_{T,t}`$ | $`q_{T,0}=\beta^T`$, $`q_{T,t}=(1-\beta)\beta^{T-t}`$ ($`1\le t\le T`$) | `EMA.weight β T t` |
+| $`w_{t+1}`$ | $`w_0`$ given, $`w_{t+1}=w_t-\alpha_t u_t`$ | `EMA.online w₀ α u` |
+| $`\tilde{w}_{t+1}`$ | $`\tilde{w}_0=w_0`$, $`\tilde{w}_{t+1}=\beta\tilde{w}_t+(1-\beta)w_{t+1}`$ | `EMA.ema β w` |
+| $`e_t`$ | $`e_t = \tilde{w}_t - w_t`$ | `EMA.lag β w t` |
+| $`\phi_t(z; H)`$ | $`\frac{1}{2}\langle z - w_{t+1}, H(z - w_{t+1})\rangle`$ | `EMA.phi H w t z` |
+| $`Q_T(z; H)`$ | $`\sum_{t=0}^T q_{T,t}\phi_{t-1}(z;H)`$ (indexed via `quadPot H (w t) z`) | `EMA.histPot β H w T z` |
+| $`c_T`$ | $`c_T = Q_T(\tilde{w}_T; I) = \min_z Q_T(z; I)`$ | `EMA.histMin β w T` |
+| $`\Sigma_T`$ | $`\sum_{t=0}^T q_{T,t}(w_t-\tilde{w}_T)(w_t-\tilde{w}_T)^\top`$ | `EMA.histCov` / `EMA.histCovMat` |
+| $`E_T`$ | $`(1-\beta)\sum_{t=0}^{T-1}\alpha_t^2 \beta^{T-t} u_t u_t^\top`$ | `EMA.updateEnergy` / `EMA.updateEnergyMat` |
+| $`(K_T)_{i,j}`$ | $`\beta^{T-\min(i,j)}(1-\beta^{T-\max(i,j)})`$ | `EMA.histKernel β T i j` |
+| $`\mathcal{L}_P,\ \mathcal{L}_S,\ p_T`$ | Population risk, empirical risk, objective lag $`\sum_{t=0}^T q_{T,t}\mathcal{L}(w_t)-\mathcal{L}(w_T)`$ | `EMA.popRisk`, `EMA.empRisk`, `EMA.objLag` |
+| $`h_k,\ \rho_T(r)`$ | Response kernel $`h_k`$ and finite-horizon remainder $`\rho_T(r)`$ | `EMA.responseKernel`, `EMA.rhoT` |
+| $`\chi_T(\beta, r),\ \chi_T^*(\beta, r)`$ | Temporal correlation kernel and stationary history factor | `EMA.chiT`, `EMA.chiStar` |
+| $`p_\delta,\ c_\eta`$ | $`p_\delta=\log(e^2/\delta)`$, $`c_\eta=\sqrt{1-1/N}+\sqrt{\log(1/\eta)}`$ | `EMA.pDelta`, `EMA.cEta` |
 
 ## Appendix A
 
@@ -56,9 +56,9 @@ Every Lean 4 declaration below is extracted verbatim with **no omitted hypothese
 
 **Paper Statement**
 
-For $T \ge 0$ and $\beta \in (0,1)$, let $q_{T,0} = \beta^T$ and $q_{T,t} = (1-\beta)\beta^{T-t}$ for $1 \le t \le T$. Then:
-1. $q_{T,t} > 0$ for all $0 \le t \le T$ and $\sum_{t=0}^T q_{T,t} = 1$;
-2. $\tilde{w}_T = \sum_{t=0}^T q_{T,t} w_t = w_0 - \sum_{t=0}^{T-1}\alpha_t(1-\beta^{T-t}) u_t$.
+For $`T \ge 0`$ and $`\beta \in (0,1)`$, let $`q_{T,0} = \beta^T`$ and $`q_{T,t} = (1-\beta)\beta^{T-t}`$ for $`1 \le t \le T`$. Then:
+1. $`q_{T,t} > 0`$ for all $`0 \le t \le T`$ and $`\sum_{t=0}^T q_{T,t} = 1`$;
+2. $`\tilde{w}_T = \sum_{t=0}^T q_{T,t} w_t = w_0 - \sum_{t=0}^{T-1}\alpha_t(1-\beta^{T-t}) u_t`$.
 
 **Lean 4 Declarations (Verbatim)**
 
@@ -73,21 +73,21 @@ theorem ema_expansion {β : ℝ} (hβ0 : 0 < β) (hβ1 : β < 1) (w₀ : E) (α 
       = w₀ - ∑ t ∈ range T, (α t * (1 - β ^ (T - t))) • u t
 ```
 
-**Correspondence Note:** Stated in a general real normed space `E` (strictly generalizing $\mathbb{R}^d$). `range (T + 1)` indexes $0 \le t \le T$ and `range T` indexes $0 \le t \le T - 1$.
+**Correspondence Note:** Stated in a general real normed space `E` (strictly generalizing $`\mathbb{R}^d`$). `range (T + 1)` indexes $`0 \le t \le T`$ and `range T` indexes $`0 \le t \le T - 1`$.
 
 ### 2. Property A.4 (Variational characterization of EMA)
 
 **Paper Statement**
 
-EMA is gradient descent on $\phi_t(z) = \frac{1}{2}\Vert z - w_{t+1}\Vert^2$ with step size $1-\beta$, admits the update expansion, and is the unique proximal minimizer:
+EMA is gradient descent on $`\phi_t(z) = \frac{1}{2}\Vert z - w_{t+1}\Vert^2`$ with step size $`1-\beta`$, admits the update expansion, and is the unique proximal minimizer:
 
-$$
+```math
 \tilde{w}_{t+1} - \tilde{w}_t = -(1-\beta)\nabla\phi_t(\tilde{w}_t) = -(1-\beta)\sum_{s=0}^t \alpha_s \beta^{t-s} u_s,
-$$
+```
 
-$$
+```math
 \lbrace \tilde{w}_{t+1}\rbrace = \arg\min_{z}\left\lbrace \phi_t(z) + \frac{\beta}{2(1-\beta)}\Vert z - \tilde{w}_t\Vert^2\right\rbrace.
-$$
+```
 
 **Lean 4 Declarations (Verbatim)**
 
@@ -106,19 +106,19 @@ theorem moving_quadratic_potential [CompleteSpace E] {β : ℝ} (_hβ0 : 0 < β)
       = {ema β (online w₀ α u) (t + 1)}
 ```
 
-**Correspondence Note:** `[CompleteSpace E]` ensures the Riesz gradient exists in an arbitrary real Hilbert space (automatic for $\mathbb{R}^d$). Equality of the minimizer set to the singleton `{ema β ... (t + 1)}` encodes existence and uniqueness.
+**Correspondence Note:** `[CompleteSpace E]` ensures the Riesz gradient exists in an arbitrary real Hilbert space (automatic for $`\mathbb{R}^d`$). Equality of the minimizer set to the singleton `{ema β ... (t + 1)}` encodes existence and uniqueness.
 
 ### 3. Property A.5 (Characterization of optimizer updates)
 
 **Paper Statement**
 
-Under Assumption A.2(4) ($\Vert g_t\Vert_2 \le G$), $\beta_1, \beta_2 \in [0,1)$, $\varepsilon > 0$, and parameter shape $p \times q$ ($d = pq$):
-- **SGD**: $\Vert g_t\Vert_2 \le G$, $\kappa_t = 1$;
-- **Momentum**: $\Vert m_t\Vert_2 \le G(1-\beta_1^{t+1})$, $\kappa_t = 1-\beta_1$;
-- **Adam**: $\Vert u_t\Vert_\infty \le C_{\text{Adam},\infty}(t)$, $\Vert u_t\Vert_2 \le C_{\text{Adam},2}(t)$, and $\kappa_t = \kappa_{\text{Adam}}(t)$ (with $0/0=0$ and $a^2/0=+\infty$);
-- **signSGD**: $\Vert \operatorname{sign}(g_t)\Vert_2 \le \sqrt{pq}$, $\kappa_t = +\infty$;
-- **Muon**: $\Vert \operatorname{pol}(M_t)\Vert_F \le \sqrt{\min(p,q)}$ where $\operatorname{pol}(P D R^\top) = P R^\top$ for any compact SVD, $\kappa_t = +\infty$;
-- Uniform envelope Eq. (A.23), $t$-independent bound $\max\lbrace G, \sqrt{pq}, G/\varepsilon\rbrace$, and measurability of the SGD/Momentum/Adam maps.
+Under Assumption A.2(4) ($`\Vert g_t\Vert_2 \le G`$), $`\beta_1, \beta_2 \in [0,1)`$, $`\varepsilon > 0`$, and parameter shape $`p \times q`$ ($`d = pq`$):
+- **SGD**: $`\Vert g_t\Vert_2 \le G`$, $`\kappa_t = 1`$;
+- **Momentum**: $`\Vert m_t\Vert_2 \le G(1-\beta_1^{t+1})`$, $`\kappa_t = 1-\beta_1`$;
+- **Adam**: $`\Vert u_t\Vert_\infty \le C_{\text{Adam},\infty}(t)`$, $`\Vert u_t\Vert_2 \le C_{\text{Adam},2}(t)`$, and $`\kappa_t = \kappa_{\text{Adam}}(t)`$ (with $`0/0=0`$ and $`a^2/0=+\infty`$);
+- **signSGD**: $`\Vert \operatorname{sign}(g_t)\Vert_2 \le \sqrt{pq}`$, $`\kappa_t = +\infty`$;
+- **Muon**: $`\Vert \operatorname{pol}(M_t)\Vert_F \le \sqrt{\min(p,q)}`$ where $`\operatorname{pol}(P D R^\top) = P R^\top`$ for any compact SVD, $`\kappa_t = +\infty`$;
+- Uniform envelope Eq. (A.23), $`t`$-independent bound $`\max\lbrace G, \sqrt{pq}, G/\varepsilon\rbrace`$, and measurability of the SGD/Momentum/Adam maps.
 
 **Lean 4 Declarations (Verbatim)**
 
@@ -152,7 +152,7 @@ theorem optimizer_updates {p q : ℕ} (hp : 0 < p) (hq : 0 < q) {β₁ β₂ ε 
         κ * l2norm (x t - y t) < l2norm (muonUpdate β₁ x t - muonUpdate β₁ y t))
 ```
 
-- **`EMA.optimizer_uniform_bound`** (Eq. A.23 and $t$-independent envelope): [`EMA/Foundations/OptimizerUpdates.lean#L209`](EMA/Foundations/OptimizerUpdates.lean#L209)
+- **`EMA.optimizer_uniform_bound`** (Eq. A.23 and $`t`$-independent envelope): [`EMA/Foundations/OptimizerUpdates.lean#L209`](EMA/Foundations/OptimizerUpdates.lean#L209)
 ```lean
 theorem optimizer_uniform_bound {p q : ℕ} (hq : 0 < q) {β₁ β₂ ε G : ℝ}
     (hβ₁0 : 0 ≤ β₁) (hβ₁1 : β₁ < 1) (hβ₂0 : 0 ≤ β₂) (hβ₂1 : β₂ < 1) (hε : 0 < ε) (hG : 0 < G)
@@ -194,7 +194,7 @@ theorem pol_of_svd {r : ℕ} (P : Matrix (Fin p) (Fin r) ℝ) (R : Matrix (Fin q
     pol (P * diagonal σ * Rᵀ) = P * Rᵀ
 ```
 
-**Correspondence Note:** $\kappa_t = +\infty$ for signSGD and Muon is formalized as: for every finite $\kappa \in \mathbb{R}$, there exist admissible gradients (sharing identical history for Muon) violating $\kappa$-Lipschitzness. `pol` is defined spectrally and proved equal to $P R^\top$ for any compact SVD via `pol_of_svd`.
+**Correspondence Note:** $`\kappa_t = +\infty`$ for signSGD and Muon is formalized as: for every finite $`\kappa \in \mathbb{R}`$, there exist admissible gradients (sharing identical history for Muon) violating $`\kappa`$-Lipschitzness. `pol` is defined spectrally and proved equal to $`P R^\top`$ for any compact SVD via `pol_of_svd`.
 
 ## Appendix B
 
@@ -202,13 +202,13 @@ theorem pol_of_svd {r : ℕ} (P : Matrix (Fin p) (Fin r) ℝ) (R : Matrix (Fin q
 
 **Paper Statement**
 
-Under Assumption A.2(6) ($\Vert u_t\Vert \le G$, $\alpha_t > 0$), for $T \ge 1$:
-1. $\Vert \tilde{w}_T - w_T\Vert \le G\sum_{t=0}^{T-1}\alpha_t\beta^{T-t}$, which is sharp without a domain diameter constraint;
-2. If all iterates stay in a set $W$ of diameter at most $D$ (Eq. B.1):
+Under Assumption A.2(6) ($`\Vert u_t\Vert \le G`$, $`\alpha_t > 0`$), for $`T \ge 1`$:
+1. $`\Vert \tilde{w}_T - w_T\Vert \le G\sum_{t=0}^{T-1}\alpha_t\beta^{T-t}`$, which is sharp without a domain diameter constraint;
+2. If all iterates stay in a set $`W`$ of diameter at most $`D`$ (Eq. B.1):
 
-$$
+```math
 \Vert \tilde{w}_T - w_T\Vert \le \sum_{t=0}^{T-1} q_{T,t}\min\Big\lbrace D,\, G\sum_{s=t}^{T-1}\alpha_s\Big\rbrace \le \min\Big\lbrace \beta D,\, G\sum_{t=0}^{T-1}\alpha_t\beta^{T-t}\Big\rbrace.
-$$
+```
 
 **Lean 4 Declarations (Verbatim)**
 
@@ -227,19 +227,19 @@ theorem worst_case [Nontrivial E] {β : ℝ} (hβ0 : 0 < β) (hβ1 : β < 1) {G 
           ≤ min (β * D) (G * ∑ t ∈ range T, α t * β ^ (T - t))
 ```
 
-**Correspondence Note:** `[Nontrivial E]` ensures a unit vector exists for the sharpness witness (automatic for $\mathbb{R}^d$, $d \ge 1$). `Ico t T` is $\lbrace s \mid t \le s < T\rbrace$.
+**Correspondence Note:** `[Nontrivial E]` ensures a unit vector exists for the sharpness witness (automatic for $`\mathbb{R}^d`$, $`d \ge 1`$). `Ico t T` is $`\lbrace s \mid t \le s < T\rbrace`$.
 
 ### 5. Proposition B.2 (Evolution and accumulation of the moving potential)
 
 **Paper Statement**
 
-With $c_T = Q_T(\tilde{w}_T; I)$:
-1. $c_T = \min_z Q_T(z; I)$ and $c_T = (1-\beta)\sum_{t=0}^{T-1}\beta^{T-t}\phi_t(\tilde{w}_t; I)$;
-2. For every symmetric $H$ and $0 \le T_0 \le T$ (Eq. B.9):
+With $`c_T = Q_T(\tilde{w}_T; I)`$:
+1. $`c_T = \min_z Q_T(z; I)`$ and $`c_T = (1-\beta)\sum_{t=0}^{T-1}\beta^{T-t}\phi_t(\tilde{w}_t; I)`$;
+2. For every symmetric $`H`$ and $`0 \le T_0 \le T`$ (Eq. B.9):
 
-$$
+```math
 Q_T(\tilde{w}_T; H) = \beta^{T-T_0}\Big(Q_{T_0}(\tilde{w}_{T_0}; H) + (1-\beta^{T-T_0})\phi_{T_0-1}(\tilde{w}_{T_0}; H)\Big) + \sum_{t=T_0}^{T-1}\beta^{T-t}(1-\beta^{T-t})\big(\phi_t(\tilde{w}_t; H) - \phi_{t-1}(\tilde{w}_t; H)\big).
-$$
+```
 
 **Lean 4 Declarations (Verbatim)**
 
@@ -256,17 +256,17 @@ theorem potential_evolution (β : ℝ) (w : ℕ → E) (T : ℕ) :
               * (phi H w t (ema β w t) - quadPot H (w t) (ema β w t))
 ```
 
-**Correspondence Note:** `quadPot H (w T₀) (ema β w T₀)` represents $\phi_{T_0-1}(\tilde{w}_{T_0}; H)$ without negative indices. Holds algebraically for any $\beta \in \mathbb{R}$.
+**Correspondence Note:** `quadPot H (w T₀) (ema β w T₀)` represents $`\phi_{T_0-1}(\tilde{w}_{T_0}; H)`$ without negative indices. Holds algebraically for any $`\beta \in \mathbb{R}`$.
 
 ### 6. Lemma B.3 (Conditional update fluctuations)
 
 **Paper Statement**
 
-For square-integrable adapted updates $u_t = A_t(s_t, g_t)$ with $\Vert u_t\Vert \le G$ a.s., conditional gradient variance $\mathbb{E}[\Vert g_t - \mathbb{E}[g_t\mid\mathcal{F}_t]\Vert^2 \mid \mathcal{F}_t] \le \sigma_t^2$ a.s., and $\kappa_t$-Lipschitz sensitivity on the support of the conditional law of $g_t \mid \mathcal{F}_t$:
+For square-integrable adapted updates $`u_t = A_t(s_t, g_t)`$ with $`\Vert u_t\Vert \le G`$ a.s., conditional gradient variance $`\mathbb{E}[\Vert g_t - \mathbb{E}[g_t\mid\mathcal{F}_t]\Vert^2 \mid \mathcal{F}_t] \le \sigma_t^2`$ a.s., and $`\kappa_t`$-Lipschitz sensitivity on the support of the conditional law of $`g_t \mid \mathcal{F}_t`$:
 
-$$
+```math
 \mathbb{E}\Big\Vert \sum_{t=0}^{T-1}\alpha_t\beta^{T-t}(u_t - \mathbb{E}[u_t\mid\mathcal{F}_t])\Big\Vert^2 \le \sum_{t=0}^{T-1}\alpha_t^2\beta^{2(T-t)}\min\lbrace G^2,\, \kappa_t^2\sigma_t^2\rbrace.
-$$
+```
 
 **Lean 4 Declarations (Verbatim)**
 
@@ -289,7 +289,7 @@ theorem tracking_fluctuations [IsProbabilityMeasure μ]
       ≤ ∑ t ∈ range T, α t ^ 2 * β ^ (2 * (T - t)) * min (G ^ 2) (κ t ^ 2 * σ t ^ 2)
 ```
 
-**Correspondence Note:** Holds on an arbitrary probability space $(\Omega, \mu)$ using the topological support of the regular conditional law `(condLaw (ℱ t) (g t) μ ω).support`.
+**Correspondence Note:** Holds on an arbitrary probability space $`(\Omega, \mu)`$ using the topological support of the regular conditional law `(condLaw (ℱ t) (g t) μ ω).support`.
 
 ## Appendix C
 
@@ -297,15 +297,15 @@ theorem tracking_fluctuations [IsProbabilityMeasure μ]
 
 **Paper Statement**
 
-For $T \ge 1$ and $\beta \in (0,1)$:
-1. There exist unique roots $\theta_T \in (\frac{\pi}{2T+1}, \frac{\pi}{T+1})$ of $\sin((T+1)\theta) - \sqrt{\beta}\sin(T\theta) = 0$ and $\theta'_T \in (\frac{\pi}{T+1}, \frac{2\pi}{2T+1})$ of $\sin((T+1)\theta') + \sqrt{\beta}\sin(T\theta') = 0$;
+For $`T \ge 1`$ and $`\beta \in (0,1)`$:
+1. There exist unique roots $`\theta_T \in (\frac{\pi}{2T+1}, \frac{\pi}{T+1})`$ of $`\sin((T+1)\theta) - \sqrt{\beta}\sin(T\theta) = 0`$ and $`\theta'_T \in (\frac{\pi}{T+1}, \frac{2\pi}{2T+1})`$ of $`\sin((T+1)\theta') + \sqrt{\beta}\sin(T\theta') = 0`$;
 2. In the Loewner order (Eqs. C.1 and C.2):
 
-$$
+```math
 \frac{1}{1+\beta+2\sqrt{\beta}\cos\theta'_T} E_T \preceq \Sigma_T \preceq \frac{1}{1+\beta-2\sqrt{\beta}\cos\theta_T} E_T, \qquad \frac{1}{(1+\sqrt{\beta})^2} E_T \preceq \Sigma_T \preceq \frac{1}{(1-\sqrt{\beta})^2} E_T,
-$$
+```
 
-and all four constants are optimal even for constant step size $\alpha > 0$ and bounded updates $\Vert u_t\Vert \le G$.
+and all four constants are optimal even for constant step size $`\alpha > 0`$ and bounded updates $`\Vert u_t\Vert \le G`$.
 
 **Lean 4 Declarations (Verbatim)**
 
@@ -343,7 +343,7 @@ theorem geometry_energy [Nontrivial E] {β : ℝ} (hβ0 : 0 < β) (hβ1 : β < 1
         C ≤ ((1 + √β) ^ 2)⁻¹))
 ```
 
-- **`EMA.geometry_energy_matrix`** (literal $\mathbb{R}^{d \times d}$ `Matrix.PosSemidef` form): [`EMA/Geometry/MatrixForm.lean#L106`](EMA/Geometry/MatrixForm.lean#L106)
+- **`EMA.geometry_energy_matrix`** (literal $`\mathbb{R}^{d \times d}`$ `Matrix.PosSemidef` form): [`EMA/Geometry/MatrixForm.lean#L106`](EMA/Geometry/MatrixForm.lean#L106)
 ```lean
 theorem geometry_energy_matrix (hd : 1 ≤ d) {β : ℝ} (hβ0 : 0 < β) (hβ1 : β < 1) {T : ℕ}
     (hT : 1 ≤ T) :
@@ -383,16 +383,16 @@ theorem geometry_energy_matrix (hd : 1 ≤ d) {β : ℝ} (hβ0 : 0 < β) (hβ1 :
         C ≤ ((1 + √β) ^ 2)⁻¹))
 ```
 
-**Correspondence Note:** Both the coordinate-free operator form and the literal $\mathbb{R}^{d\times d}$ `Matrix.PosSemidef` form are provided.
+**Correspondence Note:** Both the coordinate-free operator form and the literal $`\mathbb{R}^{d\times d}`$ `Matrix.PosSemidef` form are provided.
 
 ### 8. Theorem C.2 (Finite-time historical potential)
 
 **Paper Statement**
 
-Under Assumptions A.2(1) to (7), with $\bar{u}_t = \mathbb{E}[u_t\mid\mathcal{F}_t]$:
-1. Three-term upper bound Eq. (C.15) combining diameter, spectral, and mean-noise kernel bounds on $\mathbb{E}[c_T]$;
-2. Lower bound $\frac{1-\beta}{2}\sum_{t<T}\alpha_t^2\beta^{T-t}\varsigma_t^2 \le \mathbb{E}[c_T]$ and second-moment bound $\mathbb{E}[c_T^2] \le \frac{\beta D^2(1-\beta^{2T})}{2(1+\beta)}\mathbb{E}[c_T]$ (Eq. C.16);
-3. Constant-step minibatch specialization Eq. (C.17) with batch size $b_0 \ge 1$, $\kappa_t \le \kappa$, and $\Vert \bar{u}_t\Vert_{L^2} \le U$.
+Under Assumptions A.2(1) to (7), with $`\bar{u}_t = \mathbb{E}[u_t\mid\mathcal{F}_t]`$:
+1. Three-term upper bound Eq. (C.15) combining diameter, spectral, and mean-noise kernel bounds on $`\mathbb{E}[c_T]`$;
+2. Lower bound $`\frac{1-\beta}{2}\sum_{t<T}\alpha_t^2\beta^{T-t}\varsigma_t^2 \le \mathbb{E}[c_T]`$ and second-moment bound $`\mathbb{E}[c_T^2] \le \frac{\beta D^2(1-\beta^{2T})}{2(1+\beta)}\mathbb{E}[c_T]`$ (Eq. C.16);
+3. Constant-step minibatch specialization Eq. (C.17) with batch size $`b_0 \ge 1`$, $`\kappa_t \le \kappa`$, and $`\Vert \bar{u}_t\Vert_{L^2} \le U`$.
 
 **Lean 4 Declarations (Verbatim)**
 
@@ -503,15 +503,15 @@ theorem history_constant [IsProbabilityMeasure μ] [FiniteDimensional ℝ E]
             * ∑ t ∈ range T, α ^ 2 * β ^ (T - t))))
 ```
 
-**Correspondence Note:** In `history_constant`, minibatch conditional independence is stated via pairwise product of regular conditional laws `condLaw` so the theorem holds on general probability spaces; no $U \le G$ assumption is needed.
+**Correspondence Note:** In `history_constant`, minibatch conditional independence is stated via pairwise product of regular conditional laws `condLaw` so the theorem holds on general probability spaces; no $`U \le G`$ assumption is needed.
 
 ### 9. Lemma C.3 (Predictive memory defect)
 
 **Paper Statement**
 
-With $\bar{f}_T = \sum_{t=0}^T q_{T,t} f(w_t)$:
-1. Global bound Eq. (C.30): if $J_f$ is $M$-Lipschitz on $\operatorname{conv}\lbrace w_0,\dots,w_T\rbrace$, then $\Vert f(\tilde{w}_T) - \bar{f}_T\Vert \le M c_T = M(1-\beta)\sum_{t<T}\beta^{T-t}\phi_t(\tilde{w}_t)$, sharp for $f(z)=\frac{M}{2}\Vert z\Vert^2$ with optimal coefficient $1$, and $0$ for affine $f$;
-2. Local bound Eq. (C.31): if $J_f$ is $M_t$-Lipschitz on each segment $[\tilde{w}_t, w_{t+1}]$, then $\Vert \bar{f}_T - f(\tilde{w}_T)\Vert \le (1-\beta)\sum_{t<T}\beta^{T-t} M_t\phi_t(\tilde{w}_t)$, sharp with optimal coefficient $1$.
+With $`\bar{f}_T = \sum_{t=0}^T q_{T,t} f(w_t)`$:
+1. Global bound Eq. (C.30): if $`J_f`$ is $`M`$-Lipschitz on $`\operatorname{conv}\lbrace w_0,\dots,w_T\rbrace`$, then $`\Vert f(\tilde{w}_T) - \bar{f}_T\Vert \le M c_T = M(1-\beta)\sum_{t<T}\beta^{T-t}\phi_t(\tilde{w}_t)`$, sharp for $`f(z)=\frac{M}{2}\Vert z\Vert^2`$ with optimal coefficient $`1`$, and $`0`$ for affine $`f`$;
+2. Local bound Eq. (C.31): if $`J_f`$ is $`M_t`$-Lipschitz on each segment $`[\tilde{w}_t, w_{t+1}]`$, then $`\Vert \bar{f}_T - f(\tilde{w}_T)\Vert \le (1-\beta)\sum_{t<T}\beta^{T-t} M_t\phi_t(\tilde{w}_t)`$, sharp with optimal coefficient $`1`$.
 
 **Lean 4 Declarations (Verbatim)**
 
@@ -546,7 +546,7 @@ theorem predictive_memory {β : ℝ} (hβ0 : 0 < β) (hβ1 : β < 1) (w : ℕ �
             β ^ (T - t) * M * phi (ContinuousLinearMap.id ℝ E) w t (ema β w t))
 ```
 
-- **`EMA.predictive_memory_coeff_optimal`** (global coefficient $1 \le C$ optimality): [`EMA/Geometry/PredictiveSharpness.lean#L24`](EMA/Geometry/PredictiveSharpness.lean#L24)
+- **`EMA.predictive_memory_coeff_optimal`** (global coefficient $`1 \le C`$ optimality): [`EMA/Geometry/PredictiveSharpness.lean#L24`](EMA/Geometry/PredictiveSharpness.lean#L24)
 ```lean
 theorem predictive_memory_coeff_optimal {β : ℝ} (hβ0 : 0 ≤ β) (hβ1 : β ≤ 1) (w : ℕ → E)
     (T : ℕ) {M : ℝ} (hM : 0 < M) (hc : 0 < histMin β w T) (C : ℝ)
@@ -559,7 +559,7 @@ theorem predictive_memory_coeff_optimal {β : ℝ} (hβ0 : 0 ≤ β) (hβ1 : β 
     1 ≤ C
 ```
 
-- **`EMA.predictive_memory_local_coeff_optimal`** (local coefficient $1 \le C$ optimality): [`EMA/Geometry/PredictiveSharpness.lean#L41`](EMA/Geometry/PredictiveSharpness.lean#L41)
+- **`EMA.predictive_memory_local_coeff_optimal`** (local coefficient $`1 \le C`$ optimality): [`EMA/Geometry/PredictiveSharpness.lean#L41`](EMA/Geometry/PredictiveSharpness.lean#L41)
 ```lean
 theorem predictive_memory_local_coeff_optimal {β : ℝ} (hβ0 : 0 ≤ β) (hβ1 : β ≤ 1)
     (w : ℕ → E) (T : ℕ) {M : ℝ} (hM : 0 < M) (hc : 0 < histMin β w T) (C : ℝ)
@@ -574,7 +574,7 @@ theorem predictive_memory_local_coeff_optimal {β : ℝ} (hβ0 : 0 ≤ β) (hβ1
     1 ≤ C
 ```
 
-**Correspondence Note:** Covers both attainment by the scalar quadratic model and optimality of the leading constant $C \ge 1$.
+**Correspondence Note:** Covers both attainment by the scalar quadratic model and optimality of the leading constant $`C \ge 1`$.
 
 ## Appendix D
 
@@ -582,10 +582,10 @@ theorem predictive_memory_local_coeff_optimal {β : ℝ} (hβ0 : 0 ≤ β) (hβ1
 
 **Paper Statement**
 
-For prediction risk $\mathcal{L}_\nu(w) = \int \ell_p(f(x;w), y)\,d\nu$, objective lag $p_T$, predictive diversity $D_{\text{pred}}$, and $m_\nu = \int a(x,y) M(x)\,d\nu$:
-1. Eq. (D.3): $|\mathcal{L}_\nu(\tilde{w}_T) - \mathcal{L}_\nu(w_T) - p_T + D_{\text{pred}}| \le m_\nu c_T$, yielding strict improvement $\mathcal{L}_\nu(\tilde{w}_T) < \mathcal{L}_\nu(w_T)$ when $p_T + m_\nu c_T < D_{\text{pred}}$, and exact $0$ for affine predictors;
-2. Eq. (D.4): Under `ComparisonConditions` ($\mu, H, s_\ell, s_u$), $(\mu s_\ell^2 - m_\nu) c_T - p_T \le \mathcal{L}_\nu(w_T) - \mathcal{L}_\nu(\tilde{w}_T) \le (H s_u^2 + m_\nu) c_T - p_T$;
-3. Eq. (D.5): Explicit expected comparison bounds substituting Theorem C.2 and $p_\ell \le \mathbb{E}[p_T] \le p_u$.
+For prediction risk $`\mathcal{L}_\nu(w) = \int \ell_p(f(x;w), y)\,d\nu`$, objective lag $`p_T`$, predictive diversity $`D_{\text{pred}}`$, and $`m_\nu = \int a(x,y) M(x)\,d\nu`$:
+1. Eq. (D.3): $`|\mathcal{L}_\nu(\tilde{w}_T) - \mathcal{L}_\nu(w_T) - p_T + D_{\text{pred}}| \le m_\nu c_T`$, yielding strict improvement $`\mathcal{L}_\nu(\tilde{w}_T) < \mathcal{L}_\nu(w_T)`$ when $`p_T + m_\nu c_T < D_{\text{pred}}`$, and exact $`0`$ for affine predictors;
+2. Eq. (D.4): Under `ComparisonConditions` ($`\mu, H, s_\ell, s_u`$), $`(\mu s_\ell^2 - m_\nu) c_T - p_T \le \mathcal{L}_\nu(w_T) - \mathcal{L}_\nu(\tilde{w}_T) \le (H s_u^2 + m_\nu) c_T - p_T`$;
+3. Eq. (D.5): Explicit expected comparison bounds substituting Theorem C.2 and $`p_\ell \le \mathbb{E}[p_T] \le p_u`$.
 
 **Lean 4 Declarations (Verbatim)**
 
@@ -733,15 +733,15 @@ theorem comparison_firstOrder_of_strongConvex {ℓp : F → Y → ℝ} {gl : Y �
       ℓp p y - ℓp q y - gl y q (p - q) ≤ H / 2 * ‖p - q‖ ^ 2)
 ```
 
-**Correspondence Note:** `ComparisonConditions` uses the first-order strong-convexity/smoothness inequalities; `comparison_firstOrder_of_strongConvex` proves they follow from Mathlib's `StrongConvexOn` and $H$-Lipschitz derivative.
+**Correspondence Note:** `ComparisonConditions` uses the first-order strong-convexity/smoothness inequalities; `comparison_firstOrder_of_strongConvex` proves they follow from Mathlib's `StrongConvexOn` and $`H`$-Lipschitz derivative.
 
 ### 11. Theorem D.2 (Finite-time predictive benefit under correlated history)
 
 **Paper Statement**
 
-Under Theorem D.1 for $\nu = P$ with $\mu s_\ell^2 \ge m_P$, let $w_t = \bar{w}_t + a_t$ where $\Vert \bar{w}_{t+1}-\bar{w}_t\Vert \le \upsilon$, $a_t$ share a zero-mean marginal law with $\mathbb{E}\langle a_i, a_j\rangle = V r^{|i-j|}$, and $\mathcal{L}_P$ is $A$-Lipschitz on the translated marginal supports. Gives:
-1. Eq. (D.23): Two-sided expected predictive benefit bound in terms of $1 - \chi_T^*(\beta, r)$ and drift $\upsilon$;
-2. Eq. (D.24): Stationary linear AR(1) specialization $a_{t+1} = (1-\alpha\lambda)a_t - \alpha\eta_t$ with $\mathbb{E}\Vert \eta_t\Vert^2 = \sigma^2/b_0$ and $r = 1-\alpha\lambda$.
+Under Theorem D.1 for $`\nu = P`$ with $`\mu s_\ell^2 \ge m_P`$, let $`w_t = \bar{w}_t + a_t`$ where $`\Vert \bar{w}_{t+1}-\bar{w}_t\Vert \le \upsilon`$, $`a_t`$ share a zero-mean marginal law with $`\mathbb{E}\langle a_i, a_j\rangle = V r^{|i-j|}`$, and $`\mathcal{L}_P`$ is $`A`$-Lipschitz on the translated marginal supports. Gives:
+1. Eq. (D.23): Two-sided expected predictive benefit bound in terms of $`1 - \chi_T^*(\beta, r)`$ and drift $`\upsilon`$;
+2. Eq. (D.24): Stationary linear AR(1) specialization $`a_{t+1} = (1-\alpha\lambda)a_t - \alpha\eta_t`$ with $`\mathbb{E}\Vert \eta_t\Vert^2 = \sigma^2/b_0`$ and $`r = 1-\alpha\lambda`$.
 
 **Lean 4 Declarations (Verbatim)**
 
@@ -806,15 +806,15 @@ theorem stationary_predictive_benefit [IsProbabilityMeasure μ] (ℱ : Filtratio
         * (1 - chiStar β (1 - α * lam) T)
 ```
 
-**Correspondence Note:** `translatedSupports wbar T (μ.map (a 0))` is the union $\bigcup_{t \le T}(\bar{w}_t + \operatorname{supp}\operatorname{law}(a_0))$, matching the cross-time Lipschitz comparisons in the proof.
+**Correspondence Note:** `translatedSupports wbar T (μ.map (a 0))` is the union $`\bigcup_{t \le T}(\bar{w}_t + \operatorname{supp}\operatorname{law}(a_0))`$, matching the cross-time Lipschitz comparisons in the proof.
 
 ### 12. Theorem D.3 (Perturbation memory and signed generalization)
 
 **Paper Statement**
 
-Under replace-one coupling $Q \otimes P^N \otimes P^N$ with $d_{t,i} = w_t(S) - w_t(S^{(i)})$:
-1. Eq. (D.36) ($A$-Lipschitz loss): $|\mathbb{E}[\mathcal{L}_P(\tilde{w}_T) - \mathcal{L}_S(\tilde{w}_T)]| \le \frac{A}{N}\sum_{i=1}^N \sqrt{\sum_{t=0}^T q_{T,t}\mathbb{E}\Vert d_{t,i}\Vert^2 - 2(1-\beta)\sum_{t=0}^{T-1}\beta^{T-t}\mathbb{E}[\psi_{t,i}(\tilde{d}_{t,i})]}$;
-2. Eq. (D.37) ($L$-smooth loss on `pairHull`): $\big|\mathbb{E}[\mathcal{L}_P(\tilde{w}_T)-\mathcal{L}_S(\tilde{w}_T)] - \sum_{t=0}^T q_{T,t}\mathbb{E}[\mathcal{L}_P(w_t)-\mathcal{L}_S(w_t)]\big| \le \frac{L}{\sqrt{2}N}\sum_{i=1}^N \mathbb{E}\big[(\sqrt{c_T}+\sqrt{c_{T,i}})\sqrt{\sum_{t=0}^T q_{T,t}\Vert d_{t,i}\Vert^2}\big]$.
+Under replace-one coupling $`Q \otimes P^N \otimes P^N`$ with $`d_{t,i} = w_t(S) - w_t(S^{(i)})`$:
+1. Eq. (D.36) ($`A`$-Lipschitz loss): $`|\mathbb{E}[\mathcal{L}_P(\tilde{w}_T) - \mathcal{L}_S(\tilde{w}_T)]| \le \frac{A}{N}\sum_{i=1}^N \sqrt{\sum_{t=0}^T q_{T,t}\mathbb{E}\Vert d_{t,i}\Vert^2 - 2(1-\beta)\sum_{t=0}^{T-1}\beta^{T-t}\mathbb{E}[\psi_{t,i}(\tilde{d}_{t,i})]}`$;
+2. Eq. (D.37) ($`L`$-smooth loss on `pairHull`): $`\big|\mathbb{E}[\mathcal{L}_P(\tilde{w}_T)-\mathcal{L}_S(\tilde{w}_T)] - \sum_{t=0}^T q_{T,t}\mathbb{E}[\mathcal{L}_P(w_t)-\mathcal{L}_S(w_t)]\big| \le \frac{L}{\sqrt{2}N}\sum_{i=1}^N \mathbb{E}\big[(\sqrt{c_T}+\sqrt{c_{T,i}})\sqrt{\sum_{t=0}^T q_{T,t}\Vert d_{t,i}\Vert^2}\big]`$.
 
 **Lean 4 Declarations (Verbatim)**
 
@@ -877,15 +877,15 @@ theorem generalization_memory [NeZero N] (Q : Measure Θ) [IsProbabilityMeasure 
                 * ‖traj ω.1 ω.2.1 t - traj ω.1 (replaced i ω) t‖ ^ 2) ∂(coupled Q P N)
 ```
 
-**Correspondence Note:** Formalized for the standard independent replace-one coupling `coupled Q P N` ($Q \otimes P^N \otimes P^N$) with explicit `[NeZero N]` ($N \ge 1$) and integrability hypotheses.
+**Correspondence Note:** Formalized for the standard independent replace-one coupling `coupled Q P N` ($`Q \otimes P^N \otimes P^N`$) with explicit `[NeZero N]` ($`N \ge 1`$) and integrability hypotheses.
 
 ### 13. Theorem D.4 (Propagation and cancellation of sample influence)
 
 **Paper Statement**
 
-1. Scalar recursion Eq. (D.47): If $\Delta_0 = 0$ and $\Delta_{t+1} \le r_t\Delta_t + \zeta_t/N$, then $|\mathbb{E}[\mathcal{L}_P(\tilde{w}_T) - \mathcal{L}_S(\tilde{w}_T)]| \le \frac{A}{N}\sum_{s=0}^{T-1}\zeta_s\sum_{t=s+1}^T q_{T,t}\prod_{j=s+1}^{t-1} r_j$;
-2. Linear recursion with martingale noise Eq. (D.48): If $d_0=0$, $d_{t+1} = B_t d_t + \zeta_t + \eta_t$ with $\Vert B_t\Vert \le r < 1$, $\Vert \zeta_t\Vert \le \zeta/N$, $\mathbb{E}\Vert \eta_t\Vert^2 \le v/N$, then $\mathbb{E}\Vert \tilde{d}_T\Vert^2 \le \frac{\zeta^2}{N^2}(\sum_{k<T} h_k)^2 + \frac{v}{N}\sum_{k<T} h_k^2$ (sharp via Gaussian witness);
-3. Generalization bound Eq. (D.49): $|\mathbb{E}[\mathcal{L}_P(\tilde{w}_T) - \mathcal{L}_S(\tilde{w}_T)]| \le A\sqrt{\frac{\zeta^2(1-\rho_T(\beta,r))^2}{N^2(1-r)^2} + \frac{v(1-\beta)(1+\beta r)}{N(1-r^2)(1+\beta)(1-\beta r)}}$.
+1. Scalar recursion Eq. (D.47): If $`\Delta_0 = 0`$ and $`\Delta_{t+1} \le r_t\Delta_t + \zeta_t/N`$, then $`|\mathbb{E}[\mathcal{L}_P(\tilde{w}_T) - \mathcal{L}_S(\tilde{w}_T)]| \le \frac{A}{N}\sum_{s=0}^{T-1}\zeta_s\sum_{t=s+1}^T q_{T,t}\prod_{j=s+1}^{t-1} r_j`$;
+2. Linear recursion with martingale noise Eq. (D.48): If $`d_0=0`$, $`d_{t+1} = B_t d_t + \zeta_t + \eta_t`$ with $`\Vert B_t\Vert \le r < 1`$, $`\Vert \zeta_t\Vert \le \zeta/N`$, $`\mathbb{E}\Vert \eta_t\Vert^2 \le v/N`$, then $`\mathbb{E}\Vert \tilde{d}_T\Vert^2 \le \frac{\zeta^2}{N^2}(\sum_{k<T} h_k)^2 + \frac{v}{N}\sum_{k<T} h_k^2`$ (sharp via Gaussian witness);
+3. Generalization bound Eq. (D.49): $`|\mathbb{E}[\mathcal{L}_P(\tilde{w}_T) - \mathcal{L}_S(\tilde{w}_T)]| \le A\sqrt{\frac{\zeta^2(1-\rho_T(\beta,r))^2}{N^2(1-r)^2} + \frac{v(1-\beta)(1+\beta r)}{N(1-r^2)(1+\beta)(1-\beta r)}}`$.
 
 **Lean 4 Declarations (Verbatim)**
 
@@ -973,16 +973,16 @@ theorem temporal_generalization [NeZero N] (Q : Measure Θ) [IsProbabilityMeasur
           + v * (1 - β) * (1 + β * r) / (N * (1 - r ^ 2) * (1 + β) * (1 - β * r)))
 ```
 
-**Correspondence Note:** `Ioc s T` is $(s, T]$ and `Ioo s t` is $(s, t)$ with empty product equal to $1$.
+**Correspondence Note:** `Ioc s T` is $`(s, T]`$ and `Ioo s t` is $`(s, t)`$ with empty product equal to $`1`$.
 
 ### 14. Theorem D.5 (Dataset variance and order-resolved perturbation memory)
 
 **Paper Statement**
 
-For independent $S \sim P^N$ with $V_T = 2(\mathbb{E}[c_T(S)] - c_T(\bar{w}))$, single/joint perturbation memories $\Psi_{T,i}, \Psi_{T,I}$, and Hoeffding interaction masses $D_J$:
-1. Eq. (D.72): $\frac{1}{N}\sum_i \Psi_{T,i} \le V_T \le \sum_i \Psi_{T,i}$ (both bounds sharp);
-2. Eq. (D.73): If $w_t(S)$ is a sum of functions each depending on at most $k \ge 1$ coordinates, then $\frac{1}{k}\sum_i \Psi_{T,i} \le V_T$ (sharp);
-3. Eq. (D.74): $D_J \ge 0$, $\Psi_{T,I} = \sum_{J \supseteq I} D_J$, Möbius/binomial inversion $\sum_{|J|=j} D_J = \sum_{|I|\ge j}(-1)^{|I|-j}\binom{|I|}{j}\Psi_{T,I}$, inclusion-exclusion $V_T = \sum_{I \neq \emptyset}(-1)^{|I|+1}\Psi_{T,I}$, and alternating $p$-th order truncation bounds with exact remainder $\sum_{|J|>p}\binom{|J|-1}{p} D_J \ge 0$ and equality iff $D_J = 0$ for all $|J| > p$.
+For independent $`S \sim P^N`$ with $`V_T = 2(\mathbb{E}[c_T(S)] - c_T(\bar{w}))`$, single/joint perturbation memories $`\Psi_{T,i}, \Psi_{T,I}`$, and Hoeffding interaction masses $`D_J`$:
+1. Eq. (D.72): $`\frac{1}{N}\sum_i \Psi_{T,i} \le V_T \le \sum_i \Psi_{T,i}`$ (both bounds sharp);
+2. Eq. (D.73): If $`w_t(S)`$ is a sum of functions each depending on at most $`k \ge 1`$ coordinates, then $`\frac{1}{k}\sum_i \Psi_{T,i} \le V_T`$ (sharp);
+3. Eq. (D.74): $`D_J \ge 0`$, $`\Psi_{T,I} = \sum_{J \supseteq I} D_J`$, Möbius/binomial inversion $`\sum_{|J|=j} D_J = \sum_{|I|\ge j}(-1)^{|I|-j}\binom{|I|}{j}\Psi_{T,I}`$, inclusion-exclusion $`V_T = \sum_{I \neq \emptyset}(-1)^{|I|+1}\Psi_{T,I}`$, and alternating $`p`$-th order truncation bounds with exact remainder $`\sum_{|J|>p}\binom{|J|-1}{p} D_J \ge 0`$ and equality iff $`D_J = 0`$ for all $`|J| > p`$.
 
 **Lean 4 Declarations (Verbatim)**
 
@@ -1032,7 +1032,7 @@ theorem dataset_memory_upper_sharp {β : ℝ} (hβ0 : 0 < β) (hβ1 : β < 1) {T
     varReduction signLaw β (signHist G {i}) T = ∑ j, psiSingle signLaw β (signHist G {i}) T j
 ```
 
-- **`EMA.dataset_memory_lower_sharp`** (sharpness of $1/N$ lower bound): [`EMA/Generalization/DatasetSharpness.lean#L235`](EMA/Generalization/DatasetSharpness.lean#L235)
+- **`EMA.dataset_memory_lower_sharp`** (sharpness of $`1/N`$ lower bound): [`EMA/Generalization/DatasetSharpness.lean#L235`](EMA/Generalization/DatasetSharpness.lean#L235)
 ```lean
 theorem dataset_memory_lower_sharp [NeZero N] {β : ℝ} (hβ0 : 0 < β) (hβ1 : β < 1) {T : ℕ}
     (hT : 1 ≤ T) {G : ℝ} (hG : 0 < G) :
@@ -1043,7 +1043,7 @@ theorem dataset_memory_lower_sharp [NeZero N] {β : ℝ} (hβ0 : 0 < β) (hβ1 :
       = varReduction signLaw β (signHist G (univ : Finset (Fin N))) T
 ```
 
-- **`EMA.dataset_memory_order_sharp`** (sharpness of $1/k$ lower bound): [`EMA/Generalization/DatasetSharpness.lean#L250`](EMA/Generalization/DatasetSharpness.lean#L250)
+- **`EMA.dataset_memory_order_sharp`** (sharpness of $`1/k`$ lower bound): [`EMA/Generalization/DatasetSharpness.lean#L250`](EMA/Generalization/DatasetSharpness.lean#L250)
 ```lean
 theorem dataset_memory_order_sharp {β : ℝ} (hβ0 : 0 < β) (hβ1 : β < 1) {T : ℕ} (hT : 1 ≤ T)
     {G : ℝ} (hG : 0 < G) {k : ℕ} (hk : 1 ≤ k) (hkN : k ≤ N) :
@@ -1064,10 +1064,10 @@ theorem dataset_memory_order_sharp {β : ℝ} (hβ0 : 0 < β) (hβ1 : β < 1) {T
 
 **Paper Statement**
 
-For $S \sim P^N$, $0 \le \ell \le B$, $A$-Lipschitz loss, and data-independent uniform schedule $J(\theta) \sim \operatorname{Unif}([N])^n$:
-1. Eq. (D.91): With joint probability $\ge 1-\delta-\eta$, $|\mathcal{L}_P - \mathcal{L}_S| \le 84 A p_\delta \sqrt{(\sum a_s)^2/N^2 + c_\eta^2\sum a_s^2 / N} + B\sqrt{p_\delta/N} + 2 B p_\delta / N$;
-2. Eqs. (D.103) & (D.92): For projected minibatch SGD ($\lambda$-strongly monotone, $L$-smooth, $G$-bounded, $\alpha \le \lambda/L^2$), gives both the finite-horizon bound (constant `168`) and the explicit rate (constant `336`) with probability $\ge 1-\delta-\eta$;
-3. Expected gap: $|\mathbb{E}[\mathcal{L}_P(\tilde{w}_T) - \mathcal{L}_S(\tilde{w}_T)]| \le \frac{2 A \alpha G}{N}\sum_{k<T} h_k$.
+For $`S \sim P^N`$, $`0 \le \ell \le B`$, $`A`$-Lipschitz loss, and data-independent uniform schedule $`J(\theta) \sim \operatorname{Unif}([N])^n`$:
+1. Eq. (D.91): With joint probability $`\ge 1-\delta-\eta`$, $`|\mathcal{L}_P - \mathcal{L}_S| \le 84 A p_\delta \sqrt{(\sum a_s)^2/N^2 + c_\eta^2\sum a_s^2 / N} + B\sqrt{p_\delta/N} + 2 B p_\delta / N`$;
+2. Eqs. (D.103) & (D.92): For projected minibatch SGD ($`\lambda`$-strongly monotone, $`L`$-smooth, $`G`$-bounded, $`\alpha \le \lambda/L^2`$), gives both the finite-horizon bound (constant `168`) and the explicit rate (constant `336`) with probability $`\ge 1-\delta-\eta`$;
+3. Expected gap: $`|\mathbb{E}[\mathcal{L}_P(\tilde{w}_T) - \mathcal{L}_S(\tilde{w}_T)]| \le \frac{2 A \alpha G}{N}\sum_{k<T} h_k`$.
 
 **Lean 4 Declarations (Verbatim)**
 
@@ -1223,8 +1223,8 @@ theorem explicit_minibatch_rate [NeZero N] {Θ : Type*} [MeasurableSpace Θ]
 
 **Paper Statement**
 
-Under projected minibatch SGD on a closed convex set $W$ of diameter $D$ with individual-sample gradient conditional variance $\le \sigma^2$ and conditional-mean update $L^2$ norm $\le U$ ($U = G$ is always admissible):
-1. Eq. (D.105): Historical potential bound on $\max\lbrace \mathbb{E}[c_T], \mathbb{E}[c_{T,i}]\rbrace$;
+Under projected minibatch SGD on a closed convex set $`W`$ of diameter $`D`$ with individual-sample gradient conditional variance $`\le \sigma^2`$ and conditional-mean update $`L^2`$ norm $`\le U`$ ($`U = G`$ is always admissible):
+1. Eq. (D.105): Historical potential bound on $`\max\lbrace \mathbb{E}[c_T], \mathbb{E}[c_{T,i}]\rbrace`$;
 2. Eq. (D.106): Second-order signed generalization gap transfer bound;
 3. Eq. (D.107): First-order signed generalization gap transfer bound (requiring no uniform-schedule variance assumption).
 
@@ -1338,7 +1338,7 @@ theorem explicit_signed_gap_first [NeZero N] (Q : Measure Θ) [IsProbabilityMeas
           * min D (2 * α * G * β * (1 - β ^ T) * (1 - β ^ (T + 1)) / (1 - β ^ 2))
 ```
 
-**Correspondence Note:** Lean explicitly includes the variance/mean hypotheses on both the original trajectory `S` (`hσ`, `hU`) and the replaced trajectory $S^{(i)}$ (`hσi`, `hUi`), as required to bound $\mathbb{E}[c_{T,i}]$. Admissibility of $U = G$ is proved in `EMA.psgd_condMean_le`.
+**Correspondence Note:** Lean explicitly includes the variance/mean hypotheses on both the original trajectory `S` (`hσ`, `hU`) and the replaced trajectory $`S^{(i)}`$ (`hσi`, `hUi`), as required to bound $`\mathbb{E}[c_{T,i}]`$. Admissibility of $`U = G`$ is proved in `EMA.psgd_condMean_le`.
 
 ## Appendix E
 
@@ -1346,11 +1346,11 @@ theorem explicit_signed_gap_first [NeZero N] (Q : Measure Θ) [IsProbabilityMeas
 
 **Paper Statement**
 
-For $\sum_{i \in s} p_i = 1$ and $\bar{x} = \sum_{i \in s} p_i x_i$:
+For $`\sum_{i \in s} p_i = 1`$ and $`\bar{x} = \sum_{i \in s} p_i x_i`$:
 
-$$
+```math
 \sum_{i \in s} p_i(x_i-z)(x_i-z)^\top - (\bar{x}-z)(\bar{x}-z)^\top = \sum_{i \in s} p_i(x_i-\bar{x})(x_i-\bar{x})^\top = \frac{1}{2}\sum_{i,j \in s} p_i p_j (x_i-x_j)(x_i-x_j)^\top.
-$$
+```
 
 **Lean 4 Declarations (Verbatim)**
 
@@ -1363,7 +1363,7 @@ theorem weighted_covariance (hp : ∑ i ∈ s, p i = 1) (z : E) :
       = (1 / 2 : ℝ) • ∑ i ∈ s, ∑ j ∈ s, (p i * p j) • outer (x i - x j))
 ```
 
-- **`EMA.weighted_covariance_matrix`** (literal $\mathbb{R}^{d \times d}$ matrix form): [`EMA/Auxiliary/WeightedMomentsMatrix.lean#L22`](EMA/Auxiliary/WeightedMomentsMatrix.lean#L22)
+- **`EMA.weighted_covariance_matrix`** (literal $`\mathbb{R}^{d \times d}`$ matrix form): [`EMA/Auxiliary/WeightedMomentsMatrix.lean#L22`](EMA/Auxiliary/WeightedMomentsMatrix.lean#L22)
 ```lean
 theorem weighted_covariance_matrix (s : Finset ι) (p : ι → ℝ)
     (x : ι → EuclideanSpace ℝ (Fin d)) (hp : ∑ i ∈ s, p i = 1) (z : EuclideanSpace ℝ (Fin d)) :
@@ -1377,15 +1377,15 @@ theorem weighted_covariance_matrix (s : Finset ι) (p : ι → ℝ)
           (p i * p j) • Matrix.vecMulVec (⇑(x i - x j)) (⇑(x i - x j)))
 ```
 
-**Correspondence Note:** Holds algebraically for any real weights summing to $1$ (no nonnegativity needed).
+**Correspondence Note:** Holds algebraically for any real weights summing to $`1`$ (no nonnegativity needed).
 
 ### 18. Lemma E.2 (Conditional second moments)
 
 **Paper Statement**
 
-For a sub-$\sigma$-algebra $\mathcal{G} \subseteq \mathcal{F}$ and $\mathcal{G}$-measurable $y$:
-1. $\mathbb{E}[\Vert x - y\Vert^2 \mid \mathcal{G}] = \Vert \mathbb{E}[x\mid\mathcal{G}] - y\Vert^2 + \mathbb{E}[\Vert x - \mathbb{E}[x\mid\mathcal{G}]\Vert^2 \mid \mathcal{G}]$ a.s.;
-2. $\mathbb{E}\big\Vert \sum_{t=0}^T q_t X_t - y\big\Vert^2 = \mathbb{E}\big\Vert \sum_{t=0}^T q_t\mathbb{E}[X_t\mid\mathcal{G}] - y\big\Vert^2 + \sum_{s,t=0}^T q_s q_t \mathbb{E}\langle X_s - \mathbb{E}[X_s\mid\mathcal{G}], X_t - \mathbb{E}[X_t\mid\mathcal{G}]\rangle$.
+For a sub-$`\sigma`$-algebra $`\mathcal{G} \subseteq \mathcal{F}`$ and $`\mathcal{G}`$-measurable $`y`$:
+1. $`\mathbb{E}[\Vert x - y\Vert^2 \mid \mathcal{G}] = \Vert \mathbb{E}[x\mid\mathcal{G}] - y\Vert^2 + \mathbb{E}[\Vert x - \mathbb{E}[x\mid\mathcal{G}]\Vert^2 \mid \mathcal{G}]`$ a.s.;
+2. $`\mathbb{E}\big\Vert \sum_{t=0}^T q_t X_t - y\big\Vert^2 = \mathbb{E}\big\Vert \sum_{t=0}^T q_t\mathbb{E}[X_t\mid\mathcal{G}] - y\big\Vert^2 + \sum_{s,t=0}^T q_s q_t \mathbb{E}\langle X_s - \mathbb{E}[X_s\mid\mathcal{G}], X_t - \mathbb{E}[X_t\mid\mathcal{G}]\rangle`$.
 
 **Lean 4 Declarations (Verbatim)**
 
@@ -1409,9 +1409,9 @@ theorem conditional_second_moments [IsFiniteMeasure μ] (hm : m ≤ m₀) :
 
 **Paper Statement**
 
-For a square-integrable Hilbert-space martingale $(n_j)_{j=0}^T$ with $n_0 = 0$ a.s.:
-1. $\mathbb{E}\Vert n_T\Vert^2 = \sum_{j=0}^{T-1}\mathbb{E}\Vert n_{j+1} - n_j\Vert^2$;
-2. If $\sum_{j=1}^T \Vert n_j - n_{j-1}\Vert_\infty^2 \le b^2$ ($b > 0$), then for all $r \ge 0$, $\mathbb{P}(\max_{0 \le j \le T}\Vert n_j\Vert \ge r) \le 2\exp(-r^2/(2b^2))$.
+For a square-integrable Hilbert-space martingale $`(n_j)_{j=0}^T`$ with $`n_0 = 0`$ a.s.:
+1. $`\mathbb{E}\Vert n_T\Vert^2 = \sum_{j=0}^{T-1}\mathbb{E}\Vert n_{j+1} - n_j\Vert^2`$;
+2. If $`\sum_{j=1}^T \Vert n_j - n_{j-1}\Vert_\infty^2 \le b^2`$ ($`b > 0`$), then for all $`r \ge 0`$, $`\mathbb{P}(\max_{0 \le j \le T}\Vert n_j\Vert \ge r) \le 2\exp(-r^2/(2b^2))`$.
 
 **Lean 4 Declarations (Verbatim)**
 
@@ -1436,7 +1436,7 @@ theorem martingale_moments [IsProbabilityMeasure μ]
 
 **Paper Statement**
 
-For $b \ge 1$ conditionally independent gradients $g^{(1)},\dots,g^{(b)}$ given $\mathcal{G}$ with common conditional mean $\text{grad}$ and conditional variance $\le \sigma^2$ a.s., the minibatch average $\bar{g} = \frac{1}{b}\sum_i g^{(i)}$ satisfies $\mathbb{E}[\bar{g} - \text{grad}\mid\mathcal{G}] = 0$ and $\mathbb{E}[\Vert \bar{g} - \text{grad}\Vert^2\mid\mathcal{G}] \le \sigma^2/b$ a.s.
+For $`b \ge 1`$ conditionally independent gradients $`g^{(1)},\dots,g^{(b)}`$ given $`\mathcal{G}`$ with common conditional mean $`\text{grad}`$ and conditional variance $`\le \sigma^2`$ a.s., the minibatch average $`\bar{g} = \frac{1}{b}\sum_i g^{(i)}`$ satisfies $`\mathbb{E}[\bar{g} - \text{grad}\mid\mathcal{G}] = 0`$ and $`\mathbb{E}[\Vert \bar{g} - \text{grad}\Vert^2\mid\mathcal{G}] \le \sigma^2/b`$ a.s.
 
 **Lean 4 Declarations (Verbatim)**
 
@@ -1471,10 +1471,10 @@ theorem minibatch_moments_condLaw [IsFiniteMeasure μ] [MeasurableSpace E] [Bore
 
 **Paper Statement**
 
-For $\beta \in (0,1)$:
-1. $\Sigma_T = \frac{1-\beta}{\beta}\sum_{t=1}^T \beta^{T-t} e_t e_t^\top$;
-2. For symmetric $H$, $Q_T(z;H) = \frac{1}{2}\operatorname{tr}(H\Sigma_T) + \frac{1}{2}\langle z-\tilde{w}_T, H(z-\tilde{w}_T)\rangle$;
-3. If $H \succeq 0$, $\arg\min_z Q_T(z;H) = \tilde{w}_T + \ker H$ with minimum $\frac{1}{2}\operatorname{tr}(H\Sigma_T)$; if $H \not\succeq 0$, $Q_T(\cdot;H)$ is unbounded below.
+For $`\beta \in (0,1)`$:
+1. $`\Sigma_T = \frac{1-\beta}{\beta}\sum_{t=1}^T \beta^{T-t} e_t e_t^\top`$;
+2. For symmetric $`H`$, $`Q_T(z;H) = \frac{1}{2}\operatorname{tr}(H\Sigma_T) + \frac{1}{2}\langle z-\tilde{w}_T, H(z-\tilde{w}_T)\rangle`$;
+3. If $`H \succeq 0`$, $`\arg\min_z Q_T(z;H) = \tilde{w}_T + \ker H`$ with minimum $`\frac{1}{2}\operatorname{tr}(H\Sigma_T)`$; if $`H \not\succeq 0`$, $`Q_T(\cdot;H)`$ is unbounded below.
 
 **Lean 4 Declarations (Verbatim)**
 
@@ -1496,7 +1496,7 @@ theorem historical_covariance [FiniteDimensional ℝ E] {β : ℝ} (hβ0 : 0 < �
       ¬ BddBelow (Set.range (histPot β H w T)))
 ```
 
-- **`EMA.historical_covariance_matrix`** (literal $\mathbb{R}^{d \times d}$ matrix form): [`EMA/Geometry/MatrixPotential.lean#L82`](EMA/Geometry/MatrixPotential.lean#L82)
+- **`EMA.historical_covariance_matrix`** (literal $`\mathbb{R}^{d \times d}`$ matrix form): [`EMA/Geometry/MatrixPotential.lean#L82`](EMA/Geometry/MatrixPotential.lean#L82)
 ```lean
 theorem historical_covariance_matrix {β : ℝ} (hβ0 : 0 < β) (_hβ1 : β < 1)
     (w : ℕ → EuclideanSpace ℝ (Fin d)) (T : ℕ) :
@@ -1514,17 +1514,17 @@ theorem historical_covariance_matrix {β : ℝ} (hβ0 : 0 < β) (_hβ1 : β < 1)
       ¬ BddBelow (Set.range (histPotMat β H w T)))
 ```
 
-**Correspondence Note:** Both coordinate-free operator and $\mathbb{R}^{d\times d}$ matrix versions are proved.
+**Correspondence Note:** Both coordinate-free operator and $`\mathbb{R}^{d\times d}`$ matrix versions are proved.
 
 ### 22. Lemma E.6 (Replace-one generalization identity)
 
 **Paper Statement**
 
-For $S, S' \sim P^N$ and independent $\theta \sim Q$:
+For $`S, S' \sim P^N`$ and independent $`\theta \sim Q`$:
 
-$$
+```math
 \mathbb{E}[\mathcal{L}_P(a(\theta,S)) - \mathcal{L}_S(a(\theta,S))] = \frac{1}{N}\sum_{i=1}^N \mathbb{E}\big[\ell(a(\theta, S^{(i)}), S_i) - \ell(a(\theta, S), S_i)\big].
-$$
+```
 
 **Lean 4 Declarations (Verbatim)**
 
@@ -1543,13 +1543,13 @@ theorem replace_one [NeZero N] (Q : Measure Θ) [IsProbabilityMeasure Q] (P : Me
         ∂(Q.prod ((Measure.pi fun _ : Fin N => P).prod (Measure.pi fun _ : Fin N => P)))
 ```
 
-**Correspondence Note:** Explicitly requires `[NeZero N]` ($N \ge 1$) and integrability of both the population loss and each sample loss.
+**Correspondence Note:** Explicitly requires `[NeZero N]` ($`N \ge 1`$) and integrability of both the population loss and each sample loss.
 
 ### 23. Lemma E.7 (Retained scalar response)
 
 **Paper Statement**
 
-If $z_0 = 0$ and $z_{t+1} \le r_t z_t + k_t$ ($r_t \ge 0$), then $\sum_{t=0}^T q_{T,t} z_t \le \sum_{s=0}^{T-1} k_s \sum_{t=s+1}^T q_{T,t}\prod_{j=s+1}^{t-1} r_j$.
+If $`z_0 = 0`$ and $`z_{t+1} \le r_t z_t + k_t`$ ($`r_t \ge 0`$), then $`\sum_{t=0}^T q_{T,t} z_t \le \sum_{s=0}^{T-1} k_s \sum_{t=s+1}^T q_{T,t}\prod_{j=s+1}^{t-1} r_j`$.
 
 **Lean 4 Declarations (Verbatim)**
 
@@ -1568,11 +1568,11 @@ theorem retained_scalar_response {β : ℝ} (hβ0 : 0 < β) (hβ1 : β < 1)
 
 **Paper Statement**
 
-For $\beta \in (0,1)$ and $r \in [0,1]$:
+For $`\beta \in (0,1)`$ and $`r \in [0,1]`$:
 
-$$
+```math
 \chi_T(\beta, r) = (1-\beta)^2\sum_{s,t=0}^{T-1}\beta^{s+t} r^{|s-t|} = \frac{1-\beta}{1+\beta}\Big(1 - \beta^{2T} + 2\sum_{j=1}^{T-1}(\beta r)^j(1-\beta^{2(T-j)})\Big) \xrightarrow{T\to\infty} \frac{(1-\beta)(1+\beta r)}{(1+\beta)(1-\beta r)}.
-$$
+```
 
 **Lean 4 Declarations (Verbatim)**
 
@@ -1587,14 +1587,14 @@ theorem temporal_correlation_kernel {β r : ℝ} (hβ0 : 0 < β) (hβ1 : β < 1)
     Tendsto (chiT β r) atTop (𝓝 ((1 - β) * (1 + β * r) / ((1 + β) * (1 - β * r))))
 ```
 
-**Correspondence Note:** All three statements (double sum, finite-horizon closed form, and $T \to \infty$ limit) are bundled in one theorem.
+**Correspondence Note:** All three statements (double sum, finite-horizon closed form, and $`T \to \infty`$ limit) are bundled in one theorem.
 
 ### 25. Lemma E.9 (Conditional temporal moments and correlation stability)
 
 **Paper Statement**
 
-1. If $X_0 = \mathbb{E}[X_0\mid\mathcal{G}]$ a.s. and $|\mathbb{E}\langle X_s - \mathbb{E}[X_s\mid\mathcal{G}], X_t - \mathbb{E}[X_t\mid\mathcal{G}]\rangle| \le v r^{|s-t|}$, then $\mathbb{E}\Vert \sum_{t=0}^T q_{T,t} X_t - y\Vert^2 \le \mathbb{E}\Vert \sum_{t=0}^T q_{T,t}\mathbb{E}[X_t\mid\mathcal{G}] - y\Vert^2 + v\chi_T(\beta,r)$;
-2. If $X_0 = 0$ a.s., $\Vert \mathbb{E}[X_t\mid\mathcal{G}]\Vert_{L^2} \le \zeta/N$, and covariance bound $v r^{|s-t|}/N$, then $\mathbb{E}\Vert \sum_{t=0}^T q_{T,t} X_t\Vert^2 \le \frac{\zeta^2}{N^2}(1-\beta^T)^2 + \frac{v}{N}\chi_T(\beta,r)$, sharp via an AR(1) Gaussian process.
+1. If $`X_0 = \mathbb{E}[X_0\mid\mathcal{G}]`$ a.s. and $`|\mathbb{E}\langle X_s - \mathbb{E}[X_s\mid\mathcal{G}], X_t - \mathbb{E}[X_t\mid\mathcal{G}]\rangle| \le v r^{|s-t|}`$, then $`\mathbb{E}\Vert \sum_{t=0}^T q_{T,t} X_t - y\Vert^2 \le \mathbb{E}\Vert \sum_{t=0}^T q_{T,t}\mathbb{E}[X_t\mid\mathcal{G}] - y\Vert^2 + v\chi_T(\beta,r)`$;
+2. If $`X_0 = 0`$ a.s., $`\Vert \mathbb{E}[X_t\mid\mathcal{G}]\Vert_{L^2} \le \zeta/N`$, and covariance bound $`v r^{|s-t|}/N`$, then $`\mathbb{E}\Vert \sum_{t=0}^T q_{T,t} X_t\Vert^2 \le \frac{\zeta^2}{N^2}(1-\beta^T)^2 + \frac{v}{N}\chi_T(\beta,r)`$, sharp via an AR(1) Gaussian process.
 
 **Lean 4 Declarations (Verbatim)**
 
@@ -1648,7 +1648,7 @@ theorem correlation_stability_sharp {e : E} (he : ‖e‖ = 1) {β : ℝ} {v r �
 
 **Paper Statement**
 
-For $\beta \in (0,1)$ and $r \in [0,1)$, $\sum_{k=0}^\infty h_k^2 = \frac{(1-\beta)(1+\beta r)}{(1+\beta)(1-\beta r)(1-r^2)}$.
+For $`\beta \in (0,1)`$ and $`r \in [0,1)`$, $`\sum_{k=0}^\infty h_k^2 = \frac{(1-\beta)(1+\beta r)}{(1+\beta)(1-\beta r)(1-r^2)}`$.
 
 **Lean 4 Declarations (Verbatim)**
 
@@ -1672,13 +1672,13 @@ theorem response_mass_tsum {β r : ℝ} (hβ0 : 0 < β) (hβ1 : β < 1) (hr0 : 0
 
 **Paper Statement**
 
-For independent $Z_1,\dots,Z_N$ and $g$ with coordinatewise bounded differences $c_i$, for every $x > 0$:
+For independent $`Z_1,\dots,Z_N`$ and $`g`$ with coordinatewise bounded differences $`c_i`$, for every $`x > 0`$:
 
-$$
+```math
 \mathbb{P}(|g(Z) - \mathbb{E}[g(Z)]| \ge x) \le 2\exp\Big(-\frac{2x^2}{\sum_{i=1}^N c_i^2}\Big),
-$$
+```
 
-and $g(Z) = \mathbb{E}[g(Z)]$ a.s. when all $c_i = 0$.
+and $`g(Z) = \mathbb{E}[g(Z)]`$ a.s. when all $`c_i = 0`$.
 
 **Lean 4 Declarations (Verbatim)**
 
@@ -1713,11 +1713,11 @@ theorem bounded_differences_dep {Ω : Type*} [MeasurableSpace Ω] {P : Measure �
 
 **Paper Statement**
 
-For $S \sim P^N$, $0 \le \ell \le B$, $A$-Lipschitz loss on $K$, and coordinatewise stability $d(\text{alg}(S), \text{alg}(S^{(i)})) \le x_i$, with probability $\ge 1-\delta$:
+For $`S \sim P^N`$, $`0 \le \ell \le B`$, $`A`$-Lipschitz loss on $`K`$, and coordinatewise stability $`d(\text{alg}(S), \text{alg}(S^{(i)})) \le x_i`$, with probability $`\ge 1-\delta`$:
 
-$$
+```math
 |\mathcal{L}_P(\text{alg}(S)) - \mathcal{L}_S(\text{alg}(S))| \le \frac{A}{N}\sum_{i=1}^N |x_i| + \sqrt{\frac{1}{2}\log\frac{2}{\delta}}\,\big\Vert (2Ax_i + B/N)_{i=1}^N\big\Vert_2.
-$$
+```
 
 **Lean 4 Declarations (Verbatim)**
 
@@ -1736,17 +1736,17 @@ theorem high_probability_memory [NeZero N] (P : Measure 𝒵) [IsProbabilityMeas
           * ‖(WithLp.toLp 2 (fun i => 2 * A * x i + B / N) : EuclideanSpace ℝ (Fin N))‖}
 ```
 
-**Correspondence Note:** `WithLp.toLp 2` gives the Euclidean $\ell_2$ norm on $\mathbb{R}^N$.
+**Correspondence Note:** `WithLp.toLp 2` gives the Euclidean $`\ell_2`$ norm on $`\mathbb{R}^N`$.
 
 ### 29. Lemma E.13 (Exposure concentration)
 
 **Paper Statement**
 
-For independent uniform $J_1,\dots,J_n \in [N]$ and $a_s \ge 0$, with probability $\ge 1-\eta$:
+For independent uniform $`J_1,\dots,J_n \in [N]`$ and $`a_s \ge 0`$, with probability $`\ge 1-\eta`$:
 
-$$
+```math
 \Big\Vert X - \frac{\sum_{s=1}^n a_s}{N}\mathbf{1}\Big\Vert_2 \le \Big(\sqrt{1 - \frac{1}{N}} + \sqrt{\log\frac{1}{\eta}}\Big)\sqrt{\sum_{s=1}^n a_s^2}.
-$$
+```
 
 **Lean 4 Declarations (Verbatim)**
 
@@ -1760,16 +1760,16 @@ theorem exposure_concentration [NeZero N] {Ω : Type*} [MeasurableSpace Ω] {P :
         ≤ (√(1 - 1 / (N : ℝ)) + √(Real.log (1 / η))) * √(∑ s, a s ^ 2)}
 ```
 
-**Correspondence Note:** Exact match on both the mean shift and the constant $c_\eta = \sqrt{1-1/N} + \sqrt{\log(1/\eta)}$.
+**Correspondence Note:** Exact match on both the mean shift and the constant $`c_\eta = \sqrt{1-1/N} + \sqrt{\log(1/\eta)}`$.
 
 ### 30. Lemma E.14 (Directional energy identity)
 
 **Paper Statement**
 
-For $T \ge 1$, $\beta \in (0,1)$, and $c \in \mathbb{R}$:
-1. If $c > \cos(\pi/T)$, then $S_t(c) > 0$ for $1 \le t \le T$ and $S_T(\beta,c) \preceq E_T$;
-2. If $c < -\cos(\pi/T)$, then $E_T \preceq S_T(\beta,c)$;
-3. When $c > \cos(\pi/T)$ or $c < -\cos(\pi/T)$, $\langle v, S_T(\beta,c) v\rangle = \langle v, E_T v\rangle$ iff $\exists\kappa \in \mathbb{R}$ such that $\langle v, e_t\rangle = \kappa\beta^{(t-T)/2} S_t(c)$ for all $1 \le t \le T$.
+For $`T \ge 1`$, $`\beta \in (0,1)`$, and $`c \in \mathbb{R}`$:
+1. If $`c > \cos(\pi/T)`$, then $`S_t(c) > 0`$ for $`1 \le t \le T`$ and $`S_T(\beta,c) \preceq E_T`$;
+2. If $`c < -\cos(\pi/T)`$, then $`E_T \preceq S_T(\beta,c)`$;
+3. When $`c > \cos(\pi/T)`$ or $`c < -\cos(\pi/T)`$, $`\langle v, S_T(\beta,c) v\rangle = \langle v, E_T v\rangle`$ iff $`\exists\kappa \in \mathbb{R}`$ such that $`\langle v, e_t\rangle = \kappa\beta^{(t-T)/2} S_t(c)`$ for all $`1 \le t \le T`$.
 
 **Lean 4 Declarations (Verbatim)**
 
@@ -1788,17 +1788,17 @@ theorem directional_energy {β : ℝ} (hβ0 : 0 < β) (hβ1 : β < 1) (w₀ : E)
           inner ℝ v (lag β (online w₀ α u) t) = κ * β ^ (((t : ℝ) - T) / 2) * chebS c t))
 ```
 
-**Correspondence Note:** Matches thresholds $\pm\cos(\pi/T)$, Loewner directions, and the exact equality characterization.
+**Correspondence Note:** Matches thresholds $`\pm\cos(\pi/T)`$, Loewner directions, and the exact equality characterization.
 
 ### 31. Lemma E.15 (Reshuffle exposure concentration)
 
 **Paper Statement**
 
-For independent uniform permutations $\sigma_1,\dots,\sigma_n \in S_N$ and $a_{j,l} \ge 0$, with probability $\ge 1-\eta$:
+For independent uniform permutations $`\sigma_1,\dots,\sigma_n \in S_N`$ and $`a_{j,l} \ge 0`$, with probability $`\ge 1-\eta`$:
 
-$$
+```math
 \Big\Vert X - \frac{\sum_{j,l} a_{j,l}}{N}\mathbf{1}\Big\Vert_2 \le \big(1 + \sqrt{2\log(1/\eta)}\big)\sqrt{\sum_{j=1}^n\Big(\sum_{l=1}^N a_{j,l}^2 - \frac{(\sum_l a_{j,l})^2}{N}\Big)} \le \big(1 + \sqrt{2\log(1/\eta)}\big)\sqrt{\Big(1-\frac{1}{N}\Big)\sum_{j,l} a_{j,l}^2}.
-$$
+```
 
 **Lean 4 Declarations (Verbatim)**
 
@@ -1814,4 +1814,4 @@ theorem reshuffle_memory [NeZero N] {Ω : Type*} [MeasurableSpace Ω] {P : Measu
       ≤ (1 + √(2 * Real.log (1 / η))) * √((1 - 1 / (N : ℝ)) * ∑ j, ∑ l, a j l ^ 2)
 ```
 
-**Correspondence Note:** Includes both the tight per-epoch variance bound and the relaxed $(1-1/N)$ upper bound.
+**Correspondence Note:** Includes both the tight per-epoch variance bound and the relaxed $`(1-1/N)`$ upper bound.
