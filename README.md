@@ -1,6 +1,6 @@
-# Exponential Moving Average: Gradient Descent on Moving Quadratic Potentials — Lean 4 Formalization
+# Exponential Moving Average: Gradient Descent on Moving Quadratic Potentials (Lean 4 Formalization)
 
-This repository contains the Lean 4 formalization of all 31 numbered results (Appendices A–E) from:
+This repository contains the Lean 4 formalization of all 31 numbered results (Appendices A to E) from:
 
 > **Exponential Moving Average: Gradient Descent on Moving Quadratic Potentials**
 
@@ -11,7 +11,7 @@ All results are formally proved without `sorry` or custom axioms (using only Lea
 To keep attribution clean, our paper's proofs and the independent formalization of an external cited corollary are organized into two separate Lake libraries:
 
 - **`EMA/` (`lake build +EMA`)**: Contains **exclusively** the results of our paper. In `EMA/Generalization/ExposureHighProbability.lean`, the high-probability clauses of Theorem D.6 take the cited stability concentration result (`EMA.StabilityConcentration P N`) as an explicit hypothesis.
-- **`External/NguyenCung2026/` (`lake build +External`)**: A standalone formalization of Corollary 6 (together with Lemmas 2–7 and Theorem 1) of Nguyen-Cung & Nguyen (2026), which discharges `StabilityConcentration P N` unconditionally and instantiates Theorem D.6 in `Corollary6.lean`.
+- **`External/NguyenCung2026/` (`lake build +External`)**: A standalone formalization of Corollary 6 (together with Lemmas 2 to 7 and Theorem 1) of Nguyen-Cung & Nguyen (2026), which discharges `StabilityConcentration P N` unconditionally and instantiates Theorem D.6 in `Corollary6.lean`.
 
 ## Toolchain
 
@@ -63,4 +63,4 @@ Verification/
 
 ## Proposition-to-Code Correspondence
 
-A complete one-to-one mapping between all 31 mathematical statements in Appendices A–E and their verbatim Lean 4 declarations is provided in [`PROPOSITION_MAP.md`](PROPOSITION_MAP.md) (which can be kept on `main` or placed on a dedicated documentation branch such as `docs/proposition-map`).
+A complete one-to-one mapping between all 31 mathematical statements in Appendices A to E and their verbatim Lean 4 declarations is provided in [`PROPOSITION_MAP.md`](PROPOSITION_MAP.md).
