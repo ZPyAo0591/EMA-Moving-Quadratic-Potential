@@ -21,8 +21,8 @@ measure on an arbitrary measurable space `𝒵`; vector values in a real Hilbert
 * `interaction_eq_zero_of_dependsOn` : `v_J F = 0` if `F` depends only on coordinates in `A` and
   `J ⊄ A`.
 -/
-import EMA.Auxiliary.SubsetSums
-import EMA.Auxiliary.ConditionalMoments
+import Shared.SubsetSums
+import Shared.ConditionalMoments
 
 namespace EMA
 

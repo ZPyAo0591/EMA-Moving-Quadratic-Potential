@@ -1,7 +1,7 @@
 /-
-Machine-checked existence of every declaration referenced from the registry
-(`progress.json`) and from `reports/theorem_mapping.md`. Each `#check` fails to elaborate if a
-mapped name is missing. Status bookkeeping itself lives in the registry and the reports.
+Declaration registry for the paper and supporting formalization. Each `#check` fails
+to elaborate if the referenced name is missing. See propositionmap.pdf for the paper mapping
+and server-audit.json for the historical audit record.
 -/
 import EMA
 
@@ -214,7 +214,7 @@ import EMA
 #check @EMA.affine_diversity_kernel
 #check @EMA.prediction_constant_step
 
--- thm:explicit_history  (status: pending, phase 4) — deterministic/pathwise inputs only
+-- thm:explicit_history — deterministic/pathwise inputs
 #check @EMA.histKernel_nonneg
 #check @EMA.kernel_quadratic_vec
 #check @EMA.kernel_form_eq_weighted

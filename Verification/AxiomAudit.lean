@@ -1,8 +1,7 @@
 /-
-Kernel axiom audit for every declaration mapped to a source result in the registry.
+Full kernel axiom audit of the 223 declarations recorded in server-audit.json.
 Allowed axioms: `propext`, `Classical.choice`, `Quot.sound`.
-The outer workflow script performs an independent audit; this file keeps a local record
-that is re-run by `lake build +Main`.
+Run directly for all 223 outputs, or build Main to check the verification modules.
 -/
 import EMA
 
@@ -15,6 +14,7 @@ import EMA
 #print axioms EMA.optimizer_updates
 #print axioms EMA.ofReal_adamConst
 #print axioms EMA.ofReal_adamNormConst
+#print axioms EMA.pol_zero
 #print axioms EMA.pol_of_svd
 #print axioms EMA.sum_sq_pol
 #print axioms EMA.optimizer_uniform_bounds
@@ -93,7 +93,7 @@ import EMA
 #print axioms EMA.affine_diversity_eq
 #print axioms EMA.affine_diversity_kernel
 #print axioms EMA.prediction_constant_step
--- Phase 03 round 3: deterministic inputs of thm:explicit_history (pending, phase 4)
+-- Phase 03 round 3: deterministic inputs of thm:explicit_history
 #print axioms EMA.kernel_quadratic_vec
 #print axioms EMA.kernel_form_nonneg
 #print axioms EMA.kernel_minkowski
@@ -263,9 +263,6 @@ import EMA
 #print axioms EMA.psgd_radius
 -- Phase 06 (global audit): almost-sure forms required by the paper's a.s. convention
 #print axioms EMA.tracking_fluctuations_ae
-#print axioms EMA.tracking_fluctuations
 #print axioms EMA.update_sampling_variance_ae
-#print axioms EMA.update_sampling_variance
 #print axioms EMA.minibatch_bounded_ae
-#print axioms EMA.minibatch_bounded
 #print axioms EMA.integral_update_variance_le

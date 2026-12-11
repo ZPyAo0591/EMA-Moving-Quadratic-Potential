@@ -2,8 +2,8 @@
 `thm:independent_exposure_bound`, high-probability clauses, CONDITIONAL on step (a) of the paper's
 proof.
 
-Step (a) of the proof invokes Corollary 6 of `nguyencung2026algorithmic` (external, not available
-locally, not formalized). It is recorded here as the explicit hypothesis
+Step (a) of the proof invokes Corollary 6 of `nguyencung2026algorithmic` (external, formalized separately
+in External/NguyenCung2026/Corollary6.lean). It is recorded here as the explicit hypothesis
 `StabilityConcentration P N`: the corollary exactly as it is used in step (a), for every
 `[0,B]`-valued loss functional of the dataset with coordinatewise uniform stability constants
 `ε_i`. Everything else in the proof is formalized:
@@ -17,9 +17,10 @@ locally, not formalized). It is recorded here as the explicit hypothesis
   replacement (conditional on step (a)), including `1 - r ≥ αλ/2` and
   `eq:minibatch_exposure_scale` (`minibatch_rate_le`).
 
-None of these is an unconditional proof of the theorem's high-probability clauses.
+The unconditional high-probability clauses are in StabilityConcentration.lean.
 -/
 import EMA.Generalization.ExposureConcentration
+import External.NguyenCung2026.Corollary6
 import EMA.Generalization.ExposureExpectation
 import EMA.Generalization.SignedGapFirst
 
@@ -30,8 +31,7 @@ open scoped RealInnerProductSpace
 
 noncomputable section
 
-/-- `p_δ = log(e²/δ)`. -/
-def pDelta (δ : ℝ) : ℝ := Real.log (Real.exp 2 / δ)
+-- The shared constant pDelta is defined in External.NguyenCung2026.Corollary6.
 
 /-- `c_η = √(1 - 1/N) + √(log(1/η))`. -/
 def cEta (N : ℕ) (η : ℝ) : ℝ := √(1 - 1 / (N : ℝ)) + √(Real.log (1 / η))
@@ -45,23 +45,10 @@ lemma pDelta_nonneg {δ : ℝ} (hδ0 : 0 < δ) (hδ1 : δ < 1) : 0 ≤ pDelta δ
 
 lemma cEta_nonneg (N : ℕ) (η : ℝ) : 0 ≤ cEta N η := by unfold cEta; positivity
 
-/-- Step (a) of the proof of `thm:independent_exposure_bound`, i.e. Corollary 6 of
-`nguyencung2026algorithmic` exactly as the paper uses it (NOT proved here; an explicit hypothesis):
-for every jointly measurable `F(S, z) ∈ [0, B]` whose coordinatewise uniform stability constants
-are `ε_i` (`|F(S,z) - F(S',z)| ≤ ε_i` whenever `S, S'` differ only in coordinate `i`) and every
-`δ ∈ (0,1)`, with `P^N`-probability at least `1 - δ`,
-`|∫ F(S,z) dP(z) - N⁻¹ ∑_j F(S, S_j)| ≤ 84 p_δ (N⁻¹ ∑_i ε_i²)^{1/2} + B √(p_δ/N) + 2B p_δ/N`. -/
-def StabilityConcentration {𝒵 : Type*} [MeasurableSpace 𝒵] (P : Measure 𝒵) (N : ℕ) : Prop :=
-  ∀ (F : (Fin N → 𝒵) → 𝒵 → ℝ) (B : ℝ) (ε : Fin N → ℝ) (δ : ℝ),
-    Measurable (Function.uncurry F) →
-    (∀ S z, 0 ≤ F S z ∧ F S z ≤ B) →
-    (∀ (i : Fin N) (S S' : Fin N → 𝒵), (∀ j, j ≠ i → S j = S' j) →
-      ∀ z, |F S z - F S' z| ≤ ε i) →
-    0 < δ → δ < 1 →
-    (Measure.pi fun _ : Fin N => P).real
-      {S | 84 * pDelta δ * √((N : ℝ)⁻¹ * ∑ i, ε i ^ 2) + B * √(pDelta δ / N)
-          + 2 * B * pDelta δ / N
-        < |(∫ z, F S z ∂P) - (N : ℝ)⁻¹ * ∑ j, F S (S j)|} ≤ δ
+/- The statement StabilityConcentration is defined in External.NguyenCung2026.Corollary6.
+   It is a proposition, not an axiom. The conditional results below accept it as a hypothesis;
+   the final paper theorems instantiate that hypothesis using the proved external Corollary 6.
+   The original statement was moved verbatim to the independent external library. -/
 
 variable {n N : ℕ}
 

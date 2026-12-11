@@ -16,7 +16,7 @@ Objects (all with the paper's indexing; `q_{T,t} = weight β T t`):
 * `interMass P β w T J` = `D_J = ∑_t q_{T,t} E‖v_{t,J} - ṽ_{T,J}‖²`, with `v_{t,J}` =
   `interaction P J (w t)` (`eq:interaction_components`).
 -/
-import EMA.Auxiliary.Hoeffding
+import Shared.Hoeffding
 import EMA.Generalization.PotentialStability
 
 namespace EMA

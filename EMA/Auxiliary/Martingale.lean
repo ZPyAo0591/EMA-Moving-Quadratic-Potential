@@ -14,7 +14,7 @@ product space (paper: `ℝ^d`; the statement is dimension-free). The paper's fin
 The concentration display `eq:martingale_maximal_concentration` (Pinelis 1994, Thm 3.5) is not
 formalized; see `reports/mathematical_issues.md`.
 -/
-import EMA.Auxiliary.ConditionalMoments
+import Shared.ConditionalMoments
 
 namespace EMA
 

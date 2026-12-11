@@ -3,7 +3,7 @@ Operator calculus on `P^N` used by the stability concentration theorem
 (Theorem 1 and Corollary 6 of `nguyencung2026algorithmic`, step (a) of the proof of
 `thm:independent_exposure_bound`).
 
-On top of `EMA.Auxiliary.Hoeffding`:
+On top of `Shared.Hoeffding`:
 
 * `intOut_congr_ae`, `interaction_congr_ae` : the operators respect a.e. equality;
 * `interaction_intOut` : `P_J E_M = [M ∩ J = ∅] P_J`;
@@ -17,7 +17,7 @@ On top of `EMA.Auxiliary.Hoeffding`:
 
 All functions are real valued here.
 -/
-import EMA.Auxiliary.Hoeffding
+import Shared.Hoeffding
 
 namespace EMA
 

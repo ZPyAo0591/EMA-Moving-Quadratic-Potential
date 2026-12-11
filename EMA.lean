@@ -1,8 +1,10 @@
 /-
 Umbrella module for the formalization of
-"Exponential Moving Average: Gradient Descent on a Moving Quadratic Potential".
-Imports every mathematical module (no verification modules).
+"Exponential Moving Average: Gradient Descent on Moving Quadratic Potentials".
+Imports the paper modules and their shared/external prerequisites (no verification modules).
 -/
+import Shared
+import External
 import EMA.Foundations.Weights
 import EMA.Foundations.Dynamics
 import EMA.Foundations.Potential
@@ -41,7 +43,6 @@ import EMA.Auxiliary.LinearRecursion
 import EMA.Auxiliary.Loewner
 import EMA.Auxiliary.Chebyshev
 import EMA.Auxiliary.Taylor
-import EMA.Auxiliary.ConditionalMoments
 import EMA.Auxiliary.GaussianModel
 import EMA.Auxiliary.Martingale
 import EMA.Auxiliary.CoshInequalities
@@ -75,8 +76,6 @@ import EMA.Generalization.PotentialStability
 import EMA.Generalization.SamplePropagation
 import EMA.Generalization.TemporalStability
 import EMA.Generalization.TemporalSharpness
-import EMA.Auxiliary.SubsetSums
-import EMA.Auxiliary.Hoeffding
 import EMA.Generalization.DatasetMemory
 import EMA.Generalization.DatasetSharpness
 import EMA.Auxiliary.MetricProjection
@@ -86,11 +85,4 @@ import EMA.Generalization.SignedGapFirst
 import EMA.Generalization.SignedGapHistory
 import EMA.Generalization.SignedGapFinal
 import EMA.Generalization.ExposureHighProbability
-import EMA.Auxiliary.HoeffdingOps
-import EMA.Auxiliary.StabilityRiesz
-import EMA.Auxiliary.VariationalDecomposition
-import EMA.Auxiliary.StabilityWeakType
-import EMA.Auxiliary.StabilityInterpolation
-import EMA.Auxiliary.StabilityMoment
-import EMA.Auxiliary.Bernstein
 import EMA.Generalization.StabilityConcentration

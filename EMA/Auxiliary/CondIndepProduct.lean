@@ -9,7 +9,7 @@ its Borel σ-algebra (paper: `ℝ^d`).
 * `condExp_inner_of_condIndepFun` : if `X ⟂ Y | m` and `X, Y ∈ L²`, then
   `E[⟪X, Y⟫ | m] = ⟪E[X | m], E[Y | m]⟫` a.e.
 -/
-import EMA.Auxiliary.ConditionalMoments
+import Shared.ConditionalMoments
 
 namespace EMA
 

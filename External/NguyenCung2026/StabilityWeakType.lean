@@ -12,8 +12,8 @@ For a nonnegative sensitivity matrix `γ` with zero diagonal (only `i ≠ j` is 
 * `distF_weak` : Lemma 5, `P̂{|T_Ω f| > t} ≤ 5 E|f| / t`, via the variational decomposition
   `f = ψ + 𝓛 u` of Lemma 4 and the support estimate at the four replacement samples.
 -/
-import EMA.Auxiliary.StabilityRiesz
-import EMA.Auxiliary.VariationalDecomposition
+import External.NguyenCung2026.StabilityRiesz
+import External.NguyenCung2026.VariationalDecomposition
 
 namespace EMA
 

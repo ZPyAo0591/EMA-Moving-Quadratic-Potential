@@ -11,7 +11,7 @@ Proof as in the reference: `L^p`–`L^q` duality with the test function
 `f = sign(φ) |φ|^{p-1}`, `q = p/(p-1)`, the reconstruction (4.12), Lemma 7 and (4.8); then
 `(15p/2 + 9p/(p-2))^{p-1} ≤ (15p/2)^p` for `p ≥ 3` (via `1 + x ≤ eˣ` and `e^{12/5} < 15p/2`).
 -/
-import EMA.Auxiliary.StabilityInterpolation
+import External.NguyenCung2026.StabilityInterpolation
 
 namespace EMA
 

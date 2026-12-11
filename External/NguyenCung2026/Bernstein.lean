@@ -11,7 +11,7 @@ Proof: Chernoff with `E e^{λ k} ≤ 1 + λ² σ² ≤ e^{λ² σ²}` for `0 ≤
 (`e^x ≤ 1 + x + x²` for `|x| ≤ 1`), independence of the coordinates under `P^N`
 (`integral_fintype_prod_eq_prod`) and the choice `λ = min{1/M, √t/(σ√N)}`.
 -/
-import EMA.Auxiliary.Hoeffding
+import Shared.Hoeffding
 
 namespace EMA
 

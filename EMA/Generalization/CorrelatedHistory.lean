@@ -12,7 +12,7 @@ Expected historical potential of a correlated history (proof of
 * `integral_comp_eq_of_map_eq` : equal marginal laws give equal expectations.
 -/
 import EMA.Generalization.HistoricalLearning
-import EMA.Auxiliary.ConditionalMoments
+import Shared.ConditionalMoments
 import EMA.Tracking.WorstCase
 
 namespace EMA

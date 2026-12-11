@@ -14,7 +14,7 @@ and square-integrable `𝒢_{t+1}`-measurable `η_t` with `E[η_t | 𝒢_t] = 0`
 * `temporal_stability` : `E‖d̃_T‖² ≤ ζ²(∑_{k<T} h_k)²/N² + (v/N) ∑_{k<T} h_k²`.
 -/
 import EMA.Generalization.SamplePropagation
-import EMA.Auxiliary.ConditionalMoments
+import Shared.ConditionalMoments
 
 namespace EMA
 

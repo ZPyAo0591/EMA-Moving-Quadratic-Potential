@@ -9,7 +9,7 @@ inner product space `E` (paper: real Hilbert space), weights `q_{T,t} = weight Î
 * `retained_conditional_moment` : `eq:retained_conditional_moment`.
 * `correlation_stability_bound` : `eq:correlation_stability`.
 -/
-import EMA.Auxiliary.ConditionalMoments
+import Shared.ConditionalMoments
 import EMA.Generalization.CorrelationKernel
 
 namespace EMA
