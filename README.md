@@ -48,7 +48,7 @@
   </li>
 </ul>
 
-<p>
+<!-- <p>
   Arrows point from prerequisites to dependents. <code>External/</code> is independent of <code>EMA/</code>, while existing declaration names and namespaces are retained.
 </p>
 
@@ -60,7 +60,7 @@ graph TD
     X --> E
     E --> V[Verification / Main]
     X --> V
-```
+``` -->
 
 <p>
   The external theorem <a href="External/NguyenCung2026/Corollary6.lean"><code>EMA.stabilityConcentration_holds</code></a> discharges the intermediate <code>StabilityConcentration P N</code> hypothesis in the final high-probability bounds of Theorem D.6: <code>EMA.exposure_joint_bound</code> and <code>EMA.explicit_minibatch_rate</code>, both located in <a href="EMA/Generalization/StabilityConcentration.lean"><code>EMA/Generalization/StabilityConcentration.lean</code></a>. The external result is formally proved rather than assumed as an additional axiom.
