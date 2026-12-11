@@ -10,9 +10,15 @@ Setting: probability space `(Ω, m₀, μ)`, filtration `ℱ : Filtration ℕ m�
   `E‖n_T‖² = ∑_{t<T} α_t² β^{2(T-t)} E‖D_t‖²`.
 * `tracking_fluctuation_bounded` : bounded updates alone give
   `E‖n_T‖² ≤ G² ∑_{t<T} α_t² β^{2(T-t)}`.
-* `tracking_sampling_bound_of_variance` : `eq:tracking_sampling_bound` from bounded updates and the
-  conditional variance bound `eq:update_sampling_variance` (taken as a hypothesis; its derivation
-  from ass:gradient_variance and ass:update_sensitivity is not formalized).
+* `tracking_sampling_bound_of_variance` : `eq:tracking_sampling_bound` from bounded updates and a
+  conditional variance bound `E[‖u_t - E[u_t|𝓕_t]‖² | 𝓕_t] ≤ κ_t² σ_t²` (intermediate step).
+* `tracking_fluctuations` : `prop:tracking_fluctuations` with the update relation
+  `u_t = A_t(s_t, g_t)` required for every outcome; `eq:update_sampling_variance` is derived from
+  ass:gradient_variance and ass:update_sensitivity (`update_sampling_variance`), not assumed.
+* `tracking_fluctuations_ae` : the same under the paper's almost-sure convention (appendix A:
+  "stochastic assumptions and conditional relations hold almost surely"), i.e. `u_t = A_t(s_t, g_t)`
+  only `μ`-a.e. This is the registered form of `prop:tracking_fluctuations`; it implies the
+  pointwise version.
 -/
 import EMA.Auxiliary.UpdateSensitivity
 
@@ -185,6 +191,30 @@ theorem tracking_fluctuations [IsProbabilityMeasure μ]
   rw [hu_eq]
   exact update_sampling_variance (ℱ.le t) (hs t) (hA t) (hg t) (hgL t) huL (hκ t) (hsens t)
     (hvar t)
+
+/-- `prop:tracking_fluctuations` (`eq:tracking_sampling_bound`) under the paper's almost-sure
+convention: identical to `tracking_fluctuations` except that the update relation of
+ass:update_sensitivity, `u_t = A_t(s_t, g_t)`, is only required `μ`-almost surely for each `t`.
+ass:bounded_updates, ass:gradient_variance and the conditional-support Lipschitz condition are
+almost-sure as before. -/
+theorem tracking_fluctuations_ae [IsProbabilityMeasure μ]
+    [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E]
+    (ℱ : MeasureTheory.Filtration ℕ m₀) (α : ℕ → ℝ) (β : ℝ) {u g : ℕ → Ω → E}
+    (hadapt : ∀ t, StronglyMeasurable[ℱ (t + 1)] (u t)) (hu : ∀ t, MemLp (u t) 2 μ) {G : ℝ}
+    (hG : ∀ t, ∀ᵐ ω ∂μ, ‖u t ω‖ ≤ G) (hg : ∀ t, Measurable (g t)) (hgL : ∀ t, MemLp (g t) 2 μ)
+    (σ : ℕ → ℝ) (hvar : ∀ t, μ[fun ω => ‖g t ω - μ[g t | ℱ t] ω‖ ^ 2 | ℱ t] ≤ᵐ[μ] fun _ => σ t ^ 2)
+    {S : ℕ → Type*} [∀ t, MeasurableSpace (S t)]
+    (s : ∀ t, Ω → S t) (hs : ∀ t, Measurable[ℱ t] (s t)) (A : ∀ t, S t × E → E)
+    (hA : ∀ t, Measurable (A t)) (hupd : ∀ t, u t =ᵐ[μ] fun ω => A t (s t ω, g t ω))
+    (κ : ℕ → ℝ) (hκ : ∀ t, 0 ≤ κ t)
+    (hsens : ∀ t, ∀ᵐ ω ∂μ, ∀ x ∈ (condLaw (ℱ t) (g t) μ ω).support,
+      ∀ y ∈ (condLaw (ℱ t) (g t) μ ω).support,
+        ‖A t (s t ω, x) - A t (s t ω, y)‖ ≤ κ t * ‖x - y‖) (T : ℕ) :
+    ∫ ω, ‖fluctSum ℱ μ α β u T ω‖ ^ 2 ∂μ
+      ≤ ∑ t ∈ range T, α t ^ 2 * β ^ (2 * (T - t)) * min (G ^ 2) (κ t ^ 2 * σ t ^ 2) :=
+  tracking_sampling_bound_of_variance ℱ α β hadapt hu hG κ σ (fun t =>
+    update_sampling_variance_ae (ℱ.le t) (hs t) (hA t) (hg t) (hgL t) (hu t) (hupd t) (hκ t)
+      (hsens t) (hvar t)) T
 
 end
 

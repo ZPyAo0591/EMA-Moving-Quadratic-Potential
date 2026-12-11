@@ -14,7 +14,7 @@ for `f ∈ L²(P^N)` and `t > ‖f‖_{L¹}` there is `u ∈ L²(P^N)` such that
   (`|ψ| ≤ t`, `ψ u = t|u|`, `E|ψ| ≤ E|f|`) are derived exactly as in the reference, using the
   Dirichlet form `E[(𝓛 u) g] = ½ ∑_k E[∂_k u ∂_k g]`.
 -/
-import External.NguyenCung2026.HoeffdingOps
+import EMA.Auxiliary.HoeffdingOps
 
 namespace EMA
 

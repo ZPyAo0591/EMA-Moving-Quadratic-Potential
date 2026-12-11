@@ -1,12 +1,13 @@
 /-
-Closed forms and scalar trace bounds from appendix C used as deterministic prerequisites
-for `thm:explicit_history`.
+Closed forms and scalar trace bounds from the proof of `thm:geometry_energy` and the text before
+`thm:explicit_history` (appendix C). These are material claims, not counted as results. They are
+deterministic prerequisites of the phase-4 theorem `thm:explicit_history`.
 
 * `geom_sum_shift`        : `(1-β) ∑_{i<s} β^{s-i} = β(1-β^s)`.
 * `dispersion_profile`    : `(1-β) ∑_{s=1}^T β^{T-s}(1-β^s)² = (1-β^T)(1+β^{T+1}) - 2T(1-β)β^T`.
 * `kernel_sum`, `kernel_trace` : `eq:history_geometric_factors` (multiplied-out and divided forms).
 * `constant_tracking_le`  : `(1-β^T)(1+β^{T+1}) - 2T(1-β)β^T ≤ (1-β^T)³` (`β ∈ [0,1]`), i.e. the
-  last inequality of `eq:geometry_constant_tracking_bound`.
+  last inequality of `eq:geometry_constant_tracking_bound` (issue 11 of `mathematical_issues.md`).
 * `geometry_worst`, `geometry_constant_exact_bound` : `eq:geometry_worst`,
   `eq:geometry_constant_exact_bound` and `eq:geometry_constant_tracking_bound`, stated for
   `tr Σ_T = 2c_T` (we use `2 c_T`, which needs no finite dimension; `trace_histCov` identifies them).
@@ -105,7 +106,7 @@ theorem kernel_trace_eq {β : ℝ} (hβ : β ^ 2 ≠ 1) (T : ℕ) :
   have h1 : 1 - β ^ 2 ≠ 0 := sub_ne_zero.mpr (Ne.symm hβ)
   rw [eq_div_iff h1, ← h]; ring
 
-/-- Last inequality of `eq:geometry_constant_tracking_bound`:
+/-- Last inequality of `eq:geometry_constant_tracking_bound` (issue 11):
 `(1-β^T)(1+β^{T+1}) - 2T(1-β)β^T ≤ (1-β^T)³` for `0 ≤ β ≤ 1`. -/
 theorem constant_tracking_le {β : ℝ} (hβ0 : 0 ≤ β) (hβ1 : β ≤ 1) (T : ℕ) :
     (1 - β ^ T) * (1 + β ^ (T + 1)) - 2 * T * (1 - β) * β ^ T ≤ (1 - β ^ T) ^ 3 := by

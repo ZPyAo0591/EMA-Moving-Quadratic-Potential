@@ -423,19 +423,16 @@ lemma integral_update_variance_le [IsProbabilityMeasure μ]
     (hvar : ∀ t, μ[fun ω => ‖g t ω - μ[g t | ℱ t] ω‖ ^ 2 | ℱ t] ≤ᵐ[μ] fun _ => σ t ^ 2)
     {S : ℕ → Type*} [∀ t, MeasurableSpace (S t)]
     (s : ∀ t, Ω → S t) (hs : ∀ t, Measurable[ℱ t] (s t)) (A : ∀ t, S t × E → E)
-    (hA : ∀ t, Measurable (A t)) (hupd : ∀ t ω, u t ω = A t (s t ω, g t ω)) (κ : ℕ → ℝ)
-    (hκ : ∀ t, 0 ≤ κ t)
+    (hA : ∀ t, Measurable (A t)) (hupd : ∀ t, u t =ᵐ[μ] fun ω => A t (s t ω, g t ω))
+    (κ : ℕ → ℝ) (hκ : ∀ t, 0 ≤ κ t)
     (hsens : ∀ t, ∀ᵐ ω ∂μ, ∀ x ∈ (condLaw (ℱ t) (g t) μ ω).support,
       ∀ y ∈ (condLaw (ℱ t) (g t) μ ω).support,
         ‖A t (s t ω, x) - A t (s t ω, y)‖ ≤ κ t * ‖x - y‖) (t : ℕ) :
     ∫ ω, ‖u t ω - μ[u t | ℱ t] ω‖ ^ 2 ∂μ ≤ κ t ^ 2 * σ t ^ 2 := by
-  have hu_eq : u t = fun ω => A t (s t ω, g t ω) := funext (hupd t)
-  have huL : MemLp (fun ω => A t (s t ω, g t ω)) 2 μ := hu_eq ▸ hu t
   rw [← integral_condExp (ℱ.le t)]
-  refine integral_le_of_ae_le_const integrable_condExp ?_
-  rw [hu_eq]
-  exact update_sampling_variance (ℱ.le t) (hs t) (hA t) (hg t) (hgL t) huL (hκ t)
-    (hsens t) (hvar t)
+  exact integral_le_of_ae_le_const integrable_condExp
+    (update_sampling_variance_ae (ℱ.le t) (hs t) (hA t) (hg t) (hgL t) (hu t) (hupd t) (hκ t)
+      (hsens t) (hvar t))
 
 /-- `thm:explicit_history`, moment bounds (first part of the theorem).
 
@@ -447,8 +444,8 @@ initial point `w₀ : Ω → E`; history `w_t(ω) = online (w₀ ω) α (u · ω
 * ass:bounded_updates: `‖u_t‖ ≤ G` a.s.;
 * ass:gradient_variance: `g_t` measurable, square integrable,
   `E[‖g_t - E[g_t|𝓕_t]‖² | 𝓕_t] ≤ σ_t²`;
-* ass:update_sensitivity: `u_t = A_t(s_t, g_t)` with `𝓕_t`-measurable state `s_t`, jointly
-  measurable `A_t`, and `A_t(s_t, ·)` `κ_t`-Lipschitz on the conditional support of `g_t`.
+* ass:update_sensitivity: `u_t = A_t(s_t, g_t)` almost surely, with `𝓕_t`-measurable state `s_t`,
+  jointly measurable `A_t`, and `A_t(s_t, ·)` `κ_t`-Lipschitz on the conditional support of `g_t`.
 Conclusions (`m_t = E[u_t|𝓕_t]`, `‖m_t‖_{L²} = (E‖m_t‖²)^{1/2}`):
 1. `eq:explicit_history_constants` for every `T ≥ 1` and the root `θ_T`; for every `T`
    (including `T = 0`) also the version without the spectral term;
@@ -466,8 +463,8 @@ theorem explicit_history [IsProbabilityMeasure μ] [FiniteDimensional ℝ E]
     (hvar : ∀ t, μ[fun ω => ‖g t ω - μ[g t | ℱ t] ω‖ ^ 2 | ℱ t] ≤ᵐ[μ] fun _ => σ t ^ 2)
     {S : ℕ → Type*} [∀ t, MeasurableSpace (S t)]
     (s : ∀ t, Ω → S t) (hs : ∀ t, Measurable[ℱ t] (s t)) (A : ∀ t, S t × E → E)
-    (hA : ∀ t, Measurable (A t)) (hupd : ∀ t ω, u t ω = A t (s t ω, g t ω)) (κ : ℕ → ℝ)
-    (hκ : ∀ t, 0 ≤ κ t)
+    (hA : ∀ t, Measurable (A t)) (hupd : ∀ t, u t =ᵐ[μ] fun ω => A t (s t ω, g t ω))
+    (κ : ℕ → ℝ) (hκ : ∀ t, 0 ≤ κ t)
     (hsens : ∀ t, ∀ᵐ ω ∂μ, ∀ x ∈ (condLaw (ℱ t) (g t) μ ω).support,
       ∀ y ∈ (condLaw (ℱ t) (g t) μ ω).support,
         ‖A t (s t ω, x) - A t (s t ω, y)‖ ≤ κ t * ‖x - y‖) :
@@ -647,7 +644,8 @@ of the diameter condition. Hypotheses: ass:bounded_updates; ass:minibatch_sampli
 `b_t = b₀` (sample gradients `g_{t,i}` measurable, square integrable, pairwise conditionally
 independent given `𝓕_t` in the sense of regular conditional laws, `E[g_{t,i}|𝓕_t] = ∇𝓛(w_t)` for
 an `𝓕_t`-measurable `∇𝓛(w_t)`, and `g_t = b₀⁻¹∑_i g_{t,i}`); ass:sample_gradient_variance
-(`E[‖g_{t,i} - ∇𝓛(w_t)‖² | 𝓕_t] ≤ σ²`); ass:update_sensitivity with `κ_t ≤ κ`; `α_t = α`;
+(`E[‖g_{t,i} - ∇𝓛(w_t)‖² | 𝓕_t] ≤ σ²`); ass:update_sensitivity with `κ_t ≤ κ` (update relation
+`u_t = A_t(s_t, g_t)` almost surely); `α_t = α`;
 `(E‖E[u_t|𝓕_t]‖²)^{1/2} ≤ U`. (ass:gradient_variance with `σ_t² = σ²/b₀` is derived.)
 Conclusions:
 1. `eq:history_constant_explicit`;
@@ -669,8 +667,8 @@ theorem history_constant [IsProbabilityMeasure μ] [FiniteDimensional ℝ E]
     (σ : ℝ) (hsv : ∀ t i, μ[fun ω => ‖gs t i ω - grad t ω‖ ^ 2 | ℱ t] ≤ᵐ[μ] fun _ => σ ^ 2)
     {S : ℕ → Type*} [∀ t, MeasurableSpace (S t)]
     (s : ∀ t, Ω → S t) (hs : ∀ t, Measurable[ℱ t] (s t)) (A : ∀ t, S t × E → E)
-    (hA : ∀ t, Measurable (A t)) (hupd : ∀ t ω, u t ω = A t (s t ω, g t ω)) (κt : ℕ → ℝ)
-    (hκt : ∀ t, 0 ≤ κt t)
+    (hA : ∀ t, Measurable (A t)) (hupd : ∀ t, u t =ᵐ[μ] fun ω => A t (s t ω, g t ω))
+    (κt : ℕ → ℝ) (hκt : ∀ t, 0 ≤ κt t)
     (hsens : ∀ t, ∀ᵐ ω ∂μ, ∀ x ∈ (condLaw (ℱ t) (g t) μ ω).support,
       ∀ y ∈ (condLaw (ℱ t) (g t) μ ω).support,
         ‖A t (s t ω, x) - A t (s t ω, y)‖ ≤ κt t * ‖x - y‖)

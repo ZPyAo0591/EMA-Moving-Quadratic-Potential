@@ -1,6 +1,6 @@
 /-
 The historical kernel `(K_T)_{ij} = β^{T-min(i,j)} (1 - β^{T-max(i,j)})` (appendix C,
-`eq:geometry_kernel`), together with supporting identities for `thm:geometry_energy`:
+`eq:geometry_kernel`). Material claims from the proof of `thm:geometry_energy`:
 
 * `histKernel_succ` : `K_{T+1}(i,j) = β K_T(i,j) + (1-β)/β · β^{T+1-i} β^{T+1-j}` (`i, j ≤ T`).
 * `kernel_quadratic` : the triangular representation

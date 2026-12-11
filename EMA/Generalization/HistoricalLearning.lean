@@ -72,16 +72,16 @@ end ObjLag
 `p̲ ≤ E p ≤ p̄` and `b ≥ 0`, then `a₊ lo - (-a)₊ hi - p̄ ≤ E X ≤ b hi - p̲`. -/
 lemma expected_benefit_of_sandwich {Ω : Type*} {m₀ : MeasurableSpace Ω} {μ : Measure Ω}
     {X c p : Ω → ℝ} (hX : Integrable X μ) (hc : Integrable c μ) (hp : Integrable p μ)
-    {a b lo hi pl pu : ℝ} (hb : 0 ≤ b) (hlow : ∀ ω, a * c ω - p ω ≤ X ω)
-    (hup : ∀ ω, X ω ≤ b * c ω - p ω) (hlo : lo ≤ ∫ ω, c ω ∂μ) (hhi : ∫ ω, c ω ∂μ ≤ hi)
+    {a b lo hi pl pu : ℝ} (hb : 0 ≤ b) (hlow : ∀ᵐ ω ∂μ, a * c ω - p ω ≤ X ω)
+    (hup : ∀ᵐ ω ∂μ, X ω ≤ b * c ω - p ω) (hlo : lo ≤ ∫ ω, c ω ∂μ) (hhi : ∫ ω, c ω ∂μ ≤ hi)
     (hpl : pl ≤ ∫ ω, p ω ∂μ) (hpu : ∫ ω, p ω ∂μ ≤ pu) :
     max a 0 * lo - pu - max (-a) 0 * hi ≤ ∫ ω, X ω ∂μ ∧ ∫ ω, X ω ∂μ ≤ b * hi - pl := by
   have hL : a * ∫ ω, c ω ∂μ - ∫ ω, p ω ∂μ ≤ ∫ ω, X ω ∂μ := by
     rw [← integral_const_mul, ← integral_sub (hc.const_mul a) hp]
-    exact integral_mono ((hc.const_mul a).sub hp) hX hlow
+    exact integral_mono_ae ((hc.const_mul a).sub hp) hX hlow
   have hU : ∫ ω, X ω ∂μ ≤ b * ∫ ω, c ω ∂μ - ∫ ω, p ω ∂μ := by
     rw [← integral_const_mul, ← integral_sub (hc.const_mul b) hp]
-    exact integral_mono hX ((hc.const_mul b).sub hp) hup
+    exact integral_mono_ae hX ((hc.const_mul b).sub hp) hup
   have hsplit : a = max a 0 - max (-a) 0 := by
     rcases le_total a 0 with h | h
     · rw [max_eq_right h, max_eq_left (by linarith)]; ring

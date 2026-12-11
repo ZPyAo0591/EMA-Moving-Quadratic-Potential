@@ -13,7 +13,7 @@ Mixed replacement operators for the stability concentration theorem
   with `E[h_i | S_{-i}] = 0` and `E[h_i | Z_i] = 0`.
 * `abs_integral_sum_mul_le` : `|E[(∑_i h_i) f]| ≤ 2 ∑_{i ≠ j} γ_{ij} E|R_{ij} f|`.
 -/
-import External.NguyenCung2026.HoeffdingOps
+import EMA.Auxiliary.HoeffdingOps
 
 namespace EMA
 

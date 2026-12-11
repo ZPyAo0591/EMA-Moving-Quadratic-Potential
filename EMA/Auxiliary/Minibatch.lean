@@ -225,6 +225,36 @@ theorem minibatch_bounded [IsFiniteMeasure μ] {b : ℕ} (hb : 1 ≤ b) {gs : Fi
       _ ≤ |μ[fun ω => ‖gs i0 ω‖ | m] ω| := le_abs_self _
       _ ≤ G := by rw [Real.coe_toNNReal _ hG0] at e3; exact e3
 
+/-- `minibatch_bounded` under the paper's almost-sure convention: if ass:bounded_sample_gradients
+holds only almost surely (`‖g_{t,i}‖ ≤ G` a.e. for each `i`), then `‖g_t‖ ≤ G` a.e. and
+`‖∇𝓛(w_t)‖ ≤ G` a.e. -/
+theorem minibatch_bounded_ae [IsFiniteMeasure μ] {b : ℕ} (hb : 1 ≤ b) {gs : Fin b → Ω → E}
+    {G : ℝ} (hG0 : 0 ≤ G) (hbd : ∀ i, ∀ᵐ ω ∂μ, ‖gs i ω‖ ≤ G) {grad : Ω → E}
+    (hmean : ∀ i, μ[gs i | m] =ᵐ[μ] grad) :
+    (∀ᵐ ω ∂μ, ‖minibatch gs ω‖ ≤ G) ∧ ∀ᵐ ω ∂μ, ‖grad ω‖ ≤ G := by
+  have hb' : (0 : ℝ) < b := by exact_mod_cast (by omega : 0 < b)
+  have hall : ∀ᵐ ω ∂μ, ∀ i, ‖gs i ω‖ ≤ G := ae_all_iff.2 hbd
+  refine ⟨?_, ?_⟩
+  · filter_upwards [hall] with ω hω
+    rw [minibatch, norm_smul, Real.norm_eq_abs, abs_inv, abs_of_pos hb']
+    calc (b : ℝ)⁻¹ * ‖∑ i, gs i ω‖ ≤ (b : ℝ)⁻¹ * ∑ i : Fin b, G := by
+          gcongr
+          exact (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ => hω i)
+      _ = G := by
+          rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+          field_simp
+  · have i0 : Fin b := ⟨0, hb⟩
+    have h2 := norm_condExp_le (μ := μ) (m := m) (gs i0)
+    have h3 := ae_bdd_condExp_of_ae_bdd (μ := μ) (m := m) (R := G.toNNReal)
+      (f := fun ω => ‖gs i0 ω‖) (by
+        filter_upwards [hbd i0] with ω hω
+        rw [abs_norm, Real.coe_toNNReal _ hG0]; exact hω)
+    filter_upwards [hmean i0, h2, h3] with ω e1 e2 e3
+    rw [← e1]
+    calc ‖μ[gs i0 | m] ω‖ ≤ μ[fun ω => ‖gs i0 ω‖ | m] ω := e2
+      _ ≤ |μ[fun ω => ‖gs i0 ω‖ | m] ω| := le_abs_self _
+      _ ≤ G := by rw [Real.coe_toNNReal _ hG0] at e3; exact e3
+
 /-! ### Arbitrary probability spaces
 
 On an arbitrary `Ω`, conditional independence of `X` and `Y` given `m` is expressed through

@@ -18,8 +18,8 @@ Proof (the reference's): `g_i(S) = E_{Z'_i}[Ψ(S^{(i)}) - F(S^{(i)}, Z_i)]` with
 order `max{p_δ, 3}` controls `N⁻¹∑h_i`, Bernstein controls `N⁻¹∑k(Z_i)` (variance `≤ B²/4`), and
 the failure probabilities add up to at most `δ = e² e^{-p_δ}`.
 -/
-import External.NguyenCung2026.StabilityMoment
-import External.NguyenCung2026.Bernstein
+import EMA.Auxiliary.StabilityMoment
+import EMA.Auxiliary.Bernstein
 import EMA.Generalization.ExposureHighProbability
 
 namespace EMA

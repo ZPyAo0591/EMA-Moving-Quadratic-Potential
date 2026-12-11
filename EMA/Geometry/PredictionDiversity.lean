@@ -1,6 +1,6 @@
 /-
 Weighted prediction diversity and the prediction-defect restart (appendix C, proof of
-`thm:predictive_memory`).
+`thm:predictive_memory`). These are material claims from the proof, not separate results.
 
 Fix the input `x`; `f : E → F` is `w ↦ f(x;w)`, `J z` its parameter Jacobian. `F` is a real inner
 product space (paper: `ℝ^k` with the Euclidean norm). Write `w̃ = w̃_T`, `f̄ = f̄_T`,

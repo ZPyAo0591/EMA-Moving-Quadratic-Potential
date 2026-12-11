@@ -4,7 +4,7 @@
 Training randomness: a probability space `(Ω, m₀, μ)`. Parameters: a real Hilbert space `E`
 (paper `ℝ^d`) with its Borel σ-algebra, second countable (so that the support of a law is
 conull). The history is `w_t(ω) = w̄_t + a_t(ω)` with deterministic `w̄`. The two-sided
-comparison conditions of `thm:predictive_benefit` hold for `ν = P` and every realised history,
+comparison conditions of `thm:predictive_benefit` hold for `ν = P` and almost every realised history,
 with deterministic constants and `μ s̲² ≥ m_P`.
 
 * `correlated_predictive_benefit` : `eq:correlated_predictive_benefit`.
@@ -60,7 +60,7 @@ theorem correlated_predictive_benefit [IsProbabilityMeasure μ] {β : ℝ} (hβ0
     (hβ1 : β < 1) {T : ℕ} (P : Measure (X × Y)) (ℓp : F → Y → ℝ) (gl : Y → F → F →L[ℝ] ℝ)
     (f : X → E → F) (J : X → E → E →L[ℝ] F) (M : X → ℝ) (hM : ∀ x, 0 ≤ M x)
     (aL : X → Y → ℝ) {μc H sl su : ℝ} (wbar : ℕ → E) (a : ℕ → Ω → E)
-    (hC : ∀ ω, ComparisonConditions β P ℓp gl f J M aL μc H sl su
+    (hC : ∀ᵐ ω ∂μ, ComparisonConditions β P ℓp gl f J M aL μc H sl su
       (fun t => wbar t + a t ω) T)
     (hdom : ∫ p, aL p.1 p.2 * M p.1 ∂P ≤ μc * sl ^ 2)
     (hmeas : ∀ t, AEMeasurable (a t) μ) (hlaw : ∀ t, μ.map (a t) = μ.map (a 0))
@@ -89,9 +89,9 @@ theorem correlated_predictive_benefit [IsProbabilityMeasure μ] {β : ℝ} (hβ0
   have : Nonempty Ω := nonempty_of_isProbabilityMeasure μ
   set L := predRisk P ℓp f with hLdef
   set m := ∫ p, aL p.1 p.2 * M p.1 ∂P with hm
-  have hm0 : 0 ≤ m := integral_nonneg fun p => mul_nonneg ((hC (Classical.arbitrary Ω)).ha _ _)
-    (hM _)
-  have hH0 : 0 ≤ H := (hC (Classical.arbitrary Ω)).hH
+  obtain ⟨ω₀, hω₀⟩ := hC.exists
+  have hm0 : 0 ≤ m := integral_nonneg fun p => mul_nonneg (hω₀.ha _ _) (hM _)
+  have hH0 : 0 ≤ H := hω₀.hH
   have hυ0 : 0 ≤ υ := (norm_nonneg _).trans (hυ 0)
   have h1β : 0 < 1 - β := by linarith
   have hmemT : ∀ t ∈ range (T + 1), t ≤ T := fun t ht => Nat.lt_succ_iff.mp (mem_range.mp ht)
@@ -188,8 +188,8 @@ theorem correlated_predictive_benefit [IsProbabilityMeasure μ] {β : ℝ} (hβ0
     (a := μc * sl ^ 2 - m) (lo := histMin β wbar T + V * (1 - chiStar β r T) / 2)
     (hi := histMin β wbar T + V * (1 - chiStar β r T) / 2)
     (pl := -(A * υ * β * (1 - β ^ T) / (1 - β))) (pu := A * υ * β * (1 - β ^ T) / (1 - β))
-    (fun ω => (predictive_benefit hβ0.le hβ1.le (hC ω)).1)
-    (fun ω => (predictive_benefit hβ0.le hβ1.le (hC ω)).2)
+    (hC.mono fun _ h => (predictive_benefit hβ0.le hβ1.le h).1)
+    (hC.mono fun _ h => (predictive_benefit hβ0.le hβ1.le h).2)
     (by linarith) (by linarith) (by linarith [(abs_le.mp hpE).1]) (by linarith [(abs_le.mp hpE).2])
   have hmax1 : max (μc * sl ^ 2 - m) 0 = μc * sl ^ 2 - m := max_eq_left (by linarith)
   have hmax2 : max (-(μc * sl ^ 2 - m)) 0 = 0 := max_eq_right (by linarith)
@@ -217,7 +217,7 @@ Model: `w_t = w̄ + a_t` with constant mean, `a_{t+1} = r a_t - α η_t`, `r = 1
 `α > 0`; `(ℱ_t)` a filtration with `a_0` `ℱ_0`-measurable; `η_t` square integrable,
 `ℱ_{t+1}`-measurable martingale differences (`E[η_t | ℱ_t] = 0`) with `E‖η_t‖² = σ²/b₀`,
 `b₀ > 0`; stationary initialization: square-integrable `a_0`, and the centred marginals of all
-`a_t` have a common law. The comparison conditions hold for every realised history with
+`a_t` have a common law. The comparison conditions hold for almost every realised history with
 deterministic constants, the map `x ↦ 𝓛_P(w̄ + x)` is a.e.-measurable for the common law, and the
 risks are integrable. Conclusion: both inequalities of `eq:finite_stationary_benefit`. The
 condition `μ s̲² ≥ m_P` is not needed here (the expected potential is computed exactly). -/
@@ -225,7 +225,8 @@ theorem stationary_predictive_benefit [IsProbabilityMeasure μ] (ℱ : Filtratio
     (hβ0 : 0 < β) (hβ1 : β < 1) {T : ℕ} (P : Measure (X × Y)) (ℓp : F → Y → ℝ)
     (gl : Y → F → F →L[ℝ] ℝ) (f : X → E → F) (J : X → E → E →L[ℝ] F) (M : X → ℝ)
     (hM : ∀ x, 0 ≤ M x) (aL : X → Y → ℝ) {μc H sl su : ℝ} (wbar : E) (a η : ℕ → Ω → E)
-    (hC : ∀ ω, ComparisonConditions β P ℓp gl f J M aL μc H sl su (fun t => wbar + a t ω) T)
+    (hC : ∀ᵐ ω ∂μ, ComparisonConditions β P ℓp gl f J M aL μc H sl su
+      (fun t => wbar + a t ω) T)
     {α lam σ b₀ : ℝ} (hα : 0 < α) (hb₀ : 0 < b₀) (hr0 : 0 ≤ 1 - α * lam) (hr1 : 1 - α * lam < 1)
     (hrec : ∀ t ω, a (t + 1) ω = (1 - α * lam) • a t ω - α • η t ω)
     (ha0m : StronglyMeasurable[ℱ 0] (a 0)) (ha0L : MemLp (a 0) 2 μ)
@@ -248,9 +249,9 @@ theorem stationary_predictive_benefit [IsProbabilityMeasure μ] (ℱ : Filtratio
   set r := 1 - α * lam with hr
   set L := predRisk P ℓp f with hLdef
   set m := ∫ p, aL p.1 p.2 * M p.1 ∂P with hm
-  have hm0 : 0 ≤ m := integral_nonneg fun p => mul_nonneg ((hC (Classical.arbitrary Ω)).ha _ _)
-    (hM _)
-  have hH0 : 0 ≤ H := (hC (Classical.arbitrary Ω)).hH
+  obtain ⟨ω₀, hω₀⟩ := hC.exists
+  have hm0 : 0 ≤ m := integral_nonneg fun p => mul_nonneg (hω₀.ha _ _) (hM _)
+  have hH0 : 0 ≤ H := hω₀.hH
   have hαlam : 0 < α * lam := by linarith
   have hlam : 0 < lam := pos_of_mul_pos_right hαlam hα.le
   have hrec' : ∀ t, a (t + 1) = fun ω => r • a t ω - α • η t ω := fun t => funext (hrec t)
@@ -360,8 +361,8 @@ theorem stationary_predictive_benefit [IsProbabilityMeasure μ] (ℱ : Filtratio
   have hsand := expected_benefit_of_sandwich hXint hci hpI hb
     (a := μc * sl ^ 2 - m) (lo := ∫ ω, histMin β (fun t => wbar + a t ω) T ∂μ)
     (hi := ∫ ω, histMin β (fun t => wbar + a t ω) T ∂μ) (pl := 0) (pu := 0)
-    (fun ω => (predictive_benefit hβ0.le hβ1.le (hC ω)).1)
-    (fun ω => (predictive_benefit hβ0.le hβ1.le (hC ω)).2) le_rfl le_rfl hpE.ge hpE.le
+    (hC.mono fun _ h => (predictive_benefit hβ0.le hβ1.le h).1)
+    (hC.mono fun _ h => (predictive_benefit hβ0.le hβ1.le h).2) le_rfl le_rfl hpE.ge hpE.le
   have hsplit : max (μc * sl ^ 2 - m) 0 - max (-(μc * sl ^ 2 - m)) 0 = μc * sl ^ 2 - m := by
     rcases le_total (μc * sl ^ 2 - m) 0 with h | h
     · rw [max_eq_right h, max_eq_left (by linarith)]; ring

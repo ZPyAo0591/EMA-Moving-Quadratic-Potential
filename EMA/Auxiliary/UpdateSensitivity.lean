@@ -27,6 +27,7 @@ the product of this law with itself.
 * `condVar_ae_eq_condLaw` : `E[‖F(·,g) - E[F(·,g)|𝓕]‖² | 𝓕](ω)` is the variance of `F(ω, ·)`
   under `condLaw m g μ ω`.
 * `update_sampling_variance` : `eq:update_sampling_variance`.
+* `update_sampling_variance_ae` : the same when `u = A(s, g)` holds only almost surely.
 -/
 import EMA.Auxiliary.CondIndepProduct
 import EMA.Auxiliary.CondLaw
@@ -171,6 +172,27 @@ theorem update_sampling_variance (hm : m ≤ mΩ) {S : Type*} [MeasurableSpace S
   calc ∫ y, ‖A (s ω, y)‖ ^ 2 ∂ν - ‖∫ y, A (s ω, y) ∂ν‖ ^ 2
       ≤ κt ^ 2 * (∫ y, ‖y‖ ^ 2 ∂ν - ‖∫ y, y ∂ν‖ ^ 2) := hcmp
     _ ≤ κt ^ 2 * σt ^ 2 := mul_le_mul_of_nonneg_left hv (sq_nonneg _)
+
+/-- `eq:update_sampling_variance` under the paper's almost-sure convention ("stochastic assumptions
+and conditional relations hold almost surely", appendix A): the update relation `u = A(s, g)` is
+only required `μ`-a.e. The conclusion is for `u` itself. -/
+theorem update_sampling_variance_ae (hm : m ≤ mΩ) {S : Type*} [MeasurableSpace S]
+    {s : Ω → S} (hs : Measurable[m] s) {A : S × E → E} (hA : Measurable A) {g : Ω → E}
+    (hg : Measurable g) (hgL : MemLp g 2 μ) {u : Ω → E} (hu : MemLp u 2 μ)
+    (hupd : u =ᵐ[μ] fun ω => A (s ω, g ω))
+    {κt σt : ℝ} (hκ : 0 ≤ κt)
+    (hsens : ∀ᵐ ω ∂μ, ∀ x ∈ (condLaw m g μ ω).support, ∀ y ∈ (condLaw m g μ ω).support,
+      ‖A (s ω, x) - A (s ω, y)‖ ≤ κt * ‖x - y‖)
+    (hvar : μ[fun ω => ‖g ω - μ[g | m] ω‖ ^ 2 | m] ≤ᵐ[μ] fun _ => σt ^ 2) :
+    μ[fun ω => ‖u ω - μ[u | m] ω‖ ^ 2 | m] ≤ᵐ[μ] fun _ => κt ^ 2 * σt ^ 2 := by
+  have huL : MemLp (fun ω => A (s ω, g ω)) 2 μ := hu.ae_eq hupd
+  have h := update_sampling_variance hm hs hA hg hgL huL hκ hsens hvar
+  have hc : μ[u | m] =ᵐ[μ] μ[fun ω => A (s ω, g ω) | m] := condExp_congr_ae hupd
+  have hin : (fun ω => ‖u ω - μ[u | m] ω‖ ^ 2)
+      =ᵐ[μ] fun ω => ‖A (s ω, g ω) - μ[fun ω => A (s ω, g ω) | m] ω‖ ^ 2 := by
+    filter_upwards [hupd, hc] with ω h1 h2
+    rw [h1, h2]
+  exact (condExp_congr_ae hin).trans_le h
 
 end
 

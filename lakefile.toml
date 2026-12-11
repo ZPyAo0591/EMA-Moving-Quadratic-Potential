@@ -1,6 +1,6 @@
 name = "EMAFormalization"
 version = "0.1.0"
-defaultTargets = ["EMA", "External", "Main"]
+defaultTargets = ["EMA", "Main"]
 
 [leanOptions]
 pp.unicode.fun = true
@@ -12,17 +12,12 @@ name = "mathlib"
 git = "https://github.com/leanprover-community/mathlib4"
 rev = "v4.36.0"
 
-# Main paper library (only our paper's results): EMA.lean and EMA/**.
+# Mathematical library: EMA.lean and EMA/**.
 [[lean_lib]]
 name = "EMA"
 globs = ["EMA", "EMA.+"]
 
-# Separate verification of external cited corollary (Nguyen-Cung & Nguyen, 2026).
-[[lean_lib]]
-name = "External"
-globs = ["External.+"]
-
-# Import-only verification target: Main.lean and Verification/**.
+# Import-only verification target (no `def main`): Main.lean and Verification/**.
 [[lean_lib]]
 name = "Main"
 globs = ["Main", "Verification.+"]

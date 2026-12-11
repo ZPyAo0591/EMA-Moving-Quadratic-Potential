@@ -1,10 +1,10 @@
 /-
-Kernel axiom check for all formalized theorems and supporting declarations.
-Only standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`) are used.
-Re-run via `lake build +Main`.
+Kernel axiom audit for every declaration mapped to a source result in the registry.
+Allowed axioms: `propext`, `Classical.choice`, `Quot.sound`.
+The outer workflow script performs an independent audit; this file keeps a local record
+that is re-run by `lake build +Main`.
 -/
 import EMA
-import External.NguyenCung2026
 
 -- lem:ema_expansion
 #print axioms EMA.ema_expansion
@@ -24,7 +24,7 @@ import External.NguyenCung2026
 -- thm:worst_case
 #print axioms EMA.worst_case
 #print axioms EMA.lag_norm_eq_iff
--- Supporting remarks for thm:worst_case
+-- Phase 03 round 4: remaining remarks in the proof of thm:worst_case
 #print axioms EMA.half_life
 #print axioms EMA.retained_weight
 #print axioms EMA.lag_limsup_le
@@ -75,7 +75,7 @@ import External.NguyenCung2026
 #print axioms EMA.range_histCov
 #print axioms EMA.histCov_tendsto_zero_iff
 #print axioms EMA.geometry_constant_exact_attained
--- Eigenvalue (Courant–Fischer) corollary
+-- Phase 03 round 3: eigenvalue (Courant–Fischer) corollary
 #print axioms EMA.eigenvalues_le_of_inner_le
 #print axioms EMA.eigenvalues_mono
 #print axioms EMA.geometry_eigenvalue_bounds
@@ -85,7 +85,7 @@ import External.NguyenCung2026
 #print axioms EMA.predictive_memory_coeff_optimal
 #print axioms EMA.predictive_memory_local_coeff_optimal
 #print axioms EMA.taylor_remainder_le
--- Supporting results for thm:predictive_memory
+-- Phase 03 round 3: proof-internal claims of thm:predictive_memory
 #print axioms EMA.prediction_defect_restart
 #print axioms EMA.prediction_diversity_geometry
 #print axioms EMA.prediction_diversity_domain
@@ -93,7 +93,7 @@ import External.NguyenCung2026
 #print axioms EMA.affine_diversity_eq
 #print axioms EMA.affine_diversity_kernel
 #print axioms EMA.prediction_constant_step
--- Deterministic inputs for thm:explicit_history
+-- Phase 03 round 3: deterministic inputs of thm:explicit_history (pending, phase 4)
 #print axioms EMA.kernel_quadratic_vec
 #print axioms EMA.kernel_form_nonneg
 #print axioms EMA.kernel_minkowski
@@ -108,7 +108,7 @@ import External.NguyenCung2026
 #print axioms EMA.histMin_le_domain
 #print axioms EMA.histMin_sq_le
 #print axioms EMA.histMin_spectral_le
--- thm:explicit_history
+-- thm:explicit_history (Phase 04 round 2)
 #print axioms EMA.explicit_history
 #print axioms EMA.history_constant
 #print axioms EMA.expected_histMin_conditional
@@ -145,7 +145,7 @@ import External.NguyenCung2026
 #print axioms EMA.weighted_chiT
 #print axioms EMA.chiStar_eq
 #print axioms EMA.chiStar_tendsto
--- Stochastic analysis (Appendix E)
+-- Phase 04
 -- lem:conditional_second_moments
 #print axioms EMA.conditional_second_moments
 #print axioms EMA.conditional_quadratic_decomposition
@@ -197,7 +197,7 @@ import External.NguyenCung2026
 #print axioms EMA.exposure_concentration
 #print axioms EMA.exposure_concentration_pi
 #print axioms EMA.exposure_second_moment
--- Appendix D: thm:historical_learning
+-- Phase 05: thm:historical_learning
 #print axioms EMA.historical_learning_gap
 #print axioms EMA.historical_learning_improves
 #print axioms EMA.historical_learning_affine
@@ -234,7 +234,7 @@ import External.NguyenCung2026
 #print axioms EMA.psiSingle_eq_jointPsi
 #print axioms EMA.jointPsi_eq
 #print axioms EMA.integral_norm_jointDiff
--- thm:independent_exposure_bound
+-- thm:independent_exposure_bound (proved, Phase 05 round 5)
 #print axioms EMA.exposure_expected_gap
 #print axioms EMA.exposure_joint_bound
 #print axioms EMA.explicit_minibatch_rate
@@ -249,7 +249,7 @@ import External.NguyenCung2026
 #print axioms EMA.explicit_minibatch_rate_of_concentration
 #print axioms EMA.exposure_balance
 #print axioms EMA.minibatch_rate_le
--- thm:explicit_signed_gap
+-- thm:explicit_signed_gap (proved, Phase 05 round 3)
 #print axioms EMA.signed_gap_history
 #print axioms EMA.signed_gap_final
 #print axioms EMA.psgd_condMean_le
@@ -261,3 +261,11 @@ import External.NguyenCung2026
 #print axioms EMA.representation_defect_le_first
 #print axioms EMA.abs_diff_weight_sum
 #print axioms EMA.psgd_radius
+-- Phase 06 (global audit): almost-sure forms required by the paper's a.s. convention
+#print axioms EMA.tracking_fluctuations_ae
+#print axioms EMA.tracking_fluctuations
+#print axioms EMA.update_sampling_variance_ae
+#print axioms EMA.update_sampling_variance
+#print axioms EMA.minibatch_bounded_ae
+#print axioms EMA.minibatch_bounded
+#print axioms EMA.integral_update_variance_le

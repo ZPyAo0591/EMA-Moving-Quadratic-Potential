@@ -11,7 +11,7 @@ weighted `L¹` estimate (4.8), real-valued case.
 * `sum_gamma_integral_rieszOp_le` : eq. (4.8),
   `∑_{i ≠ j} γ_{ij} E|R_{ij} f| ≤ ‖Ω‖_F (A_q E|f|^q)^{1/q}`.
 -/
-import External.NguyenCung2026.StabilityWeakType
+import EMA.Auxiliary.StabilityWeakType
 
 namespace EMA
 

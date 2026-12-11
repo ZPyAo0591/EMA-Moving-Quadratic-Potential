@@ -1,5 +1,6 @@
 /-
-Deterministic identities for `Σ_T` (appendices B–C) used as prerequisites for `thm:explicit_history`.
+Remaining deterministic claims of appendices B–C about `Σ_T` (material claims, not counted as
+inventory results). They are deterministic prerequisites of `thm:explicit_history`.
 
 * `geometry_work`       : `eq:geometry_work` (operator identity, every `T₀ ≤ T`, any `β`).
 * `dispersion_energy`   : `eq:dispersion_energy`,

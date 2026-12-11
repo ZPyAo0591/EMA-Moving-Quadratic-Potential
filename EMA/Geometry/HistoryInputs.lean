@@ -1,6 +1,7 @@
 /-
-Deterministic (pathwise) inputs for `thm:explicit_history` (appendix C) that hold for every
-realized trajectory before taking expectations.
+Deterministic (pathwise) inputs of `thm:explicit_history` (appendix C). The theorem itself is
+stochastic (inventory phase 4); these are the facts its proof uses that hold for every realized
+history, so that phase 4 only has to take expectations.
 
 * `histKernel_nonneg` : `(K_T)_{ij} ≥ 0` (`β ∈ [0,1]`).
 * `kernel_quadratic_vec` : vector triangular representation

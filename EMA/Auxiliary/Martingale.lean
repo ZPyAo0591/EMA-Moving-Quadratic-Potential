@@ -11,7 +11,8 @@ product space (paper: `ℝ^d`; the statement is dimension-free). The paper's fin
 * `martingale_isometry` : `eq:martingale_isometry`.
 * `martingale_isometry_of_martingale` : the same for a Mathlib `Martingale`.
 
-See `EMA/Auxiliary/MartingaleConcentration.lean` for the maximal concentration inequality.
+The concentration display `eq:martingale_maximal_concentration` (Pinelis 1994, Thm 3.5) is not
+formalized; see `reports/mathematical_issues.md`.
 -/
 import EMA.Auxiliary.ConditionalMoments
 
