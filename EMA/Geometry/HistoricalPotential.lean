@@ -10,7 +10,7 @@ scalar identities of `lem:historical_covariance` in appendix E).
 * `histPot_ema_closed_form` : `Q_T(w̃_T;H) = (1-β) ∑_{t<T} β^{T-t} φ_t(w̃_t;H)`.
 * `histPot_online_sub_ema`  : `Q_T(w_T;H) - Q_T(w̃_T;H) = φ_{T-1}(w̃_T;H)`.
 
-The trace form `Q_T(w̃_T;H) = ½ tr(H Σ_T)` is not stated here.
+See `histPot_ema_eq_trace` in `EMA.Geometry.HistoricalCovariance` for the trace identity.
 -/
 import EMA.Auxiliary.Quadratic
 import EMA.Tracking.Expansion

@@ -1,5 +1,5 @@
 /-
-Literal matrix forms on `ℝ^d = EuclideanSpace ℝ (Fin d)` for appendix C.
+Matrix forms on `ℝ^d = EuclideanSpace ℝ (Fin d)` for appendix C.
 
 The paper states `thm:geometry_energy` for `Σ_T, E_T ∈ ℝ^{d×d}` with `⪯` the positive
 semidefinite order. The operator statements (`EMA.geometry_energy`) use Mathlib's Loewner order on
@@ -7,11 +7,11 @@ semidefinite order. The operator statements (`EMA.geometry_energy`) use Mathlib'
 
 * `opMat A` : the standard-basis matrix of an operator on `ℝ^d` (`Matrix.toEuclideanLin.symm`).
 * `histCovMat`, `updateEnergyMat` : `Σ_T = ∑_{t=0}^T q_{T,t} (w_t - w̃_T)(w_t - w̃_T)ᵀ` and
-  `E_T = (1-β) ∑_{t<T} α_t² β^{T-t} u_t u_tᵀ`, written literally with `Matrix.vecMulVec`;
+  `E_T = (1-β) ∑_{t<T} α_t² β^{T-t} u_t u_tᵀ`, using `Matrix.vecMulVec`;
   `histCovMat_eq`, `updateEnergyMat_eq` identify them with `opMat histCov`, `opMat updateEnergy`.
 * `le_iff_posSemidef` : `A ≤ B ↔ (opMat B - opMat A).PosSemidef` (Mathlib's
   `Matrix.isPositive_toEuclideanLin_iff`).
-* `geometry_energy_matrix` : **`thm:geometry_energy` in literal matrix form** (all clauses).
+* `geometry_energy_matrix` : **`thm:geometry_energy` in matrix form** (all clauses).
 * `kernelMat`, `updMat` : `K_T ∈ ℝ^{T×T}`, `U_T = [α_0u_0, …, α_{T-1}u_{T-1}] ∈ ℝ^{d×T}`.
 * `geometry_kernel_matrix` : `eq:geometry_kernel`, `Σ_T = U_T K_T U_Tᵀ` (`β ≠ 0`).
 * `kernelMat_posDef` : `K_T ≻ 0` as `Matrix.PosDef` (`0 < β < 1`).
@@ -62,13 +62,13 @@ theorem le_iff_posSemidef (A B : EuclideanSpace ℝ (Fin d) →L[ℝ] EuclideanS
   rw [ContinuousLinearMap.le_def, ← ContinuousLinearMap.isPositive_toLinearMap_iff,
     ← Matrix.isPositive_toEuclideanLin_iff, ← opMat_sub, opMat, LinearEquiv.apply_symm_apply]
 
-/-- `Σ_T ∈ ℝ^{d×d}`, literally `∑_{t=0}^T q_{T,t} (w_t - w̃_T)(w_t - w̃_T)ᵀ`
+/-- `Σ_T ∈ ℝ^{d×d}`, `∑_{t=0}^T q_{T,t} (w_t - w̃_T)(w_t - w̃_T)ᵀ`
 (`eq:historical_covariance`). -/
 def histCovMat (β : ℝ) (w : ℕ → EuclideanSpace ℝ (Fin d)) (T : ℕ) : Matrix (Fin d) (Fin d) ℝ :=
   ∑ t ∈ range (T + 1),
     weight β T t • Matrix.vecMulVec (⇑(w t - ema β w T)) (⇑(w t - ema β w T))
 
-/-- `E_T ∈ ℝ^{d×d}`, literally `(1-β) ∑_{t=0}^{T-1} α_t² β^{T-t} u_t u_tᵀ`. -/
+/-- `E_T ∈ ℝ^{d×d}`, `(1-β) ∑_{t=0}^{T-1} α_t² β^{T-t} u_t u_tᵀ`. -/
 def updateEnergyMat (β : ℝ) (α : ℕ → ℝ) (u : ℕ → EuclideanSpace ℝ (Fin d)) (T : ℕ) :
     Matrix (Fin d) (Fin d) ℝ :=
   (1 - β) • ∑ t ∈ range T, (α t ^ 2 * β ^ (T - t)) • Matrix.vecMulVec (⇑(u t)) (⇑(u t))
@@ -94,10 +94,10 @@ lemma le_smul_energy_iff (β c : ℝ) (α : ℕ → ℝ) (u : ℕ → EuclideanS
       (c • updateEnergyMat β α u T - histCovMat β w T).PosSemidef := by
   rw [le_iff_posSemidef, opMat_smul, histCovMat_eq, updateEnergyMat_eq]
 
-/-- **`thm:geometry_energy`, literal matrix form** on `ℝ^d` with `d ≥ 1`. Here `Σ_T`, `E_T` are the
+/-- **`thm:geometry_energy`, matrix form** on `ℝ^d` with `d ≥ 1`. Here `Σ_T`, `E_T` are the
 `d × d` matrices `histCovMat`, `updateEnergyMat`, and `A ⪯ B` is `(B - A).PosSemidef`; histories
 are `online w₀ α u` with arbitrary real `α_t` and `u_t ∈ ℝ^d`, `0 < β < 1`, `T ≥ 1`, and
-`‖·‖` is the Euclidean norm. Clauses are exactly those of `EMA.geometry_energy`:
+`‖·‖` is the Euclidean norm. The clauses of `EMA.geometry_energy` are:
 (1)–(2) existence and uniqueness of `θ_T`, `θ'_T` in the stated intervals;
 (3) `eq:geometry_spectral` for every history, and optimality of both constants among histories
 with constant `α_t = α > 0` and `‖u_t‖ ≤ G` (`G > 0`);
@@ -152,7 +152,7 @@ def kernelMat (β : ℝ) (T : ℕ) : Matrix (Fin T) (Fin T) ℝ :=
 def updMat (α : ℕ → ℝ) (u : ℕ → EuclideanSpace ℝ (Fin d)) (T : ℕ) : Matrix (Fin d) (Fin T) ℝ :=
   Matrix.of fun a j => α j * u j a
 
-/-- **`eq:geometry_kernel`, literal matrix form**: `Σ_T = U_T K_T U_Tᵀ` (`β ≠ 0`, every `T`). -/
+/-- **`eq:geometry_kernel`, matrix form**: `Σ_T = U_T K_T U_Tᵀ` (`β ≠ 0`, every `T`). -/
 theorem geometry_kernel_matrix {β : ℝ} (hβ : β ≠ 0) (w₀ : EuclideanSpace ℝ (Fin d))
     (α : ℕ → ℝ) (u : ℕ → EuclideanSpace ℝ (Fin d)) (T : ℕ) :
     histCovMat β (online w₀ α u) T = updMat α u T * kernelMat β T * (updMat α u T).transpose := by

@@ -22,14 +22,14 @@
 
 ## 🧩 Library Organization
 
-The project contains 101 Lean source files split into four top-level directories:
+The project contains 101 Lean source files, organized in four main directories:
 
 - **[`EMA/`](EMA/)**: Main formalization of the paper's results and supporting lemmas, including the high-probability bounds of Theorem D.6.
 - **[`External/`](External/)**: Formalization of cited external results. [`NguyenCung2026/`](External/NguyenCung2026/README.md) proves the real-valued specialization of Theorem 1 and Corollary 6 of Nguyen-Cung & Nguyen (2026), *Algorithmic Stability I: Concentration in Hilbert Space*, together with its supporting lemmas.
 - **[`Shared/`](Shared/)**: Common subset-sum identities, conditional moment lemmas, and product-space Hoeffding tools imported by both `EMA/` and `External/`.
 - **[`Verification/`](Verification/)**: Theorem registry (`TheoremRegistry.lean`), definition and statement checks (`StatementChecks.lean`), and axiom audits (`AxiomAudit.lean`, `ExternalAxiomAudit.lean`).
 
-In particular, [`EMA.stabilityConcentration_holds`](External/NguyenCung2026/Corollary6.lean) discharges the intermediate `StabilityConcentration P N` hypothesis for the high-probability bounds of Theorem D.6 (`EMA.exposure_joint_bound` and `EMA.explicit_minibatch_rate` in [`EMA/Generalization/StabilityConcentration.lean`](EMA/Generalization/StabilityConcentration.lean)).
+The high-probability bounds of Theorem D.6 ([`EMA.exposure_joint_bound` and `EMA.explicit_minibatch_rate`](EMA/Generalization/StabilityConcentration.lean)) use [Corollary 6 of Nguyen-Cung & Nguyen (2026)](External/NguyenCung2026/Corollary6.lean).
 
 ## 🛠️ Toolchain
 

@@ -4,8 +4,8 @@ Moving quadratic potentials (appendix A, `eq:moving_potential`, and the historic
 
 * `quadPot H c z = ½ ⟪z - c, H (z - c)⟫` (a quadratic centred at `c`).
 * `phi H w t z = φ_t(z; H) = quadPot H (w (t+1)) z` for `t ≥ 0`.
-  The paper also uses `φ_{-1}(z; H)`, whose centre is `w_0`; we avoid the integer index by
-  writing `quadPot H (w t) z` for `φ_{t-1}(z; H)` with `t ≥ 0`.
+  The indexed potential `φ_{t-1}(z; H)` is `quadPot H (w t) z` for `t ≥ 0`, including
+  `φ_{-1}(z; H)` with centre `w_0`.
 * `histPot β H w T z = Q_T(z; H) = ∑_{t=0}^T q_{T,t} φ_{t-1}(z; H)`.
 * `histMin β w T = c_T = Q_T(w̃_T)` with `H = I`.
 

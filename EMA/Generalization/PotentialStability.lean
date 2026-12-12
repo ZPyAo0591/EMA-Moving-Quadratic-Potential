@@ -94,8 +94,8 @@ lemma integral_norm_le_sqrt {Ω : Type*} {m₀ : MeasurableSpace Ω} {μ : Measu
 /-- **`thm:potential_stability`, `eq:potential_stability`.**
 
 Hypotheses: `N ≥ 1`; `0 < β < 1`; every EMA output `w̃_T = ema β (traj θ S) T` (any seed, any
-dataset) lies in a set `K` on which every `ℓ(·; z)` is `A`-Lipschitz, `A ≥ 0` (the paper's
-"relevant convex parameter region"; convexity is not needed); integrable risks (the two
+dataset) lies in a set `K` on which every `ℓ(·; z)` is `A`-Lipschitz, `A ≥ 0`; the set `K` may be arbitrary;
+integrable risks (the two
 integrability conditions of `lem:replace_one` for the EMA output); the coupled differences
 `d_{t,i}`, `t ≤ T`, are square integrable. Conclusion:
 `|γ̃_T| ≤ (A/N) ∑_i (∑_t q_{T,t} E‖d_{t,i}‖² - 2(1-β) ∑_{t<T} β^{T-t} E ψ_{t,i}(d̃_{t,i}))^{1/2}`. -/

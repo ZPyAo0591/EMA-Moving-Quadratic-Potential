@@ -1,6 +1,6 @@
 /-
-Final unconditional high-probability clauses of Theorem D.6 of the EMA paper.
-The cited external Corollary 6 is proved in External/NguyenCung2026/Corollary6.lean.
+High-probability bounds of Theorem D.6 using Corollary 6 of Nguyen-Cung & Nguyen (2026).
+
 -/
 import External.NguyenCung2026.Corollary6
 import EMA.Generalization.ExposureHighProbability
@@ -13,12 +13,12 @@ noncomputable section
 
 variable {𝒵 : Type*} [MeasurableSpace 𝒵] {N : ℕ}
 
-/-! ### `thm:independent_exposure_bound`, high-probability clauses (unconditional) -/
+/-! ### `thm:independent_exposure_bound`, high-probability bounds -/
 
 open scoped RealInnerProductSpace in
-/-- `eq:exposure_joint_bound` of `thm:independent_exposure_bound`, unconditionally: step (a) is
-`stabilityConcentration_holds`. Setting and hypotheses exactly as in
-`exposure_joint_bound_of_concentration`. -/
+/-- `eq:exposure_joint_bound` of `thm:independent_exposure_bound`.
+Apply `stabilityConcentration_holds` to `exposure_joint_bound_of_concentration`.
+ -/
 theorem exposure_joint_bound [NeZero N] {n : ℕ} {Θ E : Type*} [MeasurableSpace Θ]
     [NormedAddCommGroup E] [MeasurableSpace E]
     (Q : Measure Θ) [IsProbabilityMeasure Q] (P : Measure 𝒵) [IsProbabilityMeasure P]
@@ -41,9 +41,9 @@ theorem exposure_joint_bound [NeZero N] {n : ℕ} {Θ E : Type*} [MeasurableSpac
 
 open scoped RealInnerProductSpace in
 /-- `eq:explicit_minibatch_generalization` and `eq:explicit_minibatch_rate` of
-`thm:independent_exposure_bound`, unconditionally (projected minibatch SGD with independent
-uniform sampling with replacement). Setting and hypotheses exactly as in
-`explicit_minibatch_rate_of_concentration`. -/
+`thm:independent_exposure_bound` for projected minibatch SGD with independent
+uniform sampling with replacement, using `stabilityConcentration_holds`.
+ -/
 theorem explicit_minibatch_rate [NeZero N] {Θ : Type*} [MeasurableSpace Θ]
     {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     [CompleteSpace E] [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E]

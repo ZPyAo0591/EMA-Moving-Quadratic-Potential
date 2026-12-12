@@ -11,14 +11,14 @@ with `E[f(·, g) | 𝓕_t](ω) = ∫ f(ω, y) d(condLaw m g μ ω)(y)` a.e. for 
 (`𝓕_t ⊗ Borel`)-measurable integrand `f`. Its (topological) support is the paper's "conditional
 support of `g_t`".
 
-ass:update_sensitivity is encoded literally: `u_t = 𝒜_t(g_t)` with `𝒜_t(g) = A(s, g)`, where
+In ass:update_sensitivity, `u_t = 𝒜_t(g_t)` with `𝒜_t(g) = A(s, g)`, where
 `A : S × E → E` is jointly measurable and `s` is the `𝓕_t`-measurable optimizer state (any
 measurable space `S`). For a.e. `ω`, `‖A(s ω, x) - A(s ω, y)‖ ≤ κ_t ‖x - y‖` for all `x, y` in the
 conditional support of `g_t`.
 
-The paper's argument uses a conditionally independent copy on an enlarged space. Here the
-conditional variance is computed under `condLaw m g μ ω`, and the copy is the second factor of
-the product of this law with itself.
+The conditional variance is computed using `condLaw m g μ ω`. The product of this law with
+itself supplies a conditionally independent copy for the pairwise variance identity.
+
 
 * `integral_prod_norm_sub_sq` : `∫∫ ‖X ω₁ - X ω₂‖² d(ν⊗ν) = 2(∫‖X‖² dν - ‖∫X dν‖²)`.
 * `variance_le_of_pairwise` : pairwise Lipschitz comparison of variances.

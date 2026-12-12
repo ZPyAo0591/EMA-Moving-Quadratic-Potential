@@ -1,10 +1,10 @@
 /-
 EMA expansion and lag identities (appendix A, `lem:ema_expansion` and its proof).
 
-Formalized:
+
 * `ema_eq_weighted`      : `w̃_T = ∑_{t=0}^T q_{T,t} w_t` for any sequence and any real `β`.
 * `ema_online_eq`        : `w̃_T = w_0 - ∑_{t<T} α_t (1 - β^{T-t}) u_t`.
-* `ema_expansion`        : the full statement of `lem:ema_expansion` for `β ∈ (0,1)`.
+* `ema_expansion`        : `lem:ema_expansion` for `β ∈ (0,1)`.
 * `lag_online_eq`        : `eq:lag_expansion`, `w̃_T - w_T = ∑_{t<T} α_t β^{T-t} u_t`.
 * `lag_online_restart`   : `eq:tracking_restart`.
 * `lag_succ`             : `eq:tracking_recursion`, `w̃_{t+1} - w_{t+1} = β (w̃_t - w_{t+1})`.
@@ -52,7 +52,7 @@ theorem ema_online_eq (β : ℝ) (w₀ : E) (α : ℕ → ℝ) (u : ℕ → E) (
 /-- **`lem:ema_expansion`** (appendix A). For `β ∈ (0,1)` and every horizon `T ≥ 0`:
 the weights `q_{T,t}` (`0 ≤ t ≤ T`) are positive and sum to one, and
 `w̃_T = ∑_{t=0}^T q_{T,t} w_t = w_0 - ∑_{t=0}^{T-1} α_t (1 - β^{T-t}) u_t`.
-The learning rates are arbitrary reals (the paper's `α_t > 0` is not needed). -/
+The learning rates `α_t` are real. -/
 theorem ema_expansion {β : ℝ} (hβ0 : 0 < β) (hβ1 : β < 1) (w₀ : E) (α : ℕ → ℝ)
     (u : ℕ → E) (T : ℕ) :
     (∀ t ≤ T, 0 < weight β T t) ∧

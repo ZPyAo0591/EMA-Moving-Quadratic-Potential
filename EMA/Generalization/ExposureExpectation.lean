@@ -54,8 +54,8 @@ Hypotheses (the minibatch specialization of the theorem): `W` closed, convex, no
 minibatch SGD with data-independent initialization `w₀ θ ∈ W`, learning rate `α ≥ 0`, batch size
 `b ≥ 1`, and a data-independent schedule; per-sample gradients with `‖∇ℓ(w;z)‖ ≤ G`,
 `L`-Lipschitz and `λ`-strongly monotone on `W`; `ℓ(·;z)` `A`-Lipschitz on `W` and `0 ≤ ℓ ≤ B` on
-`W`; all maps measurable; `0 < β < 1`. The paper's `0 < λ ≤ L` and `α ≤ λ/L²` are not needed
-for this clause (they make `r < 1`). -/
+`W`; all maps measurable; `0 < β < 1`. For `0 < λ ≤ L` and `0 < α ≤ λ/L²`, the response factor satisfies
+`r < 1`. -/
 theorem exposure_expected_gap [NeZero N] (Q : Measure Θ) [IsProbabilityMeasure Q]
     (P : Measure 𝒵) [IsProbabilityMeasure P]
     {W : Set E} (hne : W.Nonempty) (hcl : IsClosed W) (hcv : Convex ℝ W)

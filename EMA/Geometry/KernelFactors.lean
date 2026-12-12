@@ -8,8 +8,8 @@ deterministic prerequisites of `thm:explicit_history` (appendix C).
 * `constant_tracking_le`  : `(1-β^T)(1+β^{T+1}) - 2T(1-β)β^T ≤ (1-β^T)³` (`β ∈ [0,1]`), i.e. the
   last inequality of `eq:geometry_constant_tracking_bound`.
 * `geometry_worst`, `geometry_constant_exact_bound` : `eq:geometry_worst`,
-  `eq:geometry_constant_exact_bound` and `eq:geometry_constant_tracking_bound`, stated for
-  `tr Σ_T = 2c_T` (we use `2 c_T`, which needs no finite dimension; `trace_histCov` identifies them).
+  `eq:geometry_constant_exact_bound` and `eq:geometry_constant_tracking_bound` in terms of
+  `2c_T`. In finite dimensions, `trace_histCov` gives `tr Σ_T = 2c_T`.
 * `weight_sq_sum`, `geometry_domain_trace` : `1 - ∑q² = 2β(1-β^{2T})/(1+β)` and
   `eq:geometry_domain_trace`.
 -/

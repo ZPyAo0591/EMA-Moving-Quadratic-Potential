@@ -3,15 +3,15 @@ Conditional moments of minibatch gradients (appendix E, `lem:minibatch_moments`)
 step `t`. `m ≤ m₀` is `𝓕_t`; `gs i` (`i < b`) are the sample gradients `g_{t,i}`; `grad` is
 `∇𝓛(w_t)` (an `𝓕_t`-measurable random vector); `g_t = b⁻¹ ∑_i g_{t,i}` and `ξ_t = g_t - grad`.
 
-* `minibatch_unbiased` : `E[ξ_t | 𝓕_t] = 0` a.e., from `E[g_{t,i} | 𝓕_t] = ∇𝓛(w_t)` only.
+* `minibatch_unbiased` : `E[ξ_t | 𝓕_t] = 0` a.e., from `E[g_{t,i} | 𝓕_t] = ∇𝓛(w_t)`.
 * `minibatch_variance_of_orthogonal` : `E[‖ξ_t‖² | 𝓕_t] ≤ σ²/b` a.e. (`eq:minibatch_variance`)
   under ass:sample_gradient_variance and the vanishing of the conditional cross-covariances
   `E[⟪g_{t,i} - ∇𝓛, g_{t,j} - ∇𝓛⟫ | 𝓕_t] = 0` (`i ≠ j`).
 
-The paper derives the vanishing cross-covariances from conditional independence
-(`eq:minibatch_covariance_independent`). Mathlib has no product rule for conditional
-expectations of conditionally independent vectors, so that step is an explicit hypothesis here
-and `lem:minibatch_moments` is recorded as `partial`.
+* `minibatch_moments` : conditional mean and variance under `iCondIndepFun`.
+* `minibatch_moments_condLaw` : the corresponding bounds using pairwise products of regular
+  conditional laws on an arbitrary probability space.
+* `minibatch_bounded_ae` : almost-sure bounds on the minibatch and conditional mean.
 -/
 import EMA.Auxiliary.CondIndepProduct
 import EMA.Auxiliary.CondLaw
@@ -181,7 +181,7 @@ independent given `𝓕_t` (Mathlib's `iCondIndepFun`, which requires a standard
 `E[g_{t,i} | 𝓕_t] = ∇𝓛(w_t)` for an `𝓕_t`-measurable `∇𝓛(w_t)`. Then
 (i) `E[ξ_t | 𝓕_t] = 0` a.e. for `ξ_t = b⁻¹∑_i g_{t,i} - ∇𝓛(w_t)`, and
 (ii) under ass:sample_gradient_variance, `E[‖ξ_t‖² | 𝓕_t] ≤ σ²/b` a.e. (`eq:minibatch_variance`).
-Identical conditional distribution is not needed. -/
+The sample gradients may have different conditional distributions. -/
 theorem minibatch_moments [StandardBorelSpace Ω] [IsFiniteMeasure μ]
     [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E]
     (hm : m ≤ m₀) {b : ℕ} (hb : 1 ≤ b) {gs : Fin b → Ω → E} (hmeas : ∀ i, Measurable (gs i))

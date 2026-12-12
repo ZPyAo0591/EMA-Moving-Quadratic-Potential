@@ -3,8 +3,8 @@ Martingale maximal concentration in a real Hilbert space (appendix E, `lem:marti
 second display `eq:martingale_maximal_concentration`).
 
 Setting: probability space, filtration `ℱ : Filtration ℕ m₀`, `E` a complete real inner product
-space (paper: `ℝ^d` with the Euclidean norm). The finite martingale `(n_j)_{j=0}^T` is encoded
-exactly as in `EMA.martingale_isometry`. The bounded-increment hypothesis
+space (paper: `ℝ^d` with the Euclidean norm). The finite martingale `(n_j)_{j=0}^T` uses the hypotheses of
+`EMA.martingale_isometry`. The bounded-increment hypothesis
 `∑_{j=1}^T ‖n_j - n_{j-1}‖_∞² ≤ b²` is stated in `ℝ≥0∞` with `eLpNorm · ∞ μ` (the essential
 supremum of the norm).
 

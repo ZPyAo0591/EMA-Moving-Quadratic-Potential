@@ -219,8 +219,8 @@ Model: `w_t = w̄ + a_t` with constant mean, `a_{t+1} = r a_t - α η_t`, `r = 1
 `b₀ > 0`; stationary initialization: square-integrable `a_0`, and the centred marginals of all
 `a_t` have a common law. The comparison conditions hold for almost every realised history with
 deterministic constants, the map `x ↦ 𝓛_P(w̄ + x)` is a.e.-measurable for the common law, and the
-risks are integrable. Conclusion: both inequalities of `eq:finite_stationary_benefit`. The
-condition `μ s̲² ≥ m_P` is not needed here (the expected potential is computed exactly). -/
+risks are integrable. The stationary expected potential gives the two inequalities in
+`eq:finite_stationary_benefit` for either sign of `μ s̲² - m_P`. -/
 theorem stationary_predictive_benefit [IsProbabilityMeasure μ] (ℱ : Filtration ℕ m₀) {β : ℝ}
     (hβ0 : 0 < β) (hβ1 : β < 1) {T : ℕ} (P : Measure (X × Y)) (ℓp : F → Y → ℝ)
     (gl : Y → F → F →L[ℝ] ℝ) (f : X → E → F) (J : X → E → E →L[ℝ] F) (M : X → ℝ)

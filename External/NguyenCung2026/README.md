@@ -26,4 +26,4 @@ lake build +External
 lake env lean Verification/ExternalAxiomAudit.lean
 ```
 
-This library depends only on Mathlib and `Shared/` (no `EMA/` modules are imported). Declarations remain in the `EMA` namespace; the downstream applications (`EMA.exposure_joint_bound`, `EMA.explicit_minibatch_rate`) live in `EMA/Generalization/StabilityConcentration.lean`.
+The library imports Mathlib and `Shared/`. Its declarations use the `EMA` namespace. See [`EMA/Generalization/StabilityConcentration.lean`](../../EMA/Generalization/StabilityConcentration.lean) for the application to Theorem D.6.

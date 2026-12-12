@@ -1,7 +1,7 @@
 /-
-Corollary 6 of `nguyencung2026algorithmic` (real-valued, `[0,B]`-valued losses), i.e. step (a)
-of the proof of `thm:independent_exposure_bound`, proved from the formalized Theorem 1
-(`EMA.stability_tail`) and a Bernstein inequality (`EMA.bernstein_two_sided`).
+Corollary 6 of `nguyencung2026algorithmic` for losses in `[0,B]`, using the moment tail bound
+`EMA.stability_tail` and Bernstein's inequality `EMA.bernstein_two_sided`.
+
 
 `stabilityConcentration_holds` : for every probability measure `P` and every `N ≥ 1`,
 `StabilityConcentration P N` holds: for every jointly measurable `F(S,z) ∈ [0,B]` with

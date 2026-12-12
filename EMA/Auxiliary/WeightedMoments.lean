@@ -5,7 +5,7 @@ For a finite index set `s`, weights `p` with `∑ p = 1` and points `x_i` in a r
 space, with `x̄ = ∑ p_i x_i`:
 * `weighted_parallel_axis` : `∑ p_i (x_i - z)(x_i - z)ᵀ - (x̄ - z)(x̄ - z)ᵀ = ∑ p_i (x_i - x̄)(x_i - x̄)ᵀ`
 * `weighted_pairwise`      : `∑ p_i (x_i - x̄)(x_i - x̄)ᵀ = ½ ∑_{i,j} p_i p_j (x_i - x_j)(x_i - x_j)ᵀ`
-Nonnegativity of `p` is not needed for these identities.
+The identities hold for signed real weights summing to one.
 -/
 import EMA.Geometry.Covariance
 

@@ -313,8 +313,8 @@ example {δ : ℝ} (hδ : 0 < δ) : pDelta δ = 2 + Real.log (1 / δ) := by
 -- `StabilityConcentration` holds for every probability measure and every `N ≥ 1`:
 example : StabilityConcentration (MeasureTheory.Measure.dirac (0 : ℝ)) 3 :=
   stabilityConcentration_holds _
--- ... and `N ≥ 1` is necessary for the literal statement (with `N = 0` the threshold is `0`
--- because `0⁻¹ = 0` in Lean, while the gap of `F ≡ 1` is `1`); datasets always have `N ≥ 1`.
+-- At `N = 0`, the threshold is `0` under Lean's convention `0⁻¹ = 0`,
+-- while the gap of `F ≡ 1` is `1`.
 example : ¬ StabilityConcentration (MeasureTheory.Measure.dirac (0 : ℝ)) 0 := by
   intro h
   have := h (fun _ _ => 1) 1 (fun _ => 0) (1 / 2) measurable_const (fun _ _ => by norm_num)
@@ -327,8 +327,8 @@ example : (15 * (3 : ℝ) / 2 + 9 * 3 / (3 - 2)) ^ ((3 : ℝ) - 1) ≤ (15 * 3 /
 
 /-! ### Main theorem signature checks
 
-Each `example` states a main result directly with its paper hypotheses and verifies that it is
-discharged by the corresponding declaration. -/
+Examples of the main theorem statements.
+ -/
 
 section
 
@@ -476,7 +476,7 @@ example {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℝ W] [CompleteSp
           + v / N * ∑ k ∈ range T, responseKernel β r k ^ 2 :=
   temporal_stability_sharp hu hβ0 hβ1 hr0 hr1 hζ hv N T
 
--- lem:weighted_covariance (Appendix E), literal `ℝ^d` matrix form, both displays.
+-- lem:weighted_covariance (Appendix E), `ℝ^d` matrix form, both displays.
 example {d : ℕ} {ι : Type*} (s : Finset ι) (p : ι → ℝ) (x : ι → EuclideanSpace ℝ (Fin d))
     (hp : ∑ i ∈ s, p i = 1) (z : EuclideanSpace ℝ (Fin d)) :
     ∑ i ∈ s, p i • Matrix.vecMulVec (x i - z).ofLp (x i - z).ofLp

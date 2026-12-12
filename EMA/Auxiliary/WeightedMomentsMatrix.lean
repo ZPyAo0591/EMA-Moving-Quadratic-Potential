@@ -1,6 +1,6 @@
 /-
 Matrix form of `lem:weighted_covariance` on `ℝ^d = EuclideanSpace ℝ (Fin d)`:
-outer products are `Matrix.vecMulVec x x = x xᵀ`, exactly as in the paper.
+Outer products are `Matrix.vecMulVec x x = x xᵀ`.
 Obtained from the operator form via Mathlib's `InnerProductSpace.symm_toEuclideanLin_rankOne`.
 -/
 import EMA.Auxiliary.WeightedMoments
@@ -16,7 +16,7 @@ private lemma vecMulVec_eq_outer (y : EuclideanSpace ℝ (Fin d)) :
       = Matrix.toEuclideanLin.symm (outer y).toLinearMap := by
   rw [outer, InnerProductSpace.symm_toEuclideanLin_rankOne, star_trivial]
 
-/-- **`lem:weighted_covariance`**, literal matrix form on `ℝ^d`: for weights summing to one
+/-- **`lem:weighted_covariance`**, matrix form on `ℝ^d`: for weights summing to one
 and every `z ∈ ℝ^d`, `∑ p_i (x_i - z)(x_i - z)ᵀ - (x̄ - z)(x̄ - z)ᵀ = ∑ p_i (x_i - x̄)(x_i - x̄)ᵀ
 = ½ ∑_{i,j} p_i p_j (x_i - x_j)(x_i - x_j)ᵀ`. -/
 theorem weighted_covariance_matrix (s : Finset ι) (p : ι → ℝ)

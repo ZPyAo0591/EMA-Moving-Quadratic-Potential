@@ -3,8 +3,8 @@ EMA weights `q_{T,t}` (appendix A, `lem:ema_expansion`).
 
 Paper convention: `q_{T,0} = β^T` and `q_{T,t} = (1-β) β^{T-t}` for `1 ≤ t ≤ T`.
 All sums over the history are `∑ t ∈ Finset.range (T+1)`, i.e. `t = 0, …, T`.
-The value of `weight β T t` for `t > T` is irrelevant (it never appears in a sum) and is
-not used anywhere; with truncated subtraction it equals `1 - β`.
+For `t > T`, truncated natural subtraction gives `weight β T t = 1 - β`.
+
 -/
 import Mathlib
 
@@ -14,7 +14,7 @@ open Finset
 
 noncomputable section
 
-/-- The EMA weight `q_{T,t}`. Meaningful only for `t ≤ T`. -/
+/-- The EMA weight `q_{T,t}`. The history is indexed by `0 ≤ t ≤ T`. -/
 def weight (β : ℝ) (T t : ℕ) : ℝ :=
   if t = 0 then β ^ T else (1 - β) * β ^ (T - t)
 

@@ -1,5 +1,5 @@
 /-
-`lem:historical_covariance` in literal matrix form on `ℝ^d = EuclideanSpace ℝ (Fin d)`.
+`lem:historical_covariance` in matrix form on `ℝ^d = EuclideanSpace ℝ (Fin d)`.
 
 The paper takes symmetric `H ∈ ℝ^{d×d}` and writes
 `Q_T(z;H) = ∑_{t=0}^T q_{T,t} φ_{t-1}(z;H)`, `φ_{t-1}(z;H) = ½ (z - w_t)ᵀ H (z - w_t)`.
@@ -10,8 +10,8 @@ Here `histPotMat` is that expression with `Matrix.dotProduct` and `Matrix.mulVec
 * `quadratic_identity_matrix` : `eq:quadratic_identity` (holds for every square `H`).
 * `historical_covariance_matrix` : all four clauses of the lemma.
 
-The proofs are direct matrix computations from `EMA.weighted_covariance_matrix`; they do not go
-through the operator statements.
+The proofs use `EMA.weighted_covariance_matrix`.
+
 -/
 import EMA.Geometry.MatrixForm
 import EMA.Auxiliary.WeightedMomentsMatrix
@@ -72,7 +72,7 @@ lemma isHermitian_of_isSymm {H : Matrix (Fin d) (Fin d) ℝ} (hH : H.IsSymm) : H
   rw [Matrix.conjTranspose_eq_transpose_of_trivial]
   exact hH
 
-/-- **`lem:historical_covariance`, literal matrix form** on `ℝ^d`. Hypotheses: `0 < β < 1`, any
+/-- **`lem:historical_covariance`, matrix form** on `ℝ^d`. Hypotheses: `0 < β < 1`, any
 sequence `w` (in particular the online trajectory), `T ≥ 0`. Clauses:
 (1) `eq:geometry_tracking`: `Σ_T = (1-β)/β ∑_{t=1}^T β^{T-t} (w̃_t - w_t)(w̃_t - w_t)ᵀ`;
 (2) `eq:quadratic_identity` for every symmetric `H ∈ ℝ^{d×d}` and every `z`;

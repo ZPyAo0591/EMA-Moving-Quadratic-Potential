@@ -8,10 +8,10 @@ for `f ∈ L²(P^N)` and `t > ‖f‖_{L¹}` there is `u ∈ L²(P^N)` such that
 
 * `exists_minimizer` : an abstract existence theorem (continuous functional, bounded below,
   bounded "mean" on sublevel sets, uniformly convex modulo the mean). Minimising sequences are
-  Cauchy after extracting a subsequence along which the means converge; no weak compactness is
-  needed.
+  Cauchy after extracting a subsequence along which the means converge.
+
 * `variational_decomposition` : Lemma 4. The pointwise optimality conditions
-  (`|ψ| ≤ t`, `ψ u = t|u|`, `E|ψ| ≤ E|f|`) are derived exactly as in the reference, using the
+  (`|ψ| ≤ t`, `ψ u = t|u|`, `E|ψ| ≤ E|f|`) follow from the
   Dirichlet form `E[(𝓛 u) g] = ½ ∑_k E[∂_k u ∂_k g]`.
 -/
 import External.NguyenCung2026.HoeffdingOps

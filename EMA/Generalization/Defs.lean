@@ -2,8 +2,8 @@
 Statistical and temporal-response definitions (appendices A, D, E).
 
 * `empRisk ℓ Z w = 𝓛_S(w) = N⁻¹ ∑_{i} ℓ(w; Z_i)` for a dataset `Z : Fin N → 𝒵`.
-* `popRisk P ℓ w = 𝓛_P(w) = ∫ ℓ(w; z) dP(z)` (Bochner integral; equals `0` if not integrable,
-  so theorems must carry integrability hypotheses explicitly).
+* `popRisk P ℓ w = 𝓛_P(w) = ∫ ℓ(w; z) dP(z)` (Bochner integral; Mathlib assigns `0` to the integral
+  of a nonintegrable function).
 * `objLag β 𝓛 w T = p_T = ∑_{t<T} β^{T-t} (𝓛(w_t) - 𝓛(w_{t+1}))` (`eq:objective_lag`).
 * `responseKernel β r k = h_k = (1-β) ∑_{j=0}^k β^{k-j} r^j` (`eq:response_kernel`).
 * `rhoT β r T = ρ_T(r) = ∑_{t=0}^T q_{T,t} r^t` (with `r^0 = 1`, Lean's convention).

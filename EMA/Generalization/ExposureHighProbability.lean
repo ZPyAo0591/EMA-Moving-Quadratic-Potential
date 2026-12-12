@@ -1,18 +1,18 @@
 /-
-High-probability clauses of `thm:independent_exposure_bound`, parameterized by the
-stability-concentration hypothesis `StabilityConcentration P N` (discharged in
-`StabilityConcentration.lean` via `External.NguyenCung2026.Corollary6`):
+High-probability exposure bounds using the stability-concentration hypothesis
+`StabilityConcentration P N` and the schedule concentration inequality.
+
 
 * `exposure_balance` : `eq:exposure_balance`, `‖x‖² = ‖x - (∑a/N)𝟙‖² + (∑a)²/N`.
-* `exposure_joint_bound_of_concentration` : `eq:exposure_joint_bound` (conditional on step (a)),
+* `exposure_joint_bound_of_concentration` : `eq:exposure_joint_bound`,
   with the schedule event of `thm:exposure_concentration` and the union bound over the data and
   schedule events.
 * `explicit_minibatch_rate_of_concentration` : `eq:explicit_minibatch_generalization` and
   `eq:explicit_minibatch_rate` for projected minibatch SGD with independent uniform sampling with
-  replacement (conditional on step (a)), including `1 - r ≥ αλ/2` and
+  replacement, including `1 - r ≥ αλ/2` and
   `eq:minibatch_exposure_scale` (`minibatch_rate_le`).
 
-The unconditional high-probability clauses are in StabilityConcentration.lean.
+See `EMA.Generalization.StabilityConcentration` for the application of Corollary 6.
 -/
 import EMA.Generalization.ExposureConcentration
 import External.NguyenCung2026.Corollary6
@@ -410,8 +410,8 @@ Hypotheses (as in the theorem): `W` closed, convex, nonempty in a real Hilbert s
 minibatch SGD (`psgd`, metric projection) with a data-independent initialization `w₀ θ ∈ W`,
 learning rate `α > 0`, batch size `b ≥ 1`; independent uniform sampling with replacement: the `T b`
 draws of the first `T` batches, in batch order, are i.i.d. uniform on `Fin N` under the seed law
-(`hunif`; they only need to be independent of the data, which the product space `Q ⊗ P^N`
-provides); `‖∇ℓ(w;z)‖ ≤ G`, `∇ℓ(·;z)` `L`-Lipschitz and `λ`-strongly monotone on `W`,
+(`hunif`) and independent of the data under `Q ⊗ P^N`;
+ `‖∇ℓ(w;z)‖ ≤ G`, `∇ℓ(·;z)` `L`-Lipschitz and `λ`-strongly monotone on `W`,
 `0 < λ ≤ L`, `0 < α ≤ λ/L²`; `0 ≤ ℓ ≤ B` and `ℓ(·;z)` `A`-Lipschitz on `W`; all maps measurable;
 `0 < β < 1`; `r = (1 - 2αλ + α²L²)^{1/2}`; `δ, η ∈ (0,1)`. -/
 theorem explicit_minibatch_rate_of_concentration [NeZero N] {Θ 𝒵 : Type*} [MeasurableSpace Θ]
