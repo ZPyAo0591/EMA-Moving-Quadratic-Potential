@@ -43,7 +43,7 @@
 
 
 <p>
-  The external theorem <a href="External/NguyenCung2026/Corollary6.lean"><code>EMA.stabilityConcentration_holds</code></a> discharges the intermediate <code>StabilityConcentration P N</code> hypothesis in the final high-probability bounds of Theorem D.6: <code>EMA.exposure_joint_bound</code> and <code>EMA.explicit_minibatch_rate</code>, both located in <a href="EMA/Generalization/StabilityConcentration.lean"><code>EMA/Generalization/StabilityConcentration.lean</code></a>. The external result is formally proved rather than assumed as an additional axiom.
+  The external theorem <a href="External/NguyenCung2026/Corollary6.lean"><code>EMA.stabilityConcentration_holds</code></a> discharges the intermediate <code>StabilityConcentration P N</code> hypothesis in the final high-probability bounds of Theorem D.6: <code>EMA.exposure_joint_bound</code> and <code>EMA.explicit_minibatch_rate</code>, both located in <a href="EMA/Generalization/StabilityConcentration.lean"><code>EMA/Generalization/StabilityConcentration.lean</code></a>. The external result is formally proved.
 </p>
 
 <h2>🛠️ Toolchain</h2>
