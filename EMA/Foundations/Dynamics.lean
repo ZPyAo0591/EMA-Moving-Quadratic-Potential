@@ -6,11 +6,11 @@ Online optimization trajectory and EMA recursion (appendix A, `def:optimization_
 * `ema β w t` is `w̃_t` defined by `w̃_{t+1} = β w̃_t + (1-β) w_{t+1}`, `w̃_0 = w_0`
   (`eq:ema_update`).
 
-The ambient space is an arbitrary real vector space `E` (in the paper `E = ℝ^d`); the
-recursions themselves need no inner product. Hypotheses such as `β ∈ (0,1)` and `α_t > 0`
-are *not* built into the definitions; each theorem states exactly what it needs.
-The stochastic layer (filtration, measurability, conditional expectations) of
-`def:optimization_dynamics` is not part of these deterministic definitions.
+The deterministic recursions are defined on a real vector space `E` (paper: `ℝ^d`),
+with arbitrary real `β` and learning rates `α_t`.
+
+
+
 -/
 import EMA.Foundations.Weights
 

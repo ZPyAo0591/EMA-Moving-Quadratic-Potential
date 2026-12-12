@@ -12,10 +12,10 @@
 * `eq:response_mass_finite`, and its `β = r` extension.
 * `eq:response_mass_upper`.
 
-The proof of `eq:response_mass` does not reorder a double series (the paper uses Tonelli).
-It uses the recursion `h_{k+1} = β h_k + (1-β) r^{k+1}` and solves two linear equations for
-`∑ h_k²` and `∑ r^{k+1} h_k`. Both routes give the same value; the recursion route needs no case
-split on `β = r`.
+The proof of `eq:response_mass` uses the recursion `h_{k+1} = β h_k + (1-β) r^{k+1}`
+and solves two linear equations for `∑ h_k²` and `∑ r^{k+1} h_k`, including `β = r`.
+
+
 -/
 import EMA.Generalization.TemporalKernel
 

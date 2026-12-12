@@ -31,7 +31,7 @@ noncomputable section
 def pDelta (δ : ℝ) : ℝ := Real.log (Real.exp 2 / δ)
 
 /-- Step (a) of the proof of `thm:independent_exposure_bound`, i.e. Corollary 6 of
-`nguyencung2026algorithmic` exactly as the paper uses it (proved in Corollary6.lean):
+`nguyencung2026algorithmic`:
 for every jointly measurable `F(S, z) ∈ [0, B]` whose coordinatewise uniform stability constants
 are `ε_i` (`|F(S,z) - F(S',z)| ≤ ε_i` whenever `S, S'` differ only in coordinate `i`) and every
 `δ ∈ (0,1)`, with `P^N`-probability at least `1 - δ`,

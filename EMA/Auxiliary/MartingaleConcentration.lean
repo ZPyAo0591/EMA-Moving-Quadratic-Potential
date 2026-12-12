@@ -6,9 +6,9 @@ Setting: probability space, filtration `ℱ : Filtration ℕ m₀`, `E` a comple
 space (paper: `ℝ^d` with the Euclidean norm). The finite martingale `(n_j)_{j=0}^T` is encoded
 exactly as in `EMA.martingale_isometry`. The bounded-increment hypothesis
 `∑_{j=1}^T ‖n_j - n_{j-1}‖_∞² ≤ b²` is stated in `ℝ≥0∞` with `eLpNorm · ∞ μ` (the essential
-supremum of the norm), so an infinite essential supremum is never silently truncated.
+supremum of the norm).
 
-Proof (the paper cites Pinelis 1994, Thm. 3.5; we give a self-contained proof):
+Proof (cf. Pinelis 1994, Thm. 3.5):
 * `Y_j = cosh (λ‖n_{j ∧ T}‖)` is a nonnegative submartingale (subgradient inequality
   `EMA.cosh_norm_ge_tangent` and conditional centering);
 * `E cosh (λ‖n_T‖) ≤ ∏_j cosh (λ c_j)` (Pinelis pointwise bound `EMA.cosh_norm_add_le`

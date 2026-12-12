@@ -40,10 +40,10 @@ lemma pDelta_nonneg {δ : ℝ} (hδ0 : 0 < δ) (hδ1 : δ < 1) : 0 ≤ pDelta δ
 
 lemma cEta_nonneg (N : ℕ) (η : ℝ) : 0 ≤ cEta N η := by unfold cEta; positivity
 
-/- The statement StabilityConcentration is defined in External.NguyenCung2026.Corollary6.
-   It is a proposition, not an axiom. The conditional results below accept it as a hypothesis;
-   the final paper theorems instantiate that hypothesis using the proved external Corollary 6.
-   The original statement was moved verbatim to the independent external library. -/
+
+
+
+
 
 variable {n N : ℕ}
 
@@ -137,11 +137,11 @@ lemma measure_le_ofReal_of_real_le {α : Type*} [MeasurableSpace α] {μ : Measu
   rw [← ENNReal.ofReal_toReal (measure_ne_top μ s)]
   exact ENNReal.ofReal_le_ofReal h
 
-/-- **`thm:independent_exposure_bound`, `eq:exposure_joint_bound`, CONDITIONAL on step (a)**
-(`hcor : StabilityConcentration P N`, Corollary 6 of `nguyencung2026algorithmic` as used in the
-proof; not proved here).
+/-- **`thm:independent_exposure_bound`, `eq:exposure_joint_bound`** under
+`hcor : StabilityConcentration P N` (Nguyen-Cung & Nguyen, Corollary 6).
 
-Setting, literally the theorem's: a data-independent seed `θ ∼ Q` fixes the training algorithm,
+
+Setting: a data-independent seed `θ ∼ Q` fixes the training algorithm,
 in particular the schedule `J θ = (J_0, …, J_{n-1})` of independent uniform indices
 (`Q.map J = Unif(Fin N)^n`), and the dataset `S ∼ P^N` is independent of `θ` (product space
 `Q ⊗ P^N`). The output `out θ S` (the EMA iterate `w̃_T`) is jointly measurable and lies in a set
@@ -402,7 +402,7 @@ lemma minibatch_rate_le {A G p lam α β L c c' : ℝ} {N b : ℕ} (hN : 0 < N) 
             (by positivity)
         linarith
 
-/-- **`thm:independent_exposure_bound`, minibatch specialization, CONDITIONAL on step (a)**
+/-- **`thm:independent_exposure_bound`, minibatch specialization under the stability-concentration hypothesis**
 (`hcor`; see `StabilityConcentration`): `eq:explicit_minibatch_generalization` (first conjunct,
 "the finite-horizon bound") and `eq:explicit_minibatch_rate` (second conjunct).
 

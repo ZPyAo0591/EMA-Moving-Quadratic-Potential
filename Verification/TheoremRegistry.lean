@@ -1,7 +1,7 @@
 /-
-Declaration registry for the paper and supporting lemmas. Each `#check` verifies that
-the referenced declaration exists and elaborates. See `propositionmap.pdf` for the
-proposition-to-code mapping.
+Declaration registry for the paper and supporting lemmas.
+See `propositionmap.pdf` for the proposition-to-code mapping.
+
 -/
 import EMA
 

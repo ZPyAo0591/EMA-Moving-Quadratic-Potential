@@ -14,11 +14,11 @@ Setting: probability space `(Ω, m₀, μ)`, filtration `ℱ : Filtration ℕ m�
   conditional variance bound `E[‖u_t - E[u_t|𝓕_t]‖² | 𝓕_t] ≤ κ_t² σ_t²` (intermediate step).
 * `tracking_fluctuations` : `prop:tracking_fluctuations` with the update relation
   `u_t = A_t(s_t, g_t)` required for every outcome; `eq:update_sampling_variance` is derived from
-  ass:gradient_variance and ass:update_sensitivity (`update_sampling_variance`), not assumed.
+  ass:gradient_variance and ass:update_sensitivity (`update_sampling_variance`).
 * `tracking_fluctuations_ae` : the same under the paper's almost-sure convention (appendix A:
   "stochastic assumptions and conditional relations hold almost surely"), i.e. `u_t = A_t(s_t, g_t)`
-  only `μ`-a.e. This is the registered form of `prop:tracking_fluctuations`; it implies the
-  pointwise version.
+  `μ`-a.e.
+
 -/
 import EMA.Auxiliary.UpdateSensitivity
 

@@ -107,7 +107,7 @@ example : chebS 1 3 = 3 := by simp [chebS_succ_succ]; norm_num
 -- `cos(π/T)` at `T = 1` is `-1`, so `c > cos(π/1)` means `c > -1`.
 example : Real.cos (Real.pi / (1 : ℕ)) = -1 := by simp
 
--- Dimension instance: the theorem applies verbatim to `ℝ^1 = ℝ` and to `ℝ^d`.
+-- Dimension instance: the theorem applies to `ℝ^1 = ℝ` and to `ℝ^d`.
 example {β : ℝ} (hβ0 : 0 < β) (hβ1 : β < 1) {T : ℕ} (hT : 1 ≤ T) :=
   geometry_energy (E := ℝ) hβ0 hβ1 hT
 example {β : ℝ} (hβ0 : 0 < β) (hβ1 : β < 1) (w : ℕ → EuclideanSpace ℝ (Fin 4)) (T : ℕ) :=
@@ -242,7 +242,7 @@ example {β : ℝ} (h0 : 0 < β) (h1 : β < 1) :
 
 /-! ### Matrix forms and coefficient sharpness -/
 
--- Matrix form applies verbatim to `ℝ^3` (`d = 3 ≥ 1`).
+-- Matrix form applies to `ℝ^3` (`d = 3 ≥ 1`).
 example {β : ℝ} (hβ0 : 0 < β) (hβ1 : β < 1) {T : ℕ} (hT : 1 ≤ T) :=
   geometry_energy_matrix (d := 3) (by norm_num) hβ0 hβ1 hT
 

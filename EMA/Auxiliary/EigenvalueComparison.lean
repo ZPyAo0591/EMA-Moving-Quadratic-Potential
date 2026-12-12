@@ -1,8 +1,8 @@
 /-
 Eigenvalue comparison for symmetric operators (the Courant–Fischer step in the proof of
-`thm:geometry_energy`). Mathlib (pinned `v4.36.0`) has ordered eigenvalues
-`LinearMap.IsSymmetric.eigenvalues` (sorted decreasingly, `eigenvalues_antitone`) but no
-Courant–Fischer/Weyl monotonicity, so we prove the comparison we need directly.
+`thm:geometry_energy`). Eigenvalues are `LinearMap.IsSymmetric.eigenvalues`,
+ordered decreasingly (`eigenvalues_antitone`).
+
 
 * `inner_apply_eq_sum_eigenvalues` : `vᵀ A v = ∑ᵢ λᵢ(A) ⟪eᵢ, v⟫²` for an eigenbasis `eᵢ`.
 * `eigenvalues_le_of_inner_le` : if `vᵀ A v ≤ c · vᵀ B v` for all `v` (`c ≥ 0`), then

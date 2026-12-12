@@ -27,7 +27,7 @@ variable {Ω E X Y F : Type*} {m₀ : MeasurableSpace Ω} {μ : Measure Ω}
 
 /-- **`thm:historical_learning`, `eq:explicit_predictive_benefit`.**
 
-Hypotheses: those of `thm:explicit_history` (`EMA.explicit_history`, verbatim); a horizon
+Hypotheses: those of `thm:explicit_history` (`EMA.explicit_history`); a horizon
 `T ≥ 1` with the root `θ = θ_T`; deterministic `ν, ℓp, f, J, M ≥ 0, a, μ, H, s̲, s̄` such that the
 two-sided comparison conditions hold for almost every realised history (`hC`); integrability of
 `ω ↦ 𝓛_ν(w_T) - 𝓛_ν(w̃_T)` and of `ω ↦ p_T(ν)`; `p̲_T ≤ E p_T(ν) ≤ p̄_T`; and `ς_t² ≤
