@@ -18,13 +18,6 @@
   <em>Exponential Moving Average: Gradient Descent on Moving Quadratic Potentials</em>.
 </p>
 
-<p>
-  The <a href="Verification/server-audit.json">server verification</a> (2026-12-11) recorded all 31 mapped results as formally proved.<br />
-  The reorganized project subsequently passed the kernel axiom audit of all 223 declarations,<br />
-  including five independently audited external declarations, with no <code>sorry</code> dependencies<br />
-  or nonstandard axioms (only <code>propext</code>, <code>Classical.choice</code>, and <code>Quot.sound</code>).
-</p>
-
 </div>
 
 <h2>🧩 Library Organization</h2>
