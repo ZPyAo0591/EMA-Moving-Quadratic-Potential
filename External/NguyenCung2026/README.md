@@ -1,10 +1,10 @@
-# External literature formalization
+# Nguyen-Cung & Nguyen (2026)
 
-## Nguyen-Cung & Nguyen (2026)
+Formalization of the real-valued specialization of Theorem 1 and Corollary 6 from:
 
-*Algorithmic Stability I: Concentration in Hilbert Space*, cited in Theorem D.6 of the EMA paper (reference `nguyencung2026algorithmic` in the manuscript; arXiv:2611.39677).
+> Nguyen-Cung & Nguyen (2026), *Algorithmic Stability I: Concentration in Hilbert Space* (arXiv:2611.39677),
 
-This library formalizes the real-valued specialization used by the EMA paper, not the entire external paper or its full Hilbert-space generality.
+used in Theorem D.6 of the EMA paper.
 
 | Module | Content |
 | --- | --- |
@@ -15,15 +15,15 @@ This library formalizes the real-valued specialization used by the EMA paper, no
 | `StabilityInterpolation.lean` | Interpolation (Lemma 6) |
 | `StabilityMoment.lean` | Theorem 1: `EMA.stability_moment`, `EMA.stability_tail` |
 | `Bernstein.lean` | Supporting Bernstein bound |
-| `Corollary6.lean` | Statement `EMA.StabilityConcentration`, constant `EMA.pDelta`, and Corollary 6: `EMA.stabilityConcentration_holds` |
+| `Corollary6.lean` | `EMA.StabilityConcentration`, `EMA.pDelta`, and Corollary 6 (`EMA.stabilityConcentration_holds`) |
 
-The umbrella module is `External/NguyenCung2026.lean`, exposed through `External.lean`. From the project root:
+## Building
+
+From the repository root:
 
 ```bash
 lake build +External
 lake env lean Verification/ExternalAxiomAudit.lean
 ```
 
-Only Mathlib and the shared prerequisites in `Shared/` are needed. No `EMA/` paper module is imported by this library. The original `EMA` declaration namespace is intentionally retained to preserve the existing registry and audit identifiers. The EMA applications (`EMA.exposure_joint_bound`, `EMA.explicit_minibatch_rate`) remain in `EMA/Generalization/StabilityConcentration.lean`.
-
-The shared prerequisites are reused by import, without duplicating their definitions or proofs. The [main README](../../README.md) explains the library boundaries and verification record. The original server audit predates this directory reorganization; rebuild to verify the current project.
+This library depends only on Mathlib and `Shared/` (no `EMA/` modules are imported). Declarations remain in the `EMA` namespace; the downstream applications (`EMA.exposure_joint_bound`, `EMA.explicit_minibatch_rate`) live in `EMA/Generalization/StabilityConcentration.lean`.

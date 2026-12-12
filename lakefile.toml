@@ -17,7 +17,7 @@ rev = "v4.36.0"
 name = "Shared"
 globs = ["Shared", "Shared.+"]
 
-# Independently buildable external literature results.
+# External literature results.
 [[lean_lib]]
 name = "External"
 globs = ["External", "External.+"]
@@ -27,7 +27,7 @@ globs = ["External", "External.+"]
 name = "EMA"
 globs = ["EMA", "EMA.+"]
 
-# Import-only verification target (no `def main`): Main.lean and Verification/**.
+# Default build target: Main.lean and Verification/**.
 [[lean_lib]]
 name = "Main"
 globs = ["Main", "Verification.+"]

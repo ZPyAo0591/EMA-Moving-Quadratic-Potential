@@ -1,6 +1,5 @@
 /-
-Material claims from the proof of `thm:geometry_energy` and boundary cases (appendix C).
-None of these is counted as a separate inventory result.
+Auxiliary identities and boundary cases from the proof of `thm:geometry_energy` (appendix C).
 
 * `geometry_pairwise` : `eq:geometry_pairwise`, `Σ_T = ½ ∑_{i,j} q_{T,i} q_{T,j} (w_i - w_j)(w_i - w_j)ᵀ`.
 * `geometry_terminal` : `eq:geometry_terminal`, `(w̃_T - w_T)(w̃_T - w_T)ᵀ ⪯ β/(1-β) Σ_T`.

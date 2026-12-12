@@ -1,6 +1,5 @@
 /-
-Import-only build target (no `def main`): the full mathematical library plus the
-verification modules. Every claimed theorem is reachable from here.
+Default build target importing the full mathematical library and verification modules.
 -/
 import EMA
 import Verification.TheoremRegistry

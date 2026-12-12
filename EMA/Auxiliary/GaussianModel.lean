@@ -7,8 +7,6 @@ standard Gaussian laws. Coordinates `ω ↦ ω k` are i.i.d. `N(0,1)`.
 * `gLin a ω = ∑_k a_k ε_k` : finite linear combinations, with `E gLin a = 0` and
   `E[gLin a · gLin b] = ∑_k a_k b_k` (`integral_gLin`, `integral_gLin_mul`).
 
-This is an auxiliary example space; it is used only to exhibit witnesses for existential
-(sharpness) claims, never to verify a general measure-theoretic statement.
 -/
 import Mathlib
 

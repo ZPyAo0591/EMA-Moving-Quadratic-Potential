@@ -1,4 +1,4 @@
-/- Independent kernel axiom audit of the external results (also covered by the full audit). -/
+/- Axiom audit for the external literature results. -/
 import External
 
 #print axioms EMA.stabilityConcentration_holds

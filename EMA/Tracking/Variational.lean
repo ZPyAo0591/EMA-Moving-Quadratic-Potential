@@ -9,7 +9,7 @@ Notation: `w = online w₀ α u`, `w̃ = ema β w`, `φ_t(z; H) = phi H w t z = 
 * `ema_sub_online_succ`           : `w̃_t - w_{t+1} = ∑_{s=0}^t α_s β^{t-s} u_s`.
 * `ema_proximal_eq`               : completed square for the proximal objective.
 * `moving_quadratic_potential`    : **`prop:moving_quadratic_potential`**.
-* proof-internal identities: `ema_increment` (`eq:ema_increment`), span membership, the norm
+* supporting identities: `ema_increment` (`eq:ema_increment`), span membership, the norm
   relation, the telescoped lag sum, the second-order recursion, `phi_shift`
   (`eq:potential_shift`), the gradient shift, `fixed_center_contraction`
   (`eq:fixed_center_contraction`), `potential_tracking` (`eq:potential_tracking`), and the

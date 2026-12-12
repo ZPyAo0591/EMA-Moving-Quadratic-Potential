@@ -5,11 +5,11 @@
 <p><strong>Lean 4 Formalization</strong></p>
 
 <p>
-  <img src="https://img.shields.io/badge/Lean%204-v4.36.0-blue?style=flat-square" alt="Lean 4 v4.36.0" />
-  <img src="https://img.shields.io/badge/Mathlib-v4.36.0-informational?style=flat-square" alt="Mathlib v4.36.0" />
-  <a href="Verification/server-audit.json"><img src="https://img.shields.io/badge/Results-31%20%2F%2031%20Verified-brightgreen?style=flat-square" alt="31/31 Verified" /></a>
-  <a href="Verification/server-audit.json"><img src="https://img.shields.io/badge/sorry-0-success?style=flat-square" alt="Zero Sorry Dependencies" /></a>
-  <a href="Verification/server-audit.json"><img src="https://img.shields.io/badge/Axioms-Standard%20Only-lightgrey?style=flat-square" alt="Standard Axioms Only" /></a>
+  <a href="lean-toolchain"><img src="https://img.shields.io/badge/Lean%204-v4.36.0-blue?style=flat-square" alt="Lean 4 v4.36.0" /></a>
+  <a href="lakefile.toml"><img src="https://img.shields.io/badge/Mathlib-v4.36.0-informational?style=flat-square" alt="Mathlib v4.36.0" /></a>
+  <a href="Verification/TheoremRegistry.lean"><img src="https://img.shields.io/badge/Results-31%20%2F%2031%20Verified-brightgreen?style=flat-square" alt="31/31 Verified" /></a>
+  <a href="Verification/AxiomAudit.lean"><img src="https://img.shields.io/badge/sorry-0-success?style=flat-square" alt="Zero Sorry Dependencies" /></a>
+  <a href="Verification/AxiomAudit.lean"><img src="https://img.shields.io/badge/Axioms-Standard%20Only-lightgrey?style=flat-square" alt="Standard Axioms Only" /></a>
   <a href="propositionmap.pdf"><img src="https://img.shields.io/badge/Proposition%20Map-PDF-red?style=flat-square" alt="Proposition Map PDF" /></a>
 </p>
 
@@ -20,66 +20,34 @@
 
 </div>
 
-<h2>🧩 Library Organization</h2>
+## 🧩 Library Organization
 
-<p>
-  The project contains 101 Lean source files, organized into mathematical libraries and verification modules. Common definitions and lemmas are reused through imports rather than duplicated.
-</p>
+The project contains 101 Lean source files split into four top-level directories:
 
-<ul>
-  <li>
-    <strong><a href="EMA/"><code>EMA/</code></a></strong>: Contains the paper's mathematical results and supporting lemmas, including the final high-probability bounds of Theorem D.6.
-  </li>
-  <li>
-    <strong><a href="External/"><code>External/</code></a></strong>: Independently organized formalization of cited external literature. <a href="External/NguyenCung2026/README.md"><code>NguyenCung2026/</code></a> contains the real-valued specialization of Theorem 1 and Corollary 6 of Nguyen-Cung &amp; Nguyen (2026), <em>Algorithmic Stability I: Concentration in Hilbert Space</em>, together with the supporting results.
-  </li>
-  <li>
-    <strong><a href="Shared/"><code>Shared/</code></a></strong>: Reusable subset-sum identities, conditional moments, and product-space Hoeffding tools shared by the mathematical libraries.
-  </li>
-  <li>
-    <strong><a href="Verification/"><code>Verification/</code></a></strong>: Contains the theorem registry, statement checks, kernel axiom audits, and the original server verification record.
-  </li>
-</ul>
+- **[`EMA/`](EMA/)**: Main formalization of the paper's results and supporting lemmas, including the high-probability bounds of Theorem D.6.
+- **[`External/`](External/)**: Formalization of cited external results. [`NguyenCung2026/`](External/NguyenCung2026/README.md) proves the real-valued specialization of Theorem 1 and Corollary 6 of Nguyen-Cung & Nguyen (2026), *Algorithmic Stability I: Concentration in Hilbert Space*, together with its supporting lemmas.
+- **[`Shared/`](Shared/)**: Common subset-sum identities, conditional moment lemmas, and product-space Hoeffding tools imported by both `EMA/` and `External/`.
+- **[`Verification/`](Verification/)**: Theorem registry (`TheoremRegistry.lean`), definition and statement checks (`StatementChecks.lean`), and axiom audits (`AxiomAudit.lean`, `ExternalAxiomAudit.lean`).
 
+In particular, [`EMA.stabilityConcentration_holds`](External/NguyenCung2026/Corollary6.lean) discharges the intermediate `StabilityConcentration P N` hypothesis for the high-probability bounds of Theorem D.6 (`EMA.exposure_joint_bound` and `EMA.explicit_minibatch_rate` in [`EMA/Generalization/StabilityConcentration.lean`](EMA/Generalization/StabilityConcentration.lean)).
 
-<p>
-  The external theorem <a href="External/NguyenCung2026/Corollary6.lean"><code>EMA.stabilityConcentration_holds</code></a> discharges the intermediate <code>StabilityConcentration P N</code> hypothesis in the final high-probability bounds of Theorem D.6: <code>EMA.exposure_joint_bound</code> and <code>EMA.explicit_minibatch_rate</code>, both located in <a href="EMA/Generalization/StabilityConcentration.lean"><code>EMA/Generalization/StabilityConcentration.lean</code></a>. The external result is formally proved.
-</p>
+## 🛠️ Toolchain
 
-<h2>🛠️ Toolchain</h2>
+| Component | Version | Pinned In |
+| :--- | :--- | :--- |
+| **Lean** | `leanprover/lean4:v4.36.0` | [`lean-toolchain`](lean-toolchain) |
+| **Mathlib** | `v4.36.0` | [`lakefile.toml`](lakefile.toml), [`lake-manifest.json`](lake-manifest.json) |
 
-<table>
-  <thead>
-    <tr>
-      <th align="left">Component</th>
-      <th align="left">Version</th>
-      <th align="left">Pinned In</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td><strong>Lean</strong></td>
-      <td><code>leanprover/lean4:v4.36.0</code></td>
-      <td><a href="lean-toolchain"><code>lean-toolchain</code></a></td>
-    </tr>
-    <tr>
-      <td><strong>Mathlib</strong></td>
-      <td><code>v4.36.0</code></td>
-      <td><a href="lakefile.toml"><code>lakefile.toml</code></a>, <a href="lake-manifest.json"><code>lake-manifest.json</code></a></td>
-    </tr>
-  </tbody>
-</table>
+## 🚀 Building and Verifying
 
-<h2>🚀 Building and Verifying</h2>
-
-<p>With the Lean toolchain installed via Elan, fetch the prebuilt Mathlib <code>.olean</code> caches and build:</p>
+With Lean installed via [Elan](https://github.com/leanprover/elan), fetch the prebuilt Mathlib `.olean` caches and build:
 
 ```bash
 lake exe cache get
 lake build
 ```
 
-<p>Individual library targets:</p>
+Individual library targets:
 
 ```bash
 lake build +Shared
@@ -88,20 +56,20 @@ lake build +EMA
 lake build +Main
 ```
 
-<p>Independent external and full-project kernel axiom audits:</p>
+Axiom audits:
 
 ```bash
 lake env lean Verification/ExternalAxiomAudit.lean
 lake env lean Verification/AxiomAudit.lean
 ```
 
-<h2>📂 Repository Structure</h2>
+## 📂 Repository Structure
 
 ```text
 EMA.lean                  # Paper library entry point
-External.lean             # External library entry point
-Shared.lean               # Shared mathematical library entry point
-Main.lean                 # Default verification entry point
+External.lean             # External literature entry point
+Shared.lean               # Shared prerequisites entry point
+Main.lean                 # Default build target (library + verification)
 
 EMA/
   Foundations/
@@ -112,7 +80,7 @@ EMA/
 
 External/
   NguyenCung2026.lean
-  NguyenCung2026/          # External proofs and reference README
+  NguyenCung2026/         # Nguyen-Cung & Nguyen (2026) formalization
 
 Shared/
   ConditionalMoments.lean
@@ -124,7 +92,6 @@ Verification/
   StatementChecks.lean
   AxiomAudit.lean
   ExternalAxiomAudit.lean
-  server-audit.json
 
 propositionmap.pdf
 lean-toolchain
@@ -133,12 +100,6 @@ lake-manifest.json
 README.md
 ```
 
-<h2>📑 Proposition-to-Code Correspondence</h2>
+## 📑 Proposition-to-Code Correspondence
 
-<p>
-  <a href="propositionmap.pdf"><code>propositionmap.pdf</code></a> maps all 31 numbered results to their Lean declarations and documents the modelling conventions and scope of the formalization.
-</p>
-
-<p>
-  Lean verifies formal statements and proofs; their correspondence with the manuscript is reviewed separately, not certified by the kernel.
-</p>
+[`propositionmap.pdf`](propositionmap.pdf) maps all 31 numbered results in Appendices A–E to their Lean declarations and summarizes the notation and modelling conventions used throughout the codebase.

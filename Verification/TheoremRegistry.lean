@@ -1,13 +1,13 @@
 /-
-Declaration registry for the paper and supporting formalization. Each `#check` fails
-to elaborate if the referenced name is missing. See propositionmap.pdf for the paper mapping
-and server-audit.json for the historical audit record.
+Declaration registry for the paper and supporting lemmas. Each `#check` verifies that
+the referenced declaration exists and elaborates. See `propositionmap.pdf` for the
+proposition-to-code mapping.
 -/
 import EMA
 
--- lem:ema_expansion  (status: proved)
+-- lem:ema_expansion
 #check @EMA.ema_expansion
--- supporting identities from the proof of lem:ema_expansion (material claims, not counted)
+-- supporting identities
 #check @EMA.ema_eq_weighted
 #check @EMA.ema_online_eq
 #check @EMA.lag_online_eq
@@ -17,9 +17,9 @@ import EMA
 #check @EMA.tracking_inverse
 #check @EMA.tracking_mutual_inverse
 
--- prop:moving_quadratic_potential  (status: proved)
+-- prop:moving_quadratic_potential
 #check @EMA.moving_quadratic_potential
--- material claims from its proof
+-- supporting identities
 #check @EMA.ema_increment
 #check @EMA.ema_increment_mem_span
 #check @EMA.norm_ema_increment
@@ -32,7 +32,7 @@ import EMA
 #check @EMA.potential_tracking
 #check @EMA.ema_proximal_eq
 
--- prop:optimizer_updates  (status: proved)
+-- prop:optimizer_updates
 #check @EMA.optimizer_updates
 #check @EMA.adam_coord_bound
 #check @EMA.adam_norm_bound
@@ -48,7 +48,7 @@ import EMA
 #check @EMA.muon_norm_le
 #check @EMA.muon_not_lipschitz
 #check @EMA.optimizer_uniform_bounds
--- eq:optimizer_uniform_bound (added in the paper revision 973c5d8d…)
+-- eq:optimizer_uniform_bound
 #check @EMA.optimizer_uniform_bound
 #check @EMA.optimizerEnvelope
 #check @EMA.ofReal_optimizerEnvelope
@@ -61,19 +61,19 @@ import EMA
 #check @EMA.mhat_norm_le
 #check @EMA.momentWeight_sum
 
--- thm:worst_case  (status: proved)
+-- thm:worst_case
 #check @EMA.worst_case
 #check @EMA.lag_norm_le
 #check @EMA.lag_norm_eq_of_const
 #check @EMA.lag_domain_bound
--- material claims from its proof
+-- supporting identities
 #check @EMA.lag_norm_eq_iff
 #check @EMA.memory_restart
 #check @EMA.memory_age
 #check @EMA.memory_size
 #check @EMA.weight_partial_sum
 #check @EMA.lag_const_closed_form
--- Phase 03 round 4: remaining remarks of the proof (not counted)
+-- asymptotic and sharpness remarks
 #check @EMA.half_life
 #check @EMA.retained_weight
 #check @EMA.lag_limsup_le
@@ -83,17 +83,17 @@ import EMA
 #check @EMA.lag_tendsto_zero_iff
 #check @EMA.domain_bound_sharp
 
--- prop:potential_evolution  (status: proved)
+-- prop:potential_evolution
 #check @EMA.potential_evolution
 #check @EMA.energy_dispersion
--- material claims from its proof
+-- supporting identities
 #check @EMA.potential_work
 #check @EMA.energy_tracking
 #check @EMA.energy_budget
 #check @EMA.tracking_energy
 #check @EMA.compression_potential
 
--- lem:historical_covariance  (status: proved, Phase 03)
+-- lem:historical_covariance
 #check @EMA.historical_covariance
 #check @EMA.geometry_tracking
 #check @EMA.quadratic_identity
@@ -104,19 +104,19 @@ import EMA
 #check @EMA.Qmin_recursion
 #check @EMA.histPot_ema_closed_form
 #check @EMA.histPot_online_sub_ema
--- material claims from its proof
+-- supporting identities
 #check @EMA.historical_center_shift
 #check @EMA.geometry_recursion
 #check @EMA.histPot_ema_eq_trace
 #check @EMA.histPot_outer_min
 #check @EMA.histPot_argmin_unique_iff
--- literal matrix form on ℝ^d (paper revision 973c5d8d…, Phase 03 round 1)
+-- matrix form on ℝ^d
 #check @EMA.historical_covariance_matrix
 #check @EMA.quadratic_identity_matrix
 #check @EMA.geometry_tracking_matrix
 #check @EMA.histPotMat
 
--- lem:directional_energy  (status: proved, Phase 03)
+-- lem:directional_energy
 #check @EMA.directional_energy
 #check @EMA.directional_identity
 #check @EMA.sos_identity
@@ -124,7 +124,7 @@ import EMA
 #check @EMA.chebS_cos_mul_sin
 #check @EMA.chebS_neg
 
--- thm:geometry_energy  (status: proved, Phase 03)
+-- thm:geometry_energy
 #check @EMA.geometry_energy
 #check @EMA.spectral_root_existsUnique
 #check @EMA.spectral_root'_existsUnique
@@ -135,7 +135,7 @@ import EMA
 #check @EMA.spectral_lower_optimal
 #check @EMA.geometry_energy_bounds
 #check @EMA.geometry_energy_bounds_optimal
--- literal matrix form on ℝ^d with Matrix.PosSemidef (paper revision 973c5d8d…, Phase 03 round 1)
+-- matrix form on ℝ^d with Matrix.PosSemidef
 #check @EMA.geometry_energy_matrix
 #check @EMA.histCovMat
 #check @EMA.updateEnergyMat
@@ -144,7 +144,7 @@ import EMA
 #check @EMA.le_iff_posSemidef
 #check @EMA.geometry_kernel_matrix
 #check @EMA.kernelMat_posDef
--- material claims from its proof (not counted)
+-- supporting identities and lemmas
 #check @EMA.geometry_pairwise
 #check @EMA.geometry_terminal
 #check @EMA.geometry_kernel
@@ -173,13 +173,13 @@ import EMA
 #check @EMA.spectral_root_T_one
 #check @EMA.spectral_root'_T_one
 #check @EMA.spectral_roots_distinct
--- Phase 03 round 2: remaining deterministic claims of appendices B–C (not counted)
+-- deterministic covariance identities (appendices B–C)
 #check @EMA.geometry_work
 #check @EMA.dispersion_energy
 #check @EMA.range_histCov
 #check @EMA.histCov_tendsto_zero_iff
 #check @EMA.geometry_constant_exact_attained
--- Phase 03 round 3: eigenvalue form via Courant–Fischer (proof remark, not counted)
+-- eigenvalue form via Courant–Fischer
 #check @EMA.inner_apply_eq_sum_eigenvalues
 #check @EMA.eigenvalues_le_of_inner_le
 #check @EMA.eigenvalues_mono
@@ -187,21 +187,21 @@ import EMA
 #check @EMA.geometry_eigenvalue_bounds
 #check @EMA.geometry_spectral_eigenvalues
 
--- thm:predictive_memory  (status: proved, Phase 03)
+-- thm:predictive_memory
 #check @EMA.predictive_memory
 #check @EMA.predictive_memory_global
 #check @EMA.predictive_memory_sharp
 #check @EMA.predictive_memory_affine
 #check @EMA.predictive_memory_local
 #check @EMA.predictive_memory_local_sharp
--- coefficient form of both sharpness claims (paper revision 973c5d8d…, Phase 03 round 1)
+-- coefficient form of both sharpness claims
 #check @EMA.predictive_memory_coeff_optimal
 #check @EMA.predictive_memory_local_coeff_optimal
--- material claims from its proof
+-- supporting identities
 #check @EMA.taylor_remainder_le
 #check @EMA.weighted_taylor_le
 #check @EMA.prediction_step_bound
--- Phase 03 round 3: remaining proof-internal claims (not counted)
+-- prediction diversity and restart
 #check @EMA.prediction_defect_restart
 #check @EMA.weighted_minkowski
 #check @EMA.abs_sqrt_weighted_sub_le
@@ -231,10 +231,10 @@ import EMA
 #check @EMA.histMin_le_domain
 #check @EMA.histMin_sq_le
 #check @EMA.histMin_spectral_le
--- thm:explicit_history  (status: proved, Phase 04 round 2) — stochastic statements
+-- thm:explicit_history — stochastic statements
 #check @EMA.explicit_history
 #check @EMA.history_constant
--- supporting declarations / proof displays (not counted)
+-- supporting lemmas
 #check @EMA.two_histMin_kernel
 #check @EMA.expected_histMin_conditional
 #check @EMA.explicit_history_lower
@@ -246,30 +246,30 @@ import EMA
 #check @EMA.expected_histMin_le_domain
 #check @EMA.expected_histMin_le_spectral
 
--- lem:weighted_covariance  (status: proved)
+-- lem:weighted_covariance
 #check @EMA.weighted_covariance_matrix
 #check @EMA.weighted_covariance
 #check @EMA.weighted_parallel_axis
 #check @EMA.weighted_pairwise
 
--- lem:retained_scalar_response  (status: proved, Phase 03 round 2)
+-- lem:retained_scalar_response
 #check @EMA.retained_scalar_response
 #check @EMA.scalar_response
 
--- lem:temporal_correlation_kernel  (status: proved, Phase 03 round 2)
+-- lem:temporal_correlation_kernel
 #check @EMA.temporal_correlation_kernel
 #check @EMA.chiT_closed_form
 #check @EMA.chiT_tendsto
 #check @EMA.chiT_separated_diagonal
--- double-series value in the proof (phase 3 round 5; not counted)
+-- double-series representation
 #check @EMA.chiT_eq_sum_square
 #check @EMA.chi_double_hasSum
 #check @EMA.chi_double_series
 
--- lem:response_mass  (status: proved, Phase 03 round 2)
+-- lem:response_mass
 #check @EMA.response_mass
 #check @EMA.response_mass_tsum
--- material claims from its proof (not counted)
+-- supporting identities and lemmas
 #check @EMA.responseKernel_succ
 #check @EMA.responseKernel_eq_of_ne
 #check @EMA.responseKernel_self
@@ -284,18 +284,18 @@ import EMA
 #check @EMA.response_mass_upper
 
 -- deterministic kernel identities used by thm:correlation_stability and
--- eq:stationary_history_factor (appendix D); material claims, not counted
+-- eq:stationary_history_factor (appendix D)
 #check @EMA.weighted_chiT
 #check @EMA.chiStar_eq
 #check @EMA.chiStar_tendsto
 
-/-! ## Phase 04: stochastic analysis -/
+/-! ## Stochastic analysis (Appendix E) -/
 
--- lem:conditional_second_moments  (status: proved, Phase 04 round 1)
+-- lem:conditional_second_moments
 #check @EMA.conditional_second_moments
 #check @EMA.conditional_quadratic_decomposition
 #check @EMA.conditional_weighted_moment
--- material claims / tools from the proof (not counted)
+-- supporting lemmas
 #check @EMA.conditional_variance_identity
 #check @EMA.condExp_inner_centered
 #check @EMA.integral_inner_centered
@@ -303,32 +303,32 @@ import EMA
 #check @EMA.integral_inner_le_sqrt
 #check @EMA.integral_norm_sum_sq_le
 
--- thm:correlation_stability  (status: proved, Phase 04 round 1)
+-- thm:correlation_stability
 #check @EMA.retained_conditional_moment
 #check @EMA.correlation_stability_bound
 #check @EMA.retained_conditional_moment_sharp
 #check @EMA.correlation_stability_sharp
--- supporting declarations (not counted)
+-- supporting lemmas
 #check @EMA.retained_conditional_moment_eq
 #check @EMA.arCov_eq
 #check @EMA.cov_arX
 #check @EMA.integral_gLin_mul
 
--- lem:martingale_moments  (status: proved, Phase 04 round 2; both displays)
+-- lem:martingale_moments
 #check @EMA.martingale_moments
 #check @EMA.martingale_isometry
 #check @EMA.martingale_maximal_concentration
 #check @EMA.martingale_isometry_of_martingale
 #check @EMA.martingale_memLp
--- supporting pointwise inequalities (not counted)
+-- supporting pointwise inequalities
 #check @EMA.cosh_sqrt_convex
 #check @EMA.cosh_norm_add_le
 #check @EMA.cosh_norm_ge_tangent
 
--- lem:minibatch_moments  (status: proved, Phase 04 round 1 of revision 973c5d8d…)
+-- lem:minibatch_moments
 #check @EMA.minibatch_moments_condLaw
 #check @EMA.minibatch_moments
--- supporting declarations (not counted)
+-- supporting lemmas
 #check @EMA.minibatch_unbiased
 #check @EMA.minibatch_variance_of_orthogonal
 #check @EMA.minibatch_bounded
@@ -342,11 +342,11 @@ import EMA
 #check @EMA.condExp_ae_eq_integral_condLaw
 #check @EMA.ae_integrable_condLaw
 
--- prop:tracking_fluctuations  (status: proved, Phase 04 round 1 of revision 973c5d8d…)
+-- prop:tracking_fluctuations
 #check @EMA.tracking_fluctuations
--- Phase 06: registered a.s. form (update relation `u_t = A_t(s_t, g_t)` only almost surely)
+-- almost-sure form (`u_t = A_t(s_t, g_t)` a.s.)
 #check @EMA.tracking_fluctuations_ae
--- eq:update_sampling_variance and supporting declarations (not counted)
+-- eq:update_sampling_variance and supporting lemmas
 #check @EMA.update_sampling_variance
 #check @EMA.update_sampling_variance_ae
 #check @EMA.condVar_ae_eq_condLaw
@@ -357,57 +357,57 @@ import EMA
 #check @EMA.tracking_fluctuation_second
 #check @EMA.integral_inner_fluct_eq_zero
 
--- lem:replace_one  (status: proved, Phase 04 round 1 of revision 973c5d8d…)
+-- lem:replace_one
 #check @EMA.replace_one
 #check @EMA.swapCoord
 #check @EMA.measurePreserving_swapCoord
 #check @EMA.integral_comp_mp
 #check @EMA.integrable_comp_mp
 
--- thm:high_probability_memory  (status: proved, Phase 04 round 1 of revision 973c5d8d…)
+-- thm:high_probability_memory
 #check @EMA.high_probability_memory
 #check @EMA.genGap
 #check @EMA.genGap_boundedDiff
 #check @EMA.abs_integral_genGap_le
 #check @EMA.measurable_genGap
 
--- lem:reshuffle_memory  (status: proved, Phase 04 round 1 of revision 973c5d8d…)
+-- lem:reshuffle_memory
 #check @EMA.reshuffle_memory
 #check @EMA.reshuffle_memory_pi
--- material claims from the proof (not counted)
+-- supporting lemmas
 #check @EMA.reshuffle_second_moment
 #check @EMA.epochVar_le
 #check @EMA.reshuffleDev_boundedDiff
 #check @EMA.integral_unifPerm_apply
 #check @EMA.sum_perm_apply
 
--- lem:bounded_differences  (status: proved, Phase 04 round 1)
+-- lem:bounded_differences
 #check @EMA.bounded_differences_dep
 #check @EMA.bounded_differences
 #check @EMA.bounded_differences_pi
--- supporting declarations (not counted)
+-- supporting lemmas
 #check @EMA.mgf_le_of_boundedDiff
 #check @EMA.hasSubgaussianMGF_of_boundedDiff
 #check @EMA.integral_pi_succ
 #check @EMA.BoundedDiff.abs_sub_le
 
--- thm:exposure_concentration  (status: proved, Phase 04 round 1)
+-- thm:exposure_concentration
 #check @EMA.exposure_concentration
 #check @EMA.exposure_concentration_pi
--- material claims from the proof (not counted)
+-- supporting lemmas
 #check @EMA.exposure_second_moment
 #check @EMA.expoDev_boundedDiff
 
-/-! Phase 05 (Appendix D) -/
+/-! ## Generalization and historical learning (Appendix D) -/
 
--- thm:historical_learning  (status: proved, Phase 05 round 1)
+-- thm:historical_learning
 #check @EMA.historical_learning_gap
 #check @EMA.historical_learning_improves
 #check @EMA.historical_learning_affine
 #check @EMA.predictive_benefit
 #check @EMA.explicit_predictive_benefit
 #check @EMA.comparison_firstOrder_of_strongConvex
--- material claims and supporting declarations (not counted)
+-- supporting lemmas
 #check @EMA.objLag_eq
 #check @EMA.objective_gap
 #check @EMA.prediction_gap
@@ -419,10 +419,10 @@ import EMA
 #check @EMA.firstOrder_of_strongConvex_smooth
 #check @EMA.ComparisonConditions
 
--- thm:correlated_predictive_benefit  (status: proved, Phase 05 round 1)
+-- thm:correlated_predictive_benefit
 #check @EMA.correlated_predictive_benefit
 #check @EMA.stationary_predictive_benefit
--- material claims and supporting declarations (not counted)
+-- supporting lemmas
 #check @EMA.two_histMin_endpoint
 #check @EMA.two_histMin_add
 #check @EMA.expected_two_histMin_correlated
@@ -432,10 +432,10 @@ import EMA
 #check @EMA.aestronglyMeasurable_of_lipschitz_support
 #check @EMA.histMin_const
 
--- thm:potential_stability  (status: proved, Phase 05 round 1)
+-- thm:potential_stability
 #check @EMA.potential_stability
 #check @EMA.generalization_memory
--- material claims and supporting declarations (not counted)
+-- supporting lemmas
 #check @EMA.perturbation_potential
 #check @EMA.perturbation_energy
 #check @EMA.representation_defect_le
@@ -446,7 +446,7 @@ import EMA
 #check @EMA.replace_one_coupled
 #check @EMA.integral_norm_le_sqrt
 
--- thm:sample_propagation  (status: proved, Phase 05 round 1)
+-- thm:sample_propagation
 #check @EMA.sample_propagation
 #check @EMA.temporal_stability
 #check @EMA.temporal_stability_sharp
@@ -454,7 +454,7 @@ import EMA
 #check @EMA.coordFiltration
 #check @EMA.indep_coord_past
 #check @EMA.responseOp_smul_id
--- material claims and supporting declarations (not counted)
+-- supporting lemmas
 #check @EMA.sample_rate
 #check @EMA.responseKernel_eq_Ioc
 #check @EMA.abs_gap_le_sum
@@ -465,7 +465,7 @@ import EMA
 #check @EMA.integral_inner_op_mart
 #check @EMA.memLp_response
 
--- thm:dataset_memory  (status: proved, Phase 05 round 2)
+-- thm:dataset_memory
 #check @EMA.dataset_memory
 #check @EMA.dataset_memory_order
 #check @EMA.sign_example
@@ -473,7 +473,7 @@ import EMA
 #check @EMA.dataset_memory_lower_sharp
 #check @EMA.dataset_memory_order_sharp
 #check @EMA.psiSingle_eq_jointPsi
--- material claims and supporting declarations (not counted)
+-- supporting lemmas
 #check @EMA.jointPsi_eq
 #check @EMA.jointPsi_eq_integral
 #check @EMA.varReduction_eq
@@ -500,14 +500,14 @@ import EMA
 #check @EMA.sum_order_inversion
 #check @EMA.sum_truncated_inversion
 
--- thm:independent_exposure_bound  (status: proved, Phase 05 round 5; all three clauses)
+-- thm:independent_exposure_bound
 #check @EMA.exposure_expected_gap
 #check @EMA.exposure_joint_bound
 #check @EMA.explicit_minibatch_rate
--- step (a) = Corollary 6 of nguyencung2026algorithmic, now a theorem:
+-- Corollary 6 of Nguyen-Cung & Nguyen (2026)
 #check @EMA.StabilityConcentration
 #check @EMA.stabilityConcentration_holds
--- Theorem 1 of nguyencung2026algorithmic (real-valued) and its ingredients (supporting)
+-- Theorem 1 of Nguyen-Cung & Nguyen (2026) and supporting lemmas
 #check @EMA.stability_moment
 #check @EMA.stability_tail
 #check @EMA.bernstein_two_sided
@@ -521,13 +521,13 @@ import EMA
 #check @EMA.integral_abs_jointDiff_kSum_le
 #check @EMA.sum_integral_rieszOp_sq_le
 #check @EMA.exists_minimizer
--- conditional forms from round 4 (kept; now instantiated by `stabilityConcentration_holds`)
+-- parameterized forms (instantiated by `stabilityConcentration_holds`)
 #check @EMA.exposure_joint_bound_of_concentration
 #check @EMA.explicit_minibatch_rate_of_concentration
 #check @EMA.exposure_balance
 #check @EMA.minibatch_rate_le
 #check @EMA.exposureVec_batch
--- material claims and supporting declarations (not counted)
+-- supporting lemmas
 #check @EMA.psgd_pair_recursion
 #check @EMA.psgd_exposure
 #check @EMA.sum_exposure
@@ -536,13 +536,13 @@ import EMA
 #check @EMA.metricProj_of_mem
 #check @EMA.measurable_psgd
 
--- thm:explicit_signed_gap  (status: proved, Phase 05 round 3; all three displays)
+-- thm:explicit_signed_gap
 #check @EMA.signed_gap_history
 #check @EMA.signed_gap_final
 #check @EMA.explicit_signed_gap_first
 #check @EMA.psgd_condMean_le
 #check @EMA.schedUniform_iid
--- material claims and supporting declarations (not counted)
+-- supporting lemmas
 #check @EMA.history_constant_of_variance
 #check @EMA.integral_batch_dev_sq
 #check @EMA.psgd_update_variance

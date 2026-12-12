@@ -1,2 +1,2 @@
-/- Entry point for independently organized external literature results. -/
+/- Entry point for formalized external literature results. -/
 import External.NguyenCung2026

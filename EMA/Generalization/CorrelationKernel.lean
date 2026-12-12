@@ -1,6 +1,6 @@
 /-
 Deterministic kernel identities used by `thm:correlation_stability` (appendix E) and
-`thm:correlated_predictive_benefit` (appendix D). These are material claims, not inventory results.
+`thm:correlated_predictive_benefit` (appendix D).
 
 * `weighted_chiT` : `∑_{s,t=1}^T q_{T,s} q_{T,t} r^{|s-t|} = χ_T(β,r)`, the step that is marked
   `eq:finite_memory_variance` in the proof of `thm:correlation_stability`.

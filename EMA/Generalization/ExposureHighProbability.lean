@@ -1,12 +1,7 @@
 /-
-`thm:independent_exposure_bound`, high-probability clauses, CONDITIONAL on step (a) of the paper's
-proof.
-
-Step (a) of the proof invokes Corollary 6 of `nguyencung2026algorithmic` (external, formalized separately
-in External/NguyenCung2026/Corollary6.lean). It is recorded here as the explicit hypothesis
-`StabilityConcentration P N`: the corollary exactly as it is used in step (a), for every
-`[0,B]`-valued loss functional of the dataset with coordinatewise uniform stability constants
-`ε_i`. Everything else in the proof is formalized:
+High-probability clauses of `thm:independent_exposure_bound`, parameterized by the
+stability-concentration hypothesis `StabilityConcentration P N` (discharged in
+`StabilityConcentration.lean` via `External.NguyenCung2026.Corollary6`):
 
 * `exposure_balance` : `eq:exposure_balance`, `‖x‖² = ‖x - (∑a/N)𝟙‖² + (∑a)²/N`.
 * `exposure_joint_bound_of_concentration` : `eq:exposure_joint_bound` (conditional on step (a)),

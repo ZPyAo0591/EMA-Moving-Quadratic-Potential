@@ -1,7 +1,7 @@
 /-
 Umbrella module for the formalization of
 "Exponential Moving Average: Gradient Descent on Moving Quadratic Potentials".
-Imports the paper modules and their shared/external prerequisites (no verification modules).
+Imports the paper modules together with Shared and External.
 -/
 import Shared
 import External

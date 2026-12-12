@@ -1,6 +1,5 @@
 /-
-Sanity checks that the shared definitions mean what the paper says (index conventions,
-`t = 0` and edge cases). These are not counted as formalized results.
+Sanity checks on core definitions, edge cases, and main theorem signatures.
 -/
 import EMA
 
@@ -43,7 +42,7 @@ example (c z : EuclideanSpace ℝ (Fin 3)) :
 -- The response kernel at `k = 0` is `1 - β`.
 example (β r : ℝ) : responseKernel β r 0 = 1 - β := by simp [responseKernel]
 
-/-! Phase 02 checks (optimizer conventions). -/
+/-! ### Optimizer conventions -/
 
 -- `0^0 = 1`: with `β = 0`, `a_{t,t} = 1` and `a_{t,s} = 0` for `s < t`.
 example (t : ℕ) : momentWeight 0 t t = 1 := by simp [momentWeight]
@@ -85,7 +84,7 @@ example (β : ℝ) : weight β 3 0 + weight β 3 1 = β ^ 2 := by
   have := weight_partial_sum β (T := 3) (s := 1) (by norm_num)
   simpa [Finset.sum_range_succ] using this
 
-/-! Phase 03 checks (historical geometry and predictive memory). -/
+/-! ### Historical geometry and predictive memory -/
 
 -- `T = 0`: `Σ_0 = 0` and `E_0 = 0` (empty sum), so every Loewner bound is trivial there.
 example (β : ℝ) (w : ℕ → ℝ) : histCov β w 0 = 0 := histCov_zero β w
@@ -117,7 +116,7 @@ example {β : ℝ} (hβ0 : 0 < β) (hβ1 : β < 1) (w : ℕ → EuclideanSpace �
 -- The prediction average at `T = 0` is `f(w_0)` and affine predictors have no discrepancy.
 example (β : ℝ) (f : ℝ → ℝ) (w : ℕ → ℝ) : predAvg β f w 0 = f (w 0) := predAvg_zero β f w
 
-/-! Phase 03 round 2 checks (deterministic appendix-E kernels). -/
+/-! ### Deterministic Appendix E kernels -/
 
 -- `χ_0 = 0` (empty double sum) and `χ_1 = (1-β)²` (single diagonal term, `r^0 = 1`).
 example (β r : ℝ) : chiT β r 0 = 0 := by simp [chiT]
@@ -168,7 +167,7 @@ example (z k r : ℕ → ℝ) (hr : ∀ t, 0 ≤ r t) (hz0 : z 0 = 0)
   rwa [Finset.sum_range_one, show Finset.Ioo 0 1 = (∅ : Finset ℕ) by decide,
     Finset.prod_empty, mul_one] at h
 
-/-! Phase 03 round 3 checks. -/
+/-! ### Eigenvalues, diversity, and pathwise checks -/
 
 -- Eigenvalue corollary in the paper's `ℝ^d` (`d = 3`, eigenvalue index `k : Fin 3`, decreasing).
 example {β : ℝ} (hβ0 : 0 < β) (hβ1 : β < 1) (w₀ : EuclideanSpace ℝ (Fin 3)) (α : ℕ → ℝ)
@@ -199,7 +198,7 @@ example (β : ℝ) (T : ℕ) :
       histKernel β T i j * inner ℝ ((fun _ => (0 : EuclideanSpace ℝ (Fin 2))) i)
         ((fun _ => (0 : EuclideanSpace ℝ (Fin 2))) j) = 0 := by simp
 
-/-! Phase 03 round 4 checks (appendix-B remarks and appendix-E middle expressions). -/
+/-! ### Asymptotics and series edge cases -/
 
 -- Half-life at `β = 1/2` is one step: `⌈log(1/2)/log(1/2)⌉ = 1`.
 example : ⌈Real.log (1 / 2) / Real.log (1 / 2)⌉₊ = 1 := by
@@ -241,7 +240,7 @@ example {β : ℝ} (h0 : 0 < β) (h1 : β < 1) :
   rw [(chi_double_series h0 h1 le_rfl zero_le_one).1.2, chiLim]
   simp
 
-/-! Paper revision 973c5d8d…, Phase 03 round 1: matrix forms and coefficient sharpness. -/
+/-! ### Matrix forms and coefficient sharpness -/
 
 -- Matrix form applies verbatim to `ℝ^3` (`d = 3 ≥ 1`).
 example {β : ℝ} (hβ0 : 0 < β) (hβ1 : β < 1) {T : ℕ} (hT : 1 ≤ T) :=
@@ -271,7 +270,7 @@ example : histMin (1 / 2 : ℝ) (fun t : ℕ => (t : ℝ)) 1 = 1 / 8 := by
   simp [Finset.sum_range_succ, weight, ema_succ]
   norm_num
 
-/-! Paper revision 973c5d8d…, Phase 04 round 1 checks (stochastic layer). -/
+/-! ### Stochastic layer checks -/
 
 -- the uniform law on permutations is a probability measure (lem:reshuffle_memory)
 example : MeasureTheory.IsProbabilityMeasure (unifPerm 3) := inferInstance
@@ -286,7 +285,7 @@ example (x : (Fin 2 → ℝ) × (Fin 2 → ℝ)) :
 example (ℓ : ℝ → ℝ → ℝ) (Z : Fin 1 → ℝ) (w : ℝ) : empRisk ℓ Z w = ℓ w (Z 0) := by
   simp [empRisk]
 
-/-! Paper revision 973c5d8d…, Phase 05 round 3 checks (`thm:explicit_signed_gap`). -/
+/-! ### Signed generalization gap (`thm:explicit_signed_gap`) -/
 
 -- Non-vacuity of `SchedUniform` (independent uniform sampling with replacement): the canonical
 -- i.i.d. model `(Unif(Fin 3)^2)^ℕ` with a deterministic initialization satisfies it.
@@ -302,7 +301,7 @@ example : ∫ J, drawCount J (0 : Fin 3) ^ 2 ∂unifPi 2 3
 example (β r : ℝ) : 1 - 2 * rhoT β r 0 + rhoT β (r ^ 2) 0 = 0 ∧ 1 - rhoT β (r ^ 2) 0 = 0 := by
   simp [rhoT, weight]; ring
 
--- Phase 05 round 4 (`thm:independent_exposure_bound`, conditional clauses).
+-- `thm:independent_exposure_bound` helper checks.
 -- `batchOrder` enumerates draws in batch order: with `b = 3`, draw `s = 4` is draw `1` of batch `1`.
 example (sched : ℕ → Fin 3 → Fin 5) : batchOrder (T := 2) sched 4 = sched 1 1 := rfl
 example (sched : ℕ → Fin 3 → Fin 5) : batchOrder (T := 2) sched 2 = sched 0 2 := rfl
@@ -311,8 +310,7 @@ example {δ : ℝ} (hδ : 0 < δ) : pDelta δ = 2 + Real.log (1 / δ) := by
   unfold pDelta
   rw [div_eq_mul_one_div, Real.log_mul (Real.exp_pos 2).ne' (by positivity), Real.log_exp]
 
--- Phase 05 round 5: step (a) is now a theorem. The former hypothesis `StabilityConcentration`
--- is satisfiable (indeed true) for every probability measure and every `N ≥ 1`:
+-- `StabilityConcentration` holds for every probability measure and every `N ≥ 1`:
 example : StabilityConcentration (MeasureTheory.Measure.dirac (0 : ℝ)) 3 :=
   stabilityConcentration_holds _
 -- ... and `N ≥ 1` is necessary for the literal statement (with `N = 0` the threshold is `0`
@@ -327,15 +325,12 @@ example : ¬ StabilityConcentration (MeasureTheory.Measure.dirac (0 : ℝ)) 0 :=
 example : (15 * (3 : ℝ) / 2 + 9 * 3 / (3 - 2)) ^ ((3 : ℝ) - 1) ≤ (15 * 3 / 2) ^ (3 : ℝ) :=
   moment_constant_le le_rfl
 
-/-! Phase 06 (global audit): independently transcribed statement checks.
+/-! ### Main theorem signature checks
 
-Each `example` restates a registered claim directly from the LaTeX source (label in the comment),
-with the paper's hypotheses as binders, and is discharged by the registered declaration. If a
-declaration's statement drifts (weaker conclusion, extra hypothesis, changed constant or index
-range), the corresponding example no longer elaborates. This is a source-level fidelity check of
-the Lean types; it is not a machine proof that the Lean text equals the natural-language LaTeX. -/
+Each `example` states a main result directly with its paper hypotheses and verifies that it is
+discharged by the corresponding declaration. -/
 
-section Phase06
+section
 
 open MeasureTheory ProbabilityTheory
 open scoped InnerProductSpace RealInnerProductSpace
@@ -344,7 +339,7 @@ open scoped InnerProductSpace RealInnerProductSpace
 example (β : ℝ) (T t : ℕ) (ht : 1 ≤ t) : weight β T t = (1 - β) * β ^ (T - t) := by
   simp [weight, show t ≠ 0 by omega]
 
--- lem:ema_expansion (appendix_a.tex), in `ℝ^d`, every `T ≥ 0`.
+-- lem:ema_expansion (Appendix A), in `ℝ^d`, every `T ≥ 0`.
 example {d : ℕ} {β : ℝ} (hβ0 : 0 < β) (hβ1 : β < 1) (w₀ : EuclideanSpace ℝ (Fin d))
     (α : ℕ → ℝ) (u : ℕ → EuclideanSpace ℝ (Fin d)) (T : ℕ) :
     (∀ t ≤ T, 0 < weight β T t) ∧ ∑ t ∈ range (T + 1), weight β T t = 1 ∧
@@ -353,7 +348,7 @@ example {d : ℕ} {β : ℝ} (hβ0 : 0 < β) (hβ1 : β < 1) (w₀ : EuclideanSp
       = w₀ - ∑ t ∈ range T, (α t * (1 - β ^ (T - t))) • u t :=
   ema_expansion hβ0 hβ1 w₀ α u T
 
--- thm:worst_case (appendix_b.tex): bound, attainment, and both domain inequalities, `T ≥ 1`.
+-- thm:worst_case (Appendix B): bound, attainment, and both domain inequalities, `T ≥ 1`.
 example {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Nontrivial E] {β : ℝ}
     (hβ0 : 0 < β) (hβ1 : β < 1) {G : ℝ} (w₀ : E) {α : ℕ → ℝ} (hα : ∀ t, 0 < α t)
     (u : ℕ → E) (hu : ∀ t, ‖u t‖ ≤ G) {T : ℕ} (hT : 1 ≤ T) :
@@ -367,7 +362,7 @@ example {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Nontrivial E] {�
           ≤ min (β * D) (G * ∑ t ∈ range T, α t * β ^ (T - t)) :=
   worst_case hβ0 hβ1 w₀ hα u hu hT
 
--- prop:tracking_fluctuations (appendix_b.tex), registered a.s. form: `u_t = A_t(s_t, g_t)` a.s.
+-- prop:tracking_fluctuations (Appendix B), a.s. form: `u_t = A_t(s_t, g_t)` a.s.
 example {Ω E : Type*} {m₀ : MeasurableSpace Ω} {μ : Measure Ω} [IsProbabilityMeasure μ]
     [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
     [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E]
@@ -385,7 +380,7 @@ example {Ω E : Type*} {m₀ : MeasurableSpace Ω} {μ : Measure Ω} [IsProbabil
       ≤ ∑ t ∈ range T, α t ^ 2 * β ^ (2 * (T - t)) * min (G ^ 2) (κ t ^ 2 * σ t ^ 2) :=
   tracking_fluctuations_ae ℱ α β hadapt hu hG hg hgL σ hvar s hs A hA hupd κ hκ hsens T
 
--- lem:minibatch_moments (appendix_e.tex), `ξ_t = g_t - ∇𝓛(w_t)`, `g_t = b⁻¹ ∑_i g_{t,i}`,
+-- lem:minibatch_moments (Appendix E), `ξ_t = g_t - ∇𝓛(w_t)`, `g_t = b⁻¹ ∑_i g_{t,i}`,
 -- arbitrary probability space; pairwise conditional independence through conditional laws.
 example {Ω E : Type*} {m m₀ : MeasurableSpace Ω} {μ : Measure Ω} [IsProbabilityMeasure μ]
     [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
@@ -408,7 +403,7 @@ example {Ω E : Type*} {m _m₀ : MeasurableSpace Ω} {μ : Measure Ω} [IsProba
     (∀ᵐ ω ∂μ, ‖(b : ℝ)⁻¹ • ∑ i, gs i ω‖ ≤ G) ∧ ∀ᵐ ω ∂μ, ‖grad ω‖ ≤ G :=
   minibatch_bounded_ae hb hG0 hbd hmean
 
--- lem:martingale_moments (appendix_e.tex), eq:martingale_isometry.
+-- lem:martingale_moments (Appendix E), eq:martingale_isometry.
 example {Ω E : Type*} {m₀ : MeasurableSpace Ω} {μ : Measure Ω} [IsProbabilityMeasure μ]
     [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E] (ℱ : Filtration ℕ m₀)
     (n : ℕ → Ω → E) (T : ℕ) (hadapt : ∀ j ≤ T, StronglyMeasurable[ℱ j] (n j))
@@ -417,7 +412,7 @@ example {Ω E : Type*} {m₀ : MeasurableSpace Ω} {μ : Measure Ω} [IsProbabil
     ∫ ω, ‖n T ω‖ ^ 2 ∂μ = ∑ j ∈ range T, ∫ ω, ‖n (j + 1) ω - n j ω‖ ^ 2 ∂μ :=
   martingale_isometry ℱ hadapt hmart h0 hT
 
--- lem:replace_one (appendix_e.tex): seed `θ ∼ Q`, `S, Z' ∼ P^N`, all independent, `N ≥ 1`.
+-- lem:replace_one (Appendix E): seed `θ ∼ Q`, `S, Z' ∼ P^N`, all independent, `N ≥ 1`.
 example {Θ 𝒵 W : Type*} [MeasurableSpace Θ] [MeasurableSpace 𝒵] {N : ℕ} [NeZero N]
     (Q : Measure Θ) [IsProbabilityMeasure Q] (P : Measure 𝒵) [IsProbabilityMeasure P]
     (a : Θ → (Fin N → 𝒵) → W) (ℓ : W → 𝒵 → ℝ)
@@ -432,14 +427,13 @@ example {Θ 𝒵 W : Type*} [MeasurableSpace Θ] [MeasurableSpace 𝒵] {N : ℕ
         ∂(Q.prod ((Measure.pi fun _ : Fin N => P).prod (Measure.pi fun _ : Fin N => P))) :=
   replace_one Q P a ℓ hF hFi
 
--- lem:response_mass (appendix_e.tex), `h_k = (1-β) ∑_{j=0}^k β^{k-j} r^j`.
+-- lem:response_mass (Appendix E), `h_k = (1-β) ∑_{j=0}^k β^{k-j} r^j`.
 example {β r : ℝ} (hβ0 : 0 < β) (hβ1 : β < 1) (hr0 : 0 ≤ r) (hr1 : r < 1) :
     HasSum (fun k : ℕ => ((1 - β) * ∑ j ∈ range (k + 1), β ^ (k - j) * r ^ j) ^ 2)
       ((1 - β) * (1 + β * r) / ((1 + β) * (1 - β * r) * (1 - r ^ 2))) :=
   response_mass hβ0 hβ1 hr0 hr1
 
--- thm:independent_exposure_bound (appendix_d.tex), eq:exposure_joint_bound, UNCONDITIONAL
--- (no `StabilityConcentration` hypothesis): `J_s` i.i.d. uniform on `Fin N`, independent of `S`,
+-- thm:independent_exposure_bound (Appendix D), eq:exposure_joint_bound: `J_s` i.i.d. uniform on `Fin N`, independent of `S`,
 -- `x_i = ∑_s a_s 1{J_s = i}`, `p_δ = log(e²/δ)`, `c_η = √(1-1/N) + √(log(1/η))`.
 example {𝒵 Θ E : Type*} [MeasurableSpace 𝒵] [MeasurableSpace Θ] [NormedAddCommGroup E]
     [MeasurableSpace E] {N n : ℕ} [NeZero N]
@@ -462,7 +456,7 @@ example {𝒵 Θ E : Type*} [MeasurableSpace 𝒵] [MeasurableSpace Θ] [NormedA
           + B * √(Real.log (Real.exp 2 / δ) / N) + 2 * B * Real.log (Real.exp 2 / δ) / N} :=
   exposure_joint_bound Q P out hout ℓ hℓm hK hA hℓB hLip a ha J hJm hJ hstab hδ0 hδ1 hη0 hη1
 
--- thm:sample_propagation (appendix_d.tex), "with a sharp constant": equality is attained by a
+-- thm:sample_propagation (Appendix D), "with a sharp constant": equality is attained by a
 -- model satisfying every hypothesis of the second-moment bound.
 example {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℝ W] [CompleteSpace W] {u : W}
     (hu : ‖u‖ = 1) {β r ζ v : ℝ} (hβ0 : 0 ≤ β) (hβ1 : β ≤ 1) (hr0 : 0 ≤ r) (hr1 : r < 1)
@@ -482,7 +476,7 @@ example {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℝ W] [CompleteSp
           + v / N * ∑ k ∈ range T, responseKernel β r k ^ 2 :=
   temporal_stability_sharp hu hβ0 hβ1 hr0 hr1 hζ hv N T
 
--- lem:weighted_covariance (appendix_e.tex), literal `ℝ^d` matrix form, both displays.
+-- lem:weighted_covariance (Appendix E), literal `ℝ^d` matrix form, both displays.
 example {d : ℕ} {ι : Type*} (s : Finset ι) (p : ι → ℝ) (x : ι → EuclideanSpace ℝ (Fin d))
     (hp : ∑ i ∈ s, p i = 1) (z : EuclideanSpace ℝ (Fin d)) :
     ∑ i ∈ s, p i • Matrix.vecMulVec (x i - z).ofLp (x i - z).ofLp
@@ -495,6 +489,6 @@ example {d : ℕ} {ι : Type*} (s : Finset ι) (p : ι → ℝ) (x : ι → Eucl
           (x i - x j).ofLp :=
   weighted_covariance_matrix s p x hp z
 
-end Phase06
+end
 
 end EMA.StatementChecks

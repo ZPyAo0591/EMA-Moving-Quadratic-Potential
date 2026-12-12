@@ -1,7 +1,6 @@
 /-
-Full kernel axiom audit of the 223 declarations recorded in server-audit.json.
-Allowed axioms: `propext`, `Classical.choice`, `Quot.sound`.
-Run directly for all 223 outputs, or build Main to check the verification modules.
+Axiom audit for the main declarations across the formalization.
+Expected axioms: `propext`, `Classical.choice`, `Quot.sound`.
 -/
 import EMA
 
@@ -24,7 +23,7 @@ import EMA
 -- thm:worst_case
 #print axioms EMA.worst_case
 #print axioms EMA.lag_norm_eq_iff
--- Phase 03 round 4: remaining remarks in the proof of thm:worst_case
+-- thm:worst_case (asymptotic and sharpness remarks)
 #print axioms EMA.half_life
 #print axioms EMA.retained_weight
 #print axioms EMA.lag_limsup_le
@@ -75,7 +74,7 @@ import EMA
 #print axioms EMA.range_histCov
 #print axioms EMA.histCov_tendsto_zero_iff
 #print axioms EMA.geometry_constant_exact_attained
--- Phase 03 round 3: eigenvalue (Courant–Fischer) corollary
+-- eigenvalue (Courant–Fischer) corollary
 #print axioms EMA.eigenvalues_le_of_inner_le
 #print axioms EMA.eigenvalues_mono
 #print axioms EMA.geometry_eigenvalue_bounds
@@ -85,7 +84,7 @@ import EMA
 #print axioms EMA.predictive_memory_coeff_optimal
 #print axioms EMA.predictive_memory_local_coeff_optimal
 #print axioms EMA.taylor_remainder_le
--- Phase 03 round 3: proof-internal claims of thm:predictive_memory
+-- thm:predictive_memory (prediction diversity and restart)
 #print axioms EMA.prediction_defect_restart
 #print axioms EMA.prediction_diversity_geometry
 #print axioms EMA.prediction_diversity_domain
@@ -93,7 +92,7 @@ import EMA
 #print axioms EMA.affine_diversity_eq
 #print axioms EMA.affine_diversity_kernel
 #print axioms EMA.prediction_constant_step
--- Phase 03 round 3: deterministic inputs of thm:explicit_history
+-- thm:explicit_history (pathwise inputs)
 #print axioms EMA.kernel_quadratic_vec
 #print axioms EMA.kernel_form_nonneg
 #print axioms EMA.kernel_minkowski
@@ -108,7 +107,7 @@ import EMA
 #print axioms EMA.histMin_le_domain
 #print axioms EMA.histMin_sq_le
 #print axioms EMA.histMin_spectral_le
--- thm:explicit_history (Phase 04 round 2)
+-- thm:explicit_history
 #print axioms EMA.explicit_history
 #print axioms EMA.history_constant
 #print axioms EMA.expected_histMin_conditional
@@ -145,7 +144,7 @@ import EMA
 #print axioms EMA.weighted_chiT
 #print axioms EMA.chiStar_eq
 #print axioms EMA.chiStar_tendsto
--- Phase 04
+-- Appendix E (stochastic lemmas)
 -- lem:conditional_second_moments
 #print axioms EMA.conditional_second_moments
 #print axioms EMA.conditional_quadratic_decomposition
@@ -197,7 +196,7 @@ import EMA
 #print axioms EMA.exposure_concentration
 #print axioms EMA.exposure_concentration_pi
 #print axioms EMA.exposure_second_moment
--- Phase 05: thm:historical_learning
+-- thm:historical_learning
 #print axioms EMA.historical_learning_gap
 #print axioms EMA.historical_learning_improves
 #print axioms EMA.historical_learning_affine
@@ -234,7 +233,7 @@ import EMA
 #print axioms EMA.psiSingle_eq_jointPsi
 #print axioms EMA.jointPsi_eq
 #print axioms EMA.integral_norm_jointDiff
--- thm:independent_exposure_bound (proved, Phase 05 round 5)
+-- thm:independent_exposure_bound
 #print axioms EMA.exposure_expected_gap
 #print axioms EMA.exposure_joint_bound
 #print axioms EMA.explicit_minibatch_rate
@@ -249,7 +248,7 @@ import EMA
 #print axioms EMA.explicit_minibatch_rate_of_concentration
 #print axioms EMA.exposure_balance
 #print axioms EMA.minibatch_rate_le
--- thm:explicit_signed_gap (proved, Phase 05 round 3)
+-- thm:explicit_signed_gap
 #print axioms EMA.signed_gap_history
 #print axioms EMA.signed_gap_final
 #print axioms EMA.psgd_condMean_le
@@ -261,7 +260,7 @@ import EMA
 #print axioms EMA.representation_defect_le_first
 #print axioms EMA.abs_diff_weight_sum
 #print axioms EMA.psgd_radius
--- Phase 06 (global audit): almost-sure forms required by the paper's a.s. convention
+-- almost-sure variants
 #print axioms EMA.tracking_fluctuations_ae
 #print axioms EMA.update_sampling_variance_ae
 #print axioms EMA.minibatch_bounded_ae
