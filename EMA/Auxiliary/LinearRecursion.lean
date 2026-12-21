@@ -1,6 +1,6 @@
 /-
 Unrolling of scalar affine recursions `x_{n+1} = c (x_n + d_n)` from a restart time `T₀`.
-Used for `eq:energy_tracking`, `eq:energy_budget` and `eq:energy_dispersion`.
+Used for `eq:retained_center_potential`, `eq:retained_online_potential` and `eq:energy_dispersion`.
 -/
 import Mathlib
 

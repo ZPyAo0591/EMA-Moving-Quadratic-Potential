@@ -1,6 +1,6 @@
 /-
 Stochastic historical geometry (appendix C, `thm:explicit_history`, proof displays
-`eq:geometry_conditional`, `eq:geometry_noise_lower`, `eq:geometry_fluctuation_bound`,
+the expected matrix identity (C.29), `eq:geometry_noise_lower`, `eq:geometry_fluctuation_bound`,
 `eq:history_mean_noise`).
 
 Setting: probability space `(Ω, m₀, μ)` with filtration `ℱ : Filtration ℕ m₀`; `E` a real
@@ -13,7 +13,7 @@ expectations.
 
 * `two_histMin_kernel` : pathwise `2 c_T = ∑_{i,j<T} (K_T)_{ij} ⟪α_i u_i, α_j u_j⟫` (dimension-free
   trace form of `eq:geometry_kernel`).
-* `expected_histMin_conditional` : trace of `eq:geometry_conditional`,
+* `expected_histMin_conditional` : trace of the expected matrix identity (C.29),
   `2 E c_T = (1-β) ∑_{t<T} β^{T-t} (E‖w̃_t - w_t + α_t E[u_t|𝓕_t]‖² + α_t² E‖u_t - E[u_t|𝓕_t]‖²)`.
 * `kernel_minkowski_L2` : Minkowski for `(E ∑ K_{ij}⟪a_i,a_j⟫)^{1/2}` (first step of
   `eq:history_mean_noise`).
@@ -246,7 +246,7 @@ lemma integrable_cT [IsFiniteMeasure μ] {β : ℝ} (hβ : β ≠ 0) (w₀ : Ω 
   show 1 / 2 * kernelForm β T (fun i ω => α i • u i ω) ω = _
   linarith
 
-/-- Trace of `eq:geometry_conditional`:
+/-- Trace form of the expected matrix identity (C.29):
 `2 E c_T = (1-β) ∑_{t<T} β^{T-t} (E‖w̃_t - w_t + α_t E[u_t|𝓕_t]‖² + α_t² E‖u_t - E[u_t|𝓕_t]‖²)`. -/
 theorem expected_histMin_conditional [IsFiniteMeasure μ] (ℱ : Filtration ℕ m₀) {β : ℝ}
     (hβ : β ≠ 0) (w₀ : Ω → E) (α : ℕ → ℝ) {u : ℕ → Ω → E}

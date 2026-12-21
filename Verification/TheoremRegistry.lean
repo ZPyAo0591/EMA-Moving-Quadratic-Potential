@@ -1,11 +1,12 @@
 /-
-Declaration registry for the paper and supporting lemmas.
-See `propositionmap.pdf` for the proposition-to-code mapping.
-
+Declaration registry for the 48-page manuscript, ordered by Appendix A through E.
+See propositionmap.pdf for the correspondence and the scope of the C.2 statements.
 -/
 import EMA
 
--- lem:ema_expansion
+/-! ## Appendix A -/
+
+-- Lemma A.3 (lem:ema_expansion)
 #check @EMA.ema_expansion
 -- supporting identities
 #check @EMA.ema_eq_weighted
@@ -17,7 +18,7 @@ import EMA
 #check @EMA.tracking_inverse
 #check @EMA.tracking_mutual_inverse
 
--- prop:moving_quadratic_potential
+-- Property A.4 (prop:moving_quadratic_potential)
 #check @EMA.moving_quadratic_potential
 -- supporting identities
 #check @EMA.ema_increment
@@ -32,7 +33,7 @@ import EMA
 #check @EMA.potential_tracking
 #check @EMA.ema_proximal_eq
 
--- prop:optimizer_updates
+-- Property A.5 (prop:optimizer_updates)
 #check @EMA.optimizer_updates
 #check @EMA.adam_coord_bound
 #check @EMA.adam_norm_bound
@@ -61,7 +62,9 @@ import EMA
 #check @EMA.mhat_norm_le
 #check @EMA.momentWeight_sum
 
--- thm:worst_case
+/-! ## Appendix B -/
+
+-- Lemma B.1 (thm:worst_case)
 #check @EMA.worst_case
 #check @EMA.lag_norm_le
 #check @EMA.lag_norm_eq_of_const
@@ -83,7 +86,7 @@ import EMA
 #check @EMA.lag_tendsto_zero_iff
 #check @EMA.domain_bound_sharp
 
--- prop:potential_evolution
+-- Proposition B.2 (prop:potential_evolution)
 #check @EMA.potential_evolution
 #check @EMA.energy_dispersion
 -- supporting identities
@@ -93,7 +96,7 @@ import EMA
 #check @EMA.tracking_energy
 #check @EMA.compression_potential
 
--- lem:historical_covariance
+-- B.2, covariance and minimization from former Lemma E.5
 #check @EMA.historical_covariance
 #check @EMA.geometry_tracking
 #check @EMA.quadratic_identity
@@ -115,16 +118,11 @@ import EMA
 #check @EMA.quadratic_identity_matrix
 #check @EMA.geometry_tracking_matrix
 #check @EMA.histPotMat
+#check @EMA.geometry_work
 
--- lem:directional_energy
-#check @EMA.directional_energy
-#check @EMA.directional_identity
-#check @EMA.sos_identity
-#check @EMA.chebS_pos
-#check @EMA.chebS_cos_mul_sin
-#check @EMA.chebS_neg
+/-! ## Appendix C -/
 
--- thm:geometry_energy
+-- Theorem C.1 (thm:geometry_energy)
 #check @EMA.geometry_energy
 #check @EMA.spectral_root_existsUnique
 #check @EMA.spectral_root'_existsUnique
@@ -173,8 +171,7 @@ import EMA
 #check @EMA.spectral_root_T_one
 #check @EMA.spectral_root'_T_one
 #check @EMA.spectral_roots_distinct
--- deterministic covariance identities (appendices B–C)
-#check @EMA.geometry_work
+-- additional pathwise covariance results
 #check @EMA.dispersion_energy
 #check @EMA.range_histCov
 #check @EMA.histCov_tendsto_zero_iff
@@ -187,7 +184,64 @@ import EMA
 #check @EMA.geometry_eigenvalue_bounds
 #check @EMA.geometry_spectral_eigenvalues
 
--- thm:predictive_memory
+-- C.1 proof, directional energy from former Lemma E.14
+#check @EMA.directional_energy
+#check @EMA.directional_identity
+#check @EMA.sos_identity
+#check @EMA.chebS_pos
+#check @EMA.chebS_cos_mul_sin
+#check @EMA.chebS_neg
+
+-- C.2, pathwise inputs
+#check @EMA.histKernel_nonneg
+#check @EMA.kernel_quadratic_vec
+#check @EMA.kernel_form_eq_weighted
+#check @EMA.kernel_form_nonneg
+#check @EMA.kernel_minkowski
+#check @EMA.centered_profile_reindex
+#check @EMA.centered_profile_eq
+#check @EMA.centered_profile_tendsto
+#check @EMA.ma_lag
+#check @EMA.ma_lag_cancel
+#check @EMA.ma_update_norm_le
+#check @EMA.ma_histCov
+#check @EMA.ma_weight_sum
+#check @EMA.histMin_le_domain
+#check @EMA.histMin_sq_le
+#check @EMA.histMin_spectral_le
+
+-- Theorem C.2 (thm:explicit_history), tracking fluctuations from former Lemma B.3
+#check @EMA.tracking_fluctuations
+-- almost-sure form (`u_t = A_t(s_t, g_t)` a.s.)
+#check @EMA.tracking_fluctuations_ae
+-- eq:update_sampling_variance and supporting lemmas
+#check @EMA.update_sampling_variance
+#check @EMA.update_sampling_variance_ae
+#check @EMA.condVar_ae_eq_condLaw
+#check @EMA.variance_le_of_pairwise
+#check @EMA.integral_prod_norm_sub_sq
+#check @EMA.tracking_sampling_bound_of_variance
+#check @EMA.tracking_fluctuation_bounded
+#check @EMA.tracking_fluctuation_second
+#check @EMA.integral_inner_fluct_eq_zero
+
+-- C.2, scalar historical-moment bounds and minibatch specialization
+#check @EMA.explicit_history
+#check @EMA.history_constant
+-- The conditional covariance identity and lower bound here are in trace form.
+-- supporting lemmas
+#check @EMA.two_histMin_kernel
+#check @EMA.expected_histMin_conditional
+#check @EMA.explicit_history_lower
+#check @EMA.kernel_minkowski_L2
+#check @EMA.history_mean_noise_of_variance
+#check @EMA.integral_norm_add_centered
+#check @EMA.integral_update_variance_le
+#check @EMA.minibatch_gradient_variance
+#check @EMA.expected_histMin_le_domain
+#check @EMA.expected_histMin_le_spectral
+
+-- Lemma C.3 (thm:predictive_memory)
 #check @EMA.predictive_memory
 #check @EMA.predictive_memory_global
 #check @EMA.predictive_memory_sharp
@@ -214,198 +268,13 @@ import EMA
 #check @EMA.affine_diversity_kernel
 #check @EMA.prediction_constant_step
 
--- thm:explicit_history — deterministic/pathwise inputs
-#check @EMA.histKernel_nonneg
-#check @EMA.kernel_quadratic_vec
-#check @EMA.kernel_form_eq_weighted
-#check @EMA.kernel_form_nonneg
-#check @EMA.kernel_minkowski
-#check @EMA.centered_profile_reindex
-#check @EMA.centered_profile_eq
-#check @EMA.centered_profile_tendsto
-#check @EMA.ma_lag
-#check @EMA.ma_lag_cancel
-#check @EMA.ma_update_norm_le
-#check @EMA.ma_histCov
-#check @EMA.ma_weight_sum
-#check @EMA.histMin_le_domain
-#check @EMA.histMin_sq_le
-#check @EMA.histMin_spectral_le
--- thm:explicit_history — stochastic statements
-#check @EMA.explicit_history
-#check @EMA.history_constant
--- supporting lemmas
-#check @EMA.two_histMin_kernel
-#check @EMA.expected_histMin_conditional
-#check @EMA.explicit_history_lower
-#check @EMA.kernel_minkowski_L2
-#check @EMA.history_mean_noise_of_variance
-#check @EMA.integral_norm_add_centered
-#check @EMA.integral_update_variance_le
-#check @EMA.minibatch_gradient_variance
-#check @EMA.expected_histMin_le_domain
-#check @EMA.expected_histMin_le_spectral
+/-! ## Appendix D -/
 
--- lem:weighted_covariance
-#check @EMA.weighted_covariance_matrix
-#check @EMA.weighted_covariance
-#check @EMA.weighted_parallel_axis
-#check @EMA.weighted_pairwise
-
--- lem:retained_scalar_response
-#check @EMA.retained_scalar_response
-#check @EMA.scalar_response
-
--- lem:temporal_correlation_kernel
-#check @EMA.temporal_correlation_kernel
-#check @EMA.chiT_closed_form
-#check @EMA.chiT_tendsto
-#check @EMA.chiT_separated_diagonal
--- double-series representation
-#check @EMA.chiT_eq_sum_square
-#check @EMA.chi_double_hasSum
-#check @EMA.chi_double_series
-
--- lem:response_mass
-#check @EMA.response_mass
-#check @EMA.response_mass_tsum
--- supporting identities and lemmas
-#check @EMA.responseKernel_succ
-#check @EMA.responseKernel_eq_of_ne
-#check @EMA.responseKernel_self
-#check @EMA.response_first_mass
-#check @EMA.response_first_mass_mul
-#check @EMA.response_first_mass_middle
-#check @EMA.rhoT_eq_of_ne
-#check @EMA.rhoT_self
-#check @EMA.response_mass_finite
-#check @EMA.response_mass_finite_self
-#check @EMA.finite_response_comparison
-#check @EMA.response_mass_upper
-
--- deterministic kernel identities used by thm:correlation_stability and
--- eq:stationary_history_factor (appendix D)
-#check @EMA.weighted_chiT
-#check @EMA.chiStar_eq
-#check @EMA.chiStar_tendsto
-
-/-! ## Stochastic analysis (Appendix E) -/
-
--- lem:conditional_second_moments
-#check @EMA.conditional_second_moments
-#check @EMA.conditional_quadratic_decomposition
-#check @EMA.conditional_weighted_moment
--- supporting lemmas
-#check @EMA.conditional_variance_identity
-#check @EMA.condExp_inner_centered
-#check @EMA.integral_inner_centered
-#check @EMA.integrable_inner_of_memLp
-#check @EMA.integral_inner_le_sqrt
-#check @EMA.integral_norm_sum_sq_le
-
--- thm:correlation_stability
-#check @EMA.retained_conditional_moment
-#check @EMA.correlation_stability_bound
-#check @EMA.retained_conditional_moment_sharp
-#check @EMA.correlation_stability_sharp
--- supporting lemmas
-#check @EMA.retained_conditional_moment_eq
-#check @EMA.arCov_eq
-#check @EMA.cov_arX
-#check @EMA.integral_gLin_mul
-
--- lem:martingale_moments
-#check @EMA.martingale_moments
-#check @EMA.martingale_isometry
-#check @EMA.martingale_maximal_concentration
-#check @EMA.martingale_isometry_of_martingale
-#check @EMA.martingale_memLp
--- supporting pointwise inequalities
-#check @EMA.cosh_sqrt_convex
-#check @EMA.cosh_norm_add_le
-#check @EMA.cosh_norm_ge_tangent
-
--- lem:minibatch_moments
-#check @EMA.minibatch_moments_condLaw
-#check @EMA.minibatch_moments
--- supporting lemmas
-#check @EMA.minibatch_unbiased
-#check @EMA.minibatch_variance_of_orthogonal
-#check @EMA.minibatch_bounded
-#check @EMA.minibatch_bounded_ae
-#check @EMA.condExp_inner_of_condLaw_prod
-#check @EMA.condExp_inner_of_condIndepFun
-#check @EMA.condExp_inner_centered_of_condIndep
-#check @EMA.condExp_inner_left_of_measurable
-#check @EMA.integral_inner_prod
-#check @EMA.condLaw
-#check @EMA.condExp_ae_eq_integral_condLaw
-#check @EMA.ae_integrable_condLaw
-
--- prop:tracking_fluctuations
-#check @EMA.tracking_fluctuations
--- almost-sure form (`u_t = A_t(s_t, g_t)` a.s.)
-#check @EMA.tracking_fluctuations_ae
--- eq:update_sampling_variance and supporting lemmas
-#check @EMA.update_sampling_variance
-#check @EMA.update_sampling_variance_ae
-#check @EMA.condVar_ae_eq_condLaw
-#check @EMA.variance_le_of_pairwise
-#check @EMA.integral_prod_norm_sub_sq
-#check @EMA.tracking_sampling_bound_of_variance
-#check @EMA.tracking_fluctuation_bounded
-#check @EMA.tracking_fluctuation_second
-#check @EMA.integral_inner_fluct_eq_zero
-
--- lem:replace_one
-#check @EMA.replace_one
-#check @EMA.swapCoord
-#check @EMA.measurePreserving_swapCoord
-#check @EMA.integral_comp_mp
-#check @EMA.integrable_comp_mp
-
--- thm:high_probability_memory
-#check @EMA.high_probability_memory
-#check @EMA.genGap
-#check @EMA.genGap_boundedDiff
-#check @EMA.abs_integral_genGap_le
-#check @EMA.measurable_genGap
-
--- lem:reshuffle_memory
-#check @EMA.reshuffle_memory
-#check @EMA.reshuffle_memory_pi
--- supporting lemmas
-#check @EMA.reshuffle_second_moment
-#check @EMA.epochVar_le
-#check @EMA.reshuffleDev_boundedDiff
-#check @EMA.integral_unifPerm_apply
-#check @EMA.sum_perm_apply
-
--- lem:bounded_differences
-#check @EMA.bounded_differences_dep
-#check @EMA.bounded_differences
-#check @EMA.bounded_differences_pi
--- supporting lemmas
-#check @EMA.mgf_le_of_boundedDiff
-#check @EMA.hasSubgaussianMGF_of_boundedDiff
-#check @EMA.integral_pi_succ
-#check @EMA.BoundedDiff.abs_sub_le
-
--- thm:exposure_concentration
-#check @EMA.exposure_concentration
-#check @EMA.exposure_concentration_pi
--- supporting lemmas
-#check @EMA.exposure_second_moment
-#check @EMA.expoDev_boundedDiff
-
-/-! ## Generalization and historical learning (Appendix D) -/
-
--- thm:historical_learning
+-- Theorem D.1 (thm:historical_learning)
 #check @EMA.historical_learning_gap
 #check @EMA.historical_learning_improves
 #check @EMA.historical_learning_affine
 #check @EMA.predictive_benefit
-#check @EMA.explicit_predictive_benefit
 #check @EMA.comparison_firstOrder_of_strongConvex
 -- supporting lemmas
 #check @EMA.objLag_eq
@@ -414,12 +283,15 @@ import EMA
 #check @EMA.prediction_gap_alg
 #check @EMA.diversity_sandwich
 #check @EMA.weighted_sandwich
-#check @EMA.expected_benefit_of_sandwich
 #check @EMA.strongConvexOn_firstOrder
 #check @EMA.firstOrder_of_strongConvex_smooth
 #check @EMA.ComparisonConditions
 
--- thm:correlated_predictive_benefit
+-- Corollary D.2 (thm:explicit_objective_benefit)
+#check @EMA.explicit_predictive_benefit
+#check @EMA.expected_benefit_of_sandwich
+
+-- Theorem D.3 (thm:correlated_predictive_benefit)
 #check @EMA.correlated_predictive_benefit
 #check @EMA.stationary_predictive_benefit
 -- supporting lemmas
@@ -432,7 +304,7 @@ import EMA
 #check @EMA.aestronglyMeasurable_of_lipschitz_support
 #check @EMA.histMin_const
 
--- thm:potential_stability
+-- Theorem D.4 (thm:potential_stability)
 #check @EMA.potential_stability
 #check @EMA.generalization_memory
 -- supporting lemmas
@@ -446,7 +318,7 @@ import EMA
 #check @EMA.replace_one_coupled
 #check @EMA.integral_norm_le_sqrt
 
--- thm:sample_propagation
+-- Theorem D.5 (thm:sample_propagation)
 #check @EMA.sample_propagation
 #check @EMA.temporal_stability
 #check @EMA.temporal_stability_sharp
@@ -465,7 +337,7 @@ import EMA
 #check @EMA.integral_inner_op_mart
 #check @EMA.memLp_response
 
--- thm:dataset_memory
+-- Theorem D.6 (thm:dataset_memory)
 #check @EMA.dataset_memory
 #check @EMA.dataset_memory_order
 #check @EMA.sign_example
@@ -500,7 +372,7 @@ import EMA
 #check @EMA.sum_order_inversion
 #check @EMA.sum_truncated_inversion
 
--- thm:independent_exposure_bound
+-- Theorem D.7 (thm:independent_exposure_bound)
 #check @EMA.exposure_expected_gap
 #check @EMA.exposure_joint_bound
 #check @EMA.explicit_minibatch_rate
@@ -536,7 +408,7 @@ import EMA
 #check @EMA.metricProj_of_mem
 #check @EMA.measurable_psgd
 
--- thm:explicit_signed_gap
+-- Corollary D.8 (thm:explicit_signed_gap)
 #check @EMA.signed_gap_history
 #check @EMA.signed_gap_final
 #check @EMA.explicit_signed_gap_first
@@ -566,3 +438,139 @@ import EMA
 #check @EMA.psgd_step_le
 #check @EMA.psgd_sum_diff_le
 #check @EMA.sqrt_contraction_lt_one
+
+/-! ## Appendix E -/
+
+-- Lemma E.1 (lem:weighted_covariance)
+#check @EMA.weighted_covariance_matrix
+#check @EMA.weighted_covariance
+#check @EMA.weighted_parallel_axis
+#check @EMA.weighted_pairwise
+
+-- Lemma E.2 (lem:conditional_second_moments)
+#check @EMA.conditional_second_moments
+#check @EMA.conditional_quadratic_decomposition
+#check @EMA.conditional_weighted_moment
+-- supporting lemmas
+#check @EMA.conditional_variance_identity
+#check @EMA.condExp_inner_centered
+#check @EMA.integral_inner_centered
+#check @EMA.integrable_inner_of_memLp
+#check @EMA.integral_inner_le_sqrt
+#check @EMA.integral_norm_sum_sq_le
+
+-- Lemma E.3 (lem:martingale_moments)
+#check @EMA.martingale_moments
+#check @EMA.martingale_isometry
+#check @EMA.martingale_maximal_concentration
+#check @EMA.martingale_isometry_of_martingale
+#check @EMA.martingale_memLp
+-- supporting pointwise inequalities
+#check @EMA.cosh_sqrt_convex
+#check @EMA.cosh_norm_add_le
+#check @EMA.cosh_norm_ge_tangent
+
+-- Lemma E.4 (lem:minibatch_moments)
+#check @EMA.minibatch_moments_condLaw
+#check @EMA.minibatch_moments
+-- supporting lemmas
+#check @EMA.minibatch_unbiased
+#check @EMA.minibatch_variance_of_orthogonal
+#check @EMA.minibatch_bounded
+#check @EMA.minibatch_bounded_ae
+#check @EMA.condExp_inner_of_condLaw_prod
+#check @EMA.condExp_inner_of_condIndepFun
+#check @EMA.condExp_inner_centered_of_condIndep
+#check @EMA.condExp_inner_left_of_measurable
+#check @EMA.integral_inner_prod
+#check @EMA.condLaw
+#check @EMA.condExp_ae_eq_integral_condLaw
+#check @EMA.ae_integrable_condLaw
+
+-- Lemma E.5 (lem:replace_one)
+#check @EMA.replace_one
+#check @EMA.swapCoord
+#check @EMA.measurePreserving_swapCoord
+#check @EMA.integral_comp_mp
+#check @EMA.integrable_comp_mp
+
+-- Lemma E.6 (lem:retained_scalar_response)
+#check @EMA.retained_scalar_response
+#check @EMA.scalar_response
+
+-- Lemma E.7 (lem:temporal_correlation_kernel)
+#check @EMA.temporal_correlation_kernel
+#check @EMA.chiT_closed_form
+#check @EMA.chiT_tendsto
+#check @EMA.chiT_separated_diagonal
+-- double-series representation
+#check @EMA.chiT_eq_sum_square
+#check @EMA.chi_double_hasSum
+#check @EMA.chi_double_series
+
+-- Related correlation identities for D.3 and E.8
+#check @EMA.weighted_chiT
+#check @EMA.chiStar_eq
+#check @EMA.chiStar_tendsto
+
+-- Lemma E.8 (thm:correlation_stability)
+#check @EMA.retained_conditional_moment
+#check @EMA.correlation_stability_bound
+#check @EMA.retained_conditional_moment_sharp
+#check @EMA.correlation_stability_sharp
+-- supporting lemmas
+#check @EMA.retained_conditional_moment_eq
+#check @EMA.arCov_eq
+#check @EMA.cov_arX
+#check @EMA.integral_gLin_mul
+
+-- Lemma E.9 (lem:response_mass)
+#check @EMA.response_mass
+#check @EMA.response_mass_tsum
+-- supporting identities and lemmas
+#check @EMA.responseKernel_succ
+#check @EMA.responseKernel_eq_of_ne
+#check @EMA.responseKernel_self
+#check @EMA.response_first_mass
+#check @EMA.response_first_mass_mul
+#check @EMA.response_first_mass_middle
+#check @EMA.rhoT_eq_of_ne
+#check @EMA.rhoT_self
+#check @EMA.response_mass_finite
+#check @EMA.response_mass_finite_self
+#check @EMA.finite_response_comparison
+#check @EMA.response_mass_upper
+
+-- Lemma E.10 (lem:bounded_differences)
+#check @EMA.bounded_differences_dep
+#check @EMA.bounded_differences
+#check @EMA.bounded_differences_pi
+-- supporting lemmas
+#check @EMA.mgf_le_of_boundedDiff
+#check @EMA.hasSubgaussianMGF_of_boundedDiff
+#check @EMA.integral_pi_succ
+#check @EMA.BoundedDiff.abs_sub_le
+
+-- Lemma E.11 (thm:high_probability_memory)
+#check @EMA.high_probability_memory
+#check @EMA.genGap
+#check @EMA.genGap_boundedDiff
+#check @EMA.abs_integral_genGap_le
+#check @EMA.measurable_genGap
+
+-- Lemma E.12 (thm:exposure_concentration)
+#check @EMA.exposure_concentration
+#check @EMA.exposure_concentration_pi
+-- supporting lemmas
+#check @EMA.exposure_second_moment
+#check @EMA.expoDev_boundedDiff
+
+-- Lemma E.13 (lem:reshuffle_memory)
+#check @EMA.reshuffle_memory
+#check @EMA.reshuffle_memory_pi
+-- supporting lemmas
+#check @EMA.reshuffle_second_moment
+#check @EMA.epochVar_le
+#check @EMA.reshuffleDev_boundedDiff
+#check @EMA.integral_unifPerm_apply
+#check @EMA.sum_perm_apply

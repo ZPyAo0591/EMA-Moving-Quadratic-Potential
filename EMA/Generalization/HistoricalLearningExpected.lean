@@ -1,5 +1,5 @@
 /-
-`thm:historical_learning`, third paragraph (`eq:explicit_predictive_benefit`).
+Corollary D.2, expected risk comparison (`eq:explicit_predictive_benefit`).
 
 The training randomness is a probability space `(Ω, m₀, μ)` with filtration `ℱ`, and the
 history is `w_t(ω) = online (w₀ ω) α (u · ω) t` as in `thm:explicit_history`. The measure `ν`,
@@ -25,7 +25,7 @@ variable {Ω E X Y F : Type*} {m₀ : MeasurableSpace Ω} {μ : Measure Ω}
   [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
   [MeasurableSpace X] [MeasurableSpace Y] [NormedAddCommGroup F] [InnerProductSpace ℝ F]
 
-/-- **`thm:historical_learning`, `eq:explicit_predictive_benefit`.**
+/-- **Corollary D.2, `eq:explicit_predictive_benefit`.**
 
 Hypotheses: those of `thm:explicit_history` (`EMA.explicit_history`); a horizon
 `T ≥ 1` with the root `θ = θ_T`; deterministic `ν, ℓp, f, J, M ≥ 0, a, μ, H, s̲, s̄` such that the

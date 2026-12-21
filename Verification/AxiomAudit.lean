@@ -34,7 +34,7 @@ import EMA
 #print axioms EMA.domain_bound_sharp
 -- prop:potential_evolution
 #print axioms EMA.potential_evolution
--- lem:historical_covariance
+-- Proposition B.2, historical covariance from former Lemma E.5
 #print axioms EMA.historical_covariance
 #print axioms EMA.histPot_eq_min_add
 #print axioms EMA.Qmin_recursion
@@ -45,7 +45,7 @@ import EMA
 #print axioms EMA.histPot_argmin_unique_iff
 #print axioms EMA.historical_covariance_matrix
 #print axioms EMA.quadratic_identity_matrix
--- lem:directional_energy
+-- Theorem C.1 proof, directional energy from former Lemma E.14
 #print axioms EMA.directional_energy
 -- thm:geometry_energy
 #print axioms EMA.geometry_energy
@@ -169,7 +169,7 @@ import EMA
 #print axioms EMA.minibatch_bounded
 #print axioms EMA.condExp_inner_of_condLaw_prod
 #print axioms EMA.condExp_inner_of_condIndepFun
--- prop:tracking_fluctuations
+-- Theorem C.2, tracking fluctuations from former Lemma B.3
 #print axioms EMA.tracking_fluctuations
 #print axioms EMA.update_sampling_variance
 #print axioms EMA.tracking_sampling_bound_of_variance
@@ -201,7 +201,9 @@ import EMA
 #print axioms EMA.historical_learning_improves
 #print axioms EMA.historical_learning_affine
 #print axioms EMA.predictive_benefit
+-- Corollary D.2
 #print axioms EMA.explicit_predictive_benefit
+-- Further Theorem D.1 lemmas
 #print axioms EMA.comparison_firstOrder_of_strongConvex
 #print axioms EMA.diversity_sandwich
 #print axioms EMA.objLag_eq
@@ -233,7 +235,7 @@ import EMA
 #print axioms EMA.psiSingle_eq_jointPsi
 #print axioms EMA.jointPsi_eq
 #print axioms EMA.integral_norm_jointDiff
--- thm:independent_exposure_bound
+-- Theorem D.7 (thm:independent_exposure_bound)
 #print axioms EMA.exposure_expected_gap
 #print axioms EMA.exposure_joint_bound
 #print axioms EMA.explicit_minibatch_rate
@@ -248,7 +250,7 @@ import EMA
 #print axioms EMA.explicit_minibatch_rate_of_concentration
 #print axioms EMA.exposure_balance
 #print axioms EMA.minibatch_rate_le
--- thm:explicit_signed_gap
+-- Corollary D.8 (thm:explicit_signed_gap)
 #print axioms EMA.signed_gap_history
 #print axioms EMA.signed_gap_final
 #print axioms EMA.psgd_condMean_le

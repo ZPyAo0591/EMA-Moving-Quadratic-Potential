@@ -9,12 +9,12 @@ the special case `w = online w₀ α u`; conversely every sequence is an online 
 `Q_T(z;H) = histPot β H w T z`, `c_T = histMin β w T = Q_T(w̃_T; I)`.
 `centerWork β H w t = φ_t(w̃_t;H) - φ_{t-1}(w̃_t;H)` is the work of the moving centre.
 
-* `energy_tracking`       : `eq:energy_tracking`.
-* `energy_budget`         : `eq:energy_budget`.
+* `energy_tracking`       : `eq:retained_center_potential`.
+* `energy_budget`         : `eq:retained_online_potential`.
 * `energy_dispersion`     : `eq:energy_dispersion`.
 * `potential_evolution`   : **`prop:potential_evolution`**.
-* `potential_work`        : `eq:potential_work` (first line).
-* `tracking_energy`       : `eq:tracking_energy`.
+* `potential_work`        : the scalar work identity from (A.18) (first line).
+* `tracking_energy`       : the identity-matrix, zero-restart case of (B.14).
 * `compression_potential` : last line of `eq:compression_potential`.
 -/
 import EMA.Auxiliary.LinearRecursion
@@ -52,7 +52,7 @@ lemma budget_succ (β : ℝ) {H : E →L[ℝ] E} (hH : (H : E →ₗ[ℝ] E).IsS
   rw [Qmin_recursion β hH, trackPot_succ, centerWork]
   ring
 
-/-- `eq:energy_tracking`: for `T₀ ≤ T`,
+/-- `eq:retained_center_potential`: for `T₀ ≤ T`,
 `φ_{T-1}(w̃_T;H) = β^{2(T-T₀)} φ_{T₀-1}(w̃_{T₀};H) + ∑_{t=T₀}^{T-1} β^{2(T-t)} D_t`. -/
 theorem energy_tracking (β : ℝ) (H : E →L[ℝ] E) (w : ℕ → E) {T₀ T : ℕ} (hT : T₀ ≤ T) :
     quadPot H (w T) (ema β w T)
@@ -62,7 +62,7 @@ theorem energy_tracking (β : ℝ) (H : E →L[ℝ] E) (w : ℕ → E) {T₀ T :
     (d := centerWork β H w) (c := β ^ 2) (fun n => trackPot_succ β H w n) hT
   simpa only [← pow_mul] using this
 
-/-- `eq:energy_budget`: for `T₀ ≤ T`,
+/-- `eq:retained_online_potential`: for `T₀ ≤ T`,
 `Q_T(w_T;H) = β^{T-T₀} Q_{T₀}(w_{T₀};H) + ∑_{t=T₀}^{T-1} β^{T-t} D_t` (symmetric `H`). -/
 theorem energy_budget (β : ℝ) {H : E →L[ℝ] E} (hH : (H : E →ₗ[ℝ] E).IsSymmetric) (w : ℕ → E)
     {T₀ T : ℕ} (hT : T₀ ≤ T) :
@@ -126,7 +126,7 @@ theorem potential_evolution (β : ℝ) (w : ℕ → E) (T : ℕ) :
   have : 0 ≤ (1 / 2 : ℝ) * ‖z - ema β w T‖ ^ 2 := by positivity
   linarith
 
-/-- `eq:potential_work` (first line): `φ_t(w̃_t;H) - φ_{t-1}(w̃_t;H)
+/-- the scalar work identity from (A.18) (first line): `φ_t(w̃_t;H) - φ_{t-1}(w̃_t;H)
 = α_t (w̃_t - w_t)ᵀ H u_t + (α_t²/2) u_tᵀ H u_t` for symmetric `H`. -/
 theorem potential_work {H : E →L[ℝ] E} (hH : (H : E →ₗ[ℝ] E).IsSymmetric) (β : ℝ) (w₀ : E)
     (α : ℕ → ℝ) (u : ℕ → E) (t : ℕ) :
@@ -141,7 +141,7 @@ theorem potential_work {H : E →L[ℝ] E} (hH : (H : E →ₗ[ℝ] E).IsSymmetr
     rw [real_inner_comm]; exact this
   rw [h2, lag]
 
-/-- `eq:tracking_energy`: `‖w̃_T - w_T‖² = ∑_{t=0}^{T-1} β^{2(T-t)}
+/-- the identity-matrix, zero-restart case of (B.14): `‖w̃_T - w_T‖² = ∑_{t=0}^{T-1} β^{2(T-t)}
 (2 α_t ⟨w̃_t - w_t, u_t⟩ + α_t² ‖u_t‖²)`. -/
 theorem tracking_energy (β : ℝ) (w₀ : E) (α : ℕ → ℝ) (u : ℕ → E) (T : ℕ) :
     ‖lag β (online w₀ α u) T‖ ^ 2

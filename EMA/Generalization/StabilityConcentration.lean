@@ -1,5 +1,5 @@
 /-
-High-probability bounds of Theorem D.6 using Corollary 6 of Nguyen-Cung & Nguyen (2026).
+High-probability bounds of Theorem D.7 using Corollary 6 of Nguyen-Cung & Nguyen (2026).
 
 -/
 import External.NguyenCung2026.Corollary6
@@ -40,7 +40,7 @@ theorem exposure_joint_bound [NeZero N] {n : ℕ} {Θ E : Type*} [MeasurableSpac
     hℓB hLip a ha J hJm hJ hstab hδ0 hδ1 hη0 hη1
 
 open scoped RealInnerProductSpace in
-/-- `eq:explicit_minibatch_generalization` and `eq:explicit_minibatch_rate` of
+/-- the intermediate response-mass bound in the proof of D.7 and `eq:explicit_minibatch_rate` of
 `thm:independent_exposure_bound` for projected minibatch SGD with independent
 uniform sampling with replacement, using `stabilityConcentration_holds`.
  -/

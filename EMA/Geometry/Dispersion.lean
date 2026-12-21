@@ -1,7 +1,7 @@
 /-
 Auxiliary identities and boundary cases from the proof of `thm:geometry_energy` (appendix C).
 
-* `geometry_pairwise` : `eq:geometry_pairwise`, `Σ_T = ½ ∑_{i,j} q_{T,i} q_{T,j} (w_i - w_j)(w_i - w_j)ᵀ`.
+* `geometry_pairwise` : the EMA specialization of (E.2), `Σ_T = ½ ∑_{i,j} q_{T,i} q_{T,j} (w_i - w_j)(w_i - w_j)ᵀ`.
 * `geometry_terminal` : `eq:geometry_terminal`, `(w̃_T - w_T)(w̃_T - w_T)ᵀ ⪯ β/(1-β) Σ_T`.
 * `trace_histCov`, `trace_updateEnergy`, `geometry_energy_trace` : `tr Σ_T = 2 c_T`,
   `tr E_T = (1-β) ∑ α_t² β^{T-t} ‖u_t‖²` and `eq:geometry_energy_trace`.
@@ -20,7 +20,7 @@ noncomputable section
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
-/-- `eq:geometry_pairwise` (any `β`). -/
+/-- the EMA specialization of (E.2) (any `β`). -/
 theorem geometry_pairwise (β : ℝ) (w : ℕ → E) (T : ℕ) :
     histCov β w T = (1 / 2 : ℝ) • ∑ i ∈ range (T + 1), ∑ j ∈ range (T + 1),
       (weight β T i * weight β T j) • outer (w i - w j) := by

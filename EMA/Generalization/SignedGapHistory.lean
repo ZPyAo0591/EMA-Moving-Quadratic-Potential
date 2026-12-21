@@ -1,5 +1,5 @@
 /-
-`thm:explicit_signed_gap`, history bound `eq:signed_gap_history_bound`.
+`thm:explicit_signed_gap`, history bound the historical-potential bound in the proof of D.8.
 
 Projected minibatch SGD with a data-independent seed `θ ∼ Q` that fixes the initialization
 `w₀ θ ∈ W` and the schedule `sched θ t l ∈ Fin N` (draw `l` of batch `t`). "Independent uniform
@@ -18,7 +18,7 @@ The history runs on a dataset `ds d` selected from data `d ∼ ρ` (on the coupl
   uniform draws (the minibatch variance under uniform sampling from the dataset).
 * `psgd_update_variance` : `E‖u_t - E[u_t|𝓕_t]‖² ≤ σ²/b₀`.
 * `psgd_condMean_le` : `U = G` is admissible.
-* `signed_gap_history` : `eq:signed_gap_history_bound` for both coupled histories.
+* `signed_gap_history` : the historical-potential bound in the proof of D.8 for both coupled histories.
 -/
 import EMA.Generalization.SignedGapFirst
 import EMA.Generalization.ExposureConcentration
@@ -695,7 +695,7 @@ theorem psgd_history_le [NeZero N] (Q : Measure Θ) [IsProbabilityMeasure Q]
 
 end Model
 
-/-! ### `eq:signed_gap_history_bound` on the coupled space -/
+/-! ### the historical-potential bound in the proof of D.8 on the coupled space -/
 
 section Final
 
@@ -708,7 +708,7 @@ lemma measurable_replaceSel (i : Fin N) :
     Measurable fun d : (Fin N → 𝒵) × (Fin N → 𝒵) => Function.update d.1 i (d.2 i) :=
   measurable_update'.comp (measurable_fst.prodMk ((measurable_pi_apply i).comp measurable_snd))
 
-/-- **`thm:explicit_signed_gap`, history bound `eq:signed_gap_history_bound`**:
+/-- **`thm:explicit_signed_gap`, history bound the historical-potential bound in the proof of D.8**:
 `max{E c_T, E c_{T,i}} ≤ min{βD²(1-β^{2T})/(2(1+β)),
   α²β/2 (U√((1-β^T)(1+β^{T+1}) - 2T(1-β)β^T)/(1-β) + ((1-β^T)(1-β^{T+1})/(1-β²) min{G², σ²/b₀})^{1/2})²}`.
 

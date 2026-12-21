@@ -1,5 +1,5 @@
 /-
-`lem:directional_energy` (appendix E): directional energy identity and the spectral family
+Proof of Theorem C.1: directional energy identity and the spectral family
 `eq:geometry_spectral_family`.
 
 * `sos_identity` : the scalar sum-of-squares identity behind `eq:geometry_chebyshev` and
@@ -185,7 +185,7 @@ lemma ratio_const_iff (s y : ℕ → ℝ) (T : ℕ) (hs : ∀ t, 1 ≤ t → t �
     rw [hκ t h1 h2.le, hκ (t + 1) (by omega) (by omega)]
     field_simp [hs t h1 h2.le, hs (t + 1) (by omega) (by omega)]
 
-/-- **`lem:directional_energy`** (appendix E). `E` is any real inner product space (paper `ℝ^d`),
+/-- **Directional energy in the proof of Theorem C.1.** `E` is any real inner product space (paper `ℝ^d`),
 `0 < β < 1`, the online trajectory `w = online w₀ α u` with arbitrary real `α_t` and updates
 `u_t`, `T ≥ 1`, `c ∈ ℝ`, and `s_t = chebS c t`. Clauses:
 (1) if `c > cos(π/T)`: `s_1,…,s_T > 0` and `L_c ⪯ E_T` (`eq:geometry_spectral_family`);

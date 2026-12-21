@@ -4,7 +4,7 @@ Deterministic core of `thm:potential_stability` (appendix D).
 For two histories `w` (trained on `S`) and `v` (trained on `S_i`) in a real inner product space
 `W`, with `d_t = w_t - v_t` and `d̃_t = w̃_t - ṽ_t = ema β d t`:
 
-* `perturbation_potential` : `eq:perturbation_potential`,
+* `perturbation_potential` : the perturbation specialization of (A.3) and (A.13),
   `d̃_{t+1} = β d̃_t + (1-β) d_{t+1} = d̃_t - (1-β) ∇ψ_t(d̃_t)` with `ψ_t(z) = ‖z - d_{t+1}‖²/2`.
 * `perturbation_energy` : `eq:perturbation_energy` (all three forms).
 * `weighted_cs` : weighted Cauchy–Schwarz `∑ q a b ≤ √(∑ q a²) √(∑ q b²)`.
@@ -37,7 +37,7 @@ lemma hasGradientAt_psiPot [CompleteSpace W] (d : ℕ → W) (t : ℕ) (z : W) :
   · funext y; simp only [psiPot, Function.comp, id]
   · ext y; simp
 
-/-- `eq:perturbation_potential`: `d̃_{t+1} = β d̃_t + (1-β) d_{t+1}` and
+/-- the perturbation specialization of (A.3) and (A.13): `d̃_{t+1} = β d̃_t + (1-β) d_{t+1}` and
 `d̃_{t+1} = d̃_t - (1-β) ∇ψ_t(d̃_t)` (Mathlib gradient). -/
 theorem perturbation_potential [CompleteSpace W] (β : ℝ) (w v : ℕ → W) (t : ℕ) :
     ema β w (t + 1) - ema β v (t + 1)

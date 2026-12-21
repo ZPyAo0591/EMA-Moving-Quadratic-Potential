@@ -64,7 +64,7 @@ lemma quadPot_sub_center {H : E →L[ℝ] E} (hH : (H : E →ₗ[ℝ] E).IsSymme
   ring
 
 /-- Weighted centre shift for quadratic potentials (the scalar form of
-`eq:historical_center_shift` behind `eq:quadratic_identity`). -/
+the EMA specialization of (E.1) behind `eq:quadratic_identity`). -/
 theorem weighted_quadPot_shift {ι : Type*} (s : Finset ι) (p : ι → ℝ) (x : ι → E)
     (hp : ∑ i ∈ s, p i = 1) {H : E →L[ℝ] E} (hH : (H : E →ₗ[ℝ] E).IsSymmetric) (z : E) :
     ∑ i ∈ s, p i * quadPot H (x i) z

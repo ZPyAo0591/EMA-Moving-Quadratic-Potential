@@ -1,11 +1,11 @@
 /-
 Historical quadratic potential `Q_T(z; H) = ∑_{t=0}^T q_{T,t} φ_{t-1}(z; H)` (appendix A, and the
-scalar identities of `lem:historical_covariance` in appendix E).
+scalar identities in Proposition B.2).
 
 * `histPot_succ`            : `Q_{T+1}(z;H) = β Q_T(z;H) + (1-β) φ_T(z;H)` (any `β`, any `H`).
 * `histPot_eq_min_add`      : value form of `eq:quadratic_identity`,
   `Q_T(z;H) = Q_T(w̃_T;H) + ½ (z - w̃_T)ᵀ H (z - w̃_T)` (symmetric `H`).
-* `historical_recursion`    : `eq:historical_recursion` (both lines).
+* `historical_recursion`    : the historical-potential recursion supporting B.2 (both lines).
 * `Qmin_recursion`          : `eq:Qmin_recursion`.
 * `histPot_ema_closed_form` : `Q_T(w̃_T;H) = (1-β) ∑_{t<T} β^{T-t} φ_t(w̃_t;H)`.
 * `histPot_online_sub_ema`  : `Q_T(w_T;H) - Q_T(w̃_T;H) = φ_{T-1}(w̃_T;H)`.
@@ -40,7 +40,7 @@ theorem histPot_eq_min_add (β : ℝ) {H : E →L[ℝ] E} (hH : (H : E →ₗ[�
   rw [ema_eq_weighted]
   exact weighted_quadPot_shift _ _ _ (weight_sum β T) hH z
 
-/-- `eq:historical_recursion` (second and third lines). -/
+/-- the historical-potential recursion supporting B.2 (second and third lines). -/
 theorem historical_recursion (β : ℝ) {H : E →L[ℝ] E} (hH : (H : E →ₗ[ℝ] E).IsSymmetric)
     (w : ℕ → E) (T : ℕ) (z : E) :
     histPot β H w (T + 1) z

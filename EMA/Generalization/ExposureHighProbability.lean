@@ -7,7 +7,7 @@ High-probability exposure bounds using the stability-concentration hypothesis
 * `exposure_joint_bound_of_concentration` : `eq:exposure_joint_bound`,
   with the schedule event of `thm:exposure_concentration` and the union bound over the data and
   schedule events.
-* `explicit_minibatch_rate_of_concentration` : `eq:explicit_minibatch_generalization` and
+* `explicit_minibatch_rate_of_concentration` : the intermediate response-mass bound in the proof of D.7 and
   `eq:explicit_minibatch_rate` for projected minibatch SGD with independent uniform sampling with
   replacement, including `1 - r ≥ αλ/2` and
   `eq:minibatch_exposure_scale` (`minibatch_rate_le`).
@@ -320,7 +320,7 @@ lemma sum_batchWeight_sq {T b : ℕ} (hb : 0 < b) (c : ℕ → ℝ) (α G : ℝ)
     _ = _ := by rw [Finset.sum_range_reflect (fun k => c k ^ 2) T]
 
 /-- `1 - r ≥ αλ/2`, `1 - r² ≥ αλ` and `eq:minibatch_exposure_scale`, assembled into the last
-inequality of `eq:explicit_minibatch_generalization`:
+inequality of the intermediate response-mass bound in the proof of D.7:
 `168 A α G p [(∑h)²/N² + c² ∑h²/(N b)]^{1/2} ≤ 336 A G p/λ [1/N² + min{αλ, 1-β}/(N b) c'²]^{1/2}`
 for `0 ≤ c ≤ c'`, `r = (1 - 2αλ + α²L²)^{1/2}`, `0 < λ ≤ L`, `0 < α ≤ λ/L²`, `0 < β < 1`. -/
 lemma minibatch_rate_le {A G p lam α β L c c' : ℝ} {N b : ℕ} (hN : 0 < N) (hb : 0 < b)
@@ -403,7 +403,7 @@ lemma minibatch_rate_le {A G p lam α β L c c' : ℝ} {N b : ℕ} (hN : 0 < N) 
         linarith
 
 /-- **`thm:independent_exposure_bound`, minibatch specialization under the stability-concentration hypothesis**
-(`hcor`; see `StabilityConcentration`): `eq:explicit_minibatch_generalization` (first conjunct,
+(`hcor`; see `StabilityConcentration`): the intermediate response-mass bound in the proof of D.7 (first conjunct,
 "the finite-horizon bound") and `eq:explicit_minibatch_rate` (second conjunct).
 
 Hypotheses (as in the theorem): `W` closed, convex, nonempty in a real Hilbert space; projected

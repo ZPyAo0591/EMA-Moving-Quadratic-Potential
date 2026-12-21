@@ -9,7 +9,7 @@ over `P^N` (and over `P^N ⊗ P^N` for the independent replacement copies `Z'`).
 Objects (all with the paper's indexing; `q_{T,t} = weight β T t`):
 * `meanHist P w t` = `w̄_t = E[w_t | ω]`; `histVar` = `V_t`; `emaVar` = `Ṽ_T`;
   `varReduction` = `∑_t q_{T,t} V_t - Ṽ_T`.
-* `psiSingle P β w T i` = `Ψ_{T,i}` of `eq:dataset_memory_quantities`, with
+* `psiSingle P β w T i` = `Ψ_{T,i}` of the singleton case of (D.72), with
   `d_{t,i} = w_t(S) - w_t(S_i)`, `S_i = update S i Z'_i`.
 * `jointPert w I` = `d_{t,I} = ∑_{K ⊆ I} (-1)^{|K|} w_t(S^K)`; `jointPsi` = `Ψ_{T,I}` of
   `eq:joint_perturbation_potential` (factor `2^{1-|I|}`, integer exponent).
@@ -181,7 +181,7 @@ def emaVar (P : Measure 𝒵) (β : ℝ) (w : ℕ → (Fin N → 𝒵) → E) (T
 def varReduction (P : Measure 𝒵) (β : ℝ) (w : ℕ → (Fin N → 𝒵) → E) (T : ℕ) : ℝ :=
   ∑ t ∈ range (T + 1), weight β T t * histVar P w t - emaVar P β w T
 
-/-- `Ψ_{T,i}` (`eq:dataset_memory_quantities`): `d_{t,i} = w_t(S) - w_t(S_i)` on `P^N ⊗ P^N`. -/
+/-- `Ψ_{T,i}` (the singleton case of (D.72)): `d_{t,i} = w_t(S) - w_t(S_i)` on `P^N ⊗ P^N`. -/
 def psiSingle (P : Measure 𝒵) (β : ℝ) (w : ℕ → (Fin N → 𝒵) → E) (T : ℕ) (i : Fin N) : ℝ :=
   (1 - β) * ∑ t ∈ range T, β ^ (T - t) *
     ∫ x, psiPot (fun s => w s x.1 - w s (Function.update x.1 i (x.2 i))) t
@@ -382,7 +382,7 @@ theorem jointPsi_eq (β : ℝ) (hw : ∀ t ≤ T, MemLp (w t) 2 (dataLaw P N)) (
   field_simp
 
 omit [CompleteSpace E] in
-/-- For `I = {i}`, `eq:joint_perturbation_potential` agrees with `eq:dataset_memory_quantities`. -/
+/-- The singleton case of (D.72) agrees with the replace-one perturbation potential. -/
 lemma psiSingle_eq_jointPsi (β : ℝ) (i : Fin N) :
     psiSingle P β w T i = jointPsi P β w T {i} := by
   have hd : ∀ x : (Fin N → 𝒵) × (Fin N → 𝒵), jointPert w {i} x

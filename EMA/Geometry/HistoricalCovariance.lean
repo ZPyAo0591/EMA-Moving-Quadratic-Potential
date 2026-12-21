@@ -1,7 +1,7 @@
 /-
-Historical covariance `Σ_T` and the full `lem:historical_covariance` (appendix E).
+Historical covariance `Σ_T` in Proposition B.2.
 
-* `historical_center_shift` : `eq:historical_center_shift`,
+* `historical_center_shift` : the EMA specialization of (E.1),
   `∑ q_{T,t} (w_t - z)(w_t - z)ᵀ = Σ_T + (w̃_T - z)(w̃_T - z)ᵀ` (any `β`).
 * `geometry_recursion` : `eq:geometry_recursion`, `Σ_{T+1} = β Σ_T + (1-β)/β · ℓ_{T+1} ℓ_{T+1}ᵀ`
   with `ℓ_t = w̃_t - w_t` (`β ≠ 0`).
@@ -11,7 +11,7 @@ Historical covariance `Σ_T` and the full `lem:historical_covariance` (appendix 
 * `quadratic_identity` : `eq:quadratic_identity`.
 * `histPot_argmin_psd`, `histPot_unbounded_below` : the `H ⪰ 0` / otherwise clauses.
 * `histPot_outer_min` : `min_z Q_T(z; v vᵀ) = ½ vᵀ Σ_T v`.
-* `historical_covariance` : the assembled lemma.
+* `historical_covariance` : the assembled historical covariance statements.
 -/
 import EMA.Auxiliary.Loewner
 import EMA.Auxiliary.WeightedMoments
@@ -36,7 +36,7 @@ lemma isSymm_updateEnergy (β : ℝ) (α : ℕ → ℝ) (u : ℕ → E) (T : ℕ
 @[simp] lemma histCov_zero (β : ℝ) (w : ℕ → E) : histCov β w 0 = 0 := by
   simp [histCov]
 
-/-- `eq:historical_center_shift`. -/
+/-- the EMA specialization of (E.1). -/
 theorem historical_center_shift (β : ℝ) (w : ℕ → E) (T : ℕ) (z : E) :
     ∑ t ∈ range (T + 1), weight β T t • outer (w t - z)
       = histCov β w T + outer (ema β w T - z) := by
@@ -208,7 +208,7 @@ theorem histPot_outer_min (β : ℝ) (w : ℕ → E) (T : ℕ) (v : E) :
   rw [histPot_eq_min_add β (isSymm_outer v) w T z]
   linarith [quadPot_nonneg hpos (ema β w T) z]
 
-/-- **`lem:historical_covariance`** (appendix E). `E` is a finite-dimensional real inner product
+/-- **Historical covariance in Proposition B.2.** `E` is a finite-dimensional real inner product
 space (paper: `ℝ^d`), `w` is any sequence (in particular the online trajectory), `0 < β < 1`,
 `T ≥ 0`. Clauses: `eq:geometry_tracking`; `eq:quadratic_identity` for every symmetric `H`;
 for symmetric `H ⪰ 0` the argmin is `w̃_T + ker H` and the minimum is `½ tr(H Σ_T)`;
@@ -231,7 +231,7 @@ theorem historical_covariance [FiniteDimensional ℝ E] {β : ℝ} (hβ0 : 0 < �
     fun _ hH hpos => histPot_argmin_psd β hH hpos w T,
     fun _ hH hneg => histPot_unbounded_below β hH hneg w T⟩
 
-/-- Remark in the proof of `lem:historical_covariance`: for symmetric `H ⪰ 0`, the minimizer of
+/-- In the proof of Proposition B.2: for symmetric `H ⪰ 0`, the minimizer of
 `Q_T(·;H)` is unique if and only if `H ≻ 0` (`xᵀHx > 0` for every `x ≠ 0`). -/
 theorem histPot_argmin_unique_iff [FiniteDimensional ℝ E] (β : ℝ) {H : E →L[ℝ] E}
     (hH : (H : E →ₗ[ℝ] E).IsSymmetric) (hpos : ∀ x, 0 ≤ inner ℝ x (H x)) (w : ℕ → E)

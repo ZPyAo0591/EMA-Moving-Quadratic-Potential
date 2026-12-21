@@ -1,5 +1,5 @@
 /-
-`lem:historical_covariance` in matrix form on `ℝ^d = EuclideanSpace ℝ (Fin d)`.
+Historical covariance in Proposition B.2 in matrix form on `ℝ^d = EuclideanSpace ℝ (Fin d)`.
 
 The paper takes symmetric `H ∈ ℝ^{d×d}` and writes
 `Q_T(z;H) = ∑_{t=0}^T q_{T,t} φ_{t-1}(z;H)`, `φ_{t-1}(z;H) = ½ (z - w_t)ᵀ H (z - w_t)`.
@@ -72,7 +72,7 @@ lemma isHermitian_of_isSymm {H : Matrix (Fin d) (Fin d) ℝ} (hH : H.IsSymm) : H
   rw [Matrix.conjTranspose_eq_transpose_of_trivial]
   exact hH
 
-/-- **`lem:historical_covariance`, matrix form** on `ℝ^d`. Hypotheses: `0 < β < 1`, any
+/-- **Proposition B.2, historical covariance in matrix form** on `ℝ^d`. Hypotheses: `0 < β < 1`, any
 sequence `w` (in particular the online trajectory), `T ≥ 0`. Clauses:
 (1) `eq:geometry_tracking`: `Σ_T = (1-β)/β ∑_{t=1}^T β^{T-t} (w̃_t - w_t)(w̃_t - w_t)ᵀ`;
 (2) `eq:quadratic_identity` for every symmetric `H ∈ ℝ^{d×d}` and every `z`;

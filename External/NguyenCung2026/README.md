@@ -4,7 +4,7 @@ Formalization of the real-valued specialization of Theorem 1 and Corollary 6 fro
 
 > Nguyen-Cung & Nguyen (2026), *Algorithmic Stability I: Concentration in Hilbert Space* (arXiv:2611.39677),
 
-used in Theorem D.6 of the EMA paper.
+used in Theorem D.7 of the EMA paper.
 
 | Module | Content |
 | --- | --- |
@@ -26,4 +26,4 @@ lake build +External
 lake env lean Verification/ExternalAxiomAudit.lean
 ```
 
-The library imports Mathlib and `Shared/`. Its declarations use the `EMA` namespace. See [`EMA/Generalization/StabilityConcentration.lean`](../../EMA/Generalization/StabilityConcentration.lean) for the application to Theorem D.6.
+The library imports Mathlib and `Shared/`. Its declarations use the `EMA` namespace. See [`EMA/Generalization/StabilityConcentration.lean`](../../EMA/Generalization/StabilityConcentration.lean) for the application to Theorem D.7.

@@ -1,5 +1,5 @@
 /-
-`eq:update_sampling_variance` (appendix B, proof of `prop:tracking_fluctuations`):
+`eq:update_sampling_variance` (Appendix C, proof of Theorem C.2):
 `tr Cov(u_t | 𝓕_t) ≤ κ_t² σ_t²` from ass:gradient_variance and ass:update_sensitivity.
 
 Setting. `(Ω, mΩ, μ)` is an arbitrary finite measure space (a probability space in the

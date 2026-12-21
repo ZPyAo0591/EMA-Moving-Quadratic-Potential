@@ -153,7 +153,7 @@ example {β : ℝ} (hβ0 : 0 < β) (hβ1 : β < 1) (w₀ : EuclideanSpace ℝ (F
   rw [range_histCov hβ0 hβ1 w₀ u 0 (fun t ht => absurd ht (Nat.not_lt_zero t))]
   simp
 
--- `eq:dispersion_energy` at `T = 1`: `tr Σ_1 = β(1-β) α_0² ‖u_0‖²` (`ℓ_0 = 0`).
+-- the trace of (B.18) at T₀ = 0 at `T = 1`: `tr Σ_1 = β(1-β) α_0² ‖u_0‖²` (`ℓ_0 = 0`).
 example (β : ℝ) (w₀ : EuclideanSpace ℝ (Fin 2)) (α : ℕ → ℝ) (u : ℕ → EuclideanSpace ℝ (Fin 2)) :
     LinearMap.trace ℝ _ (histCov β (online w₀ α u) 1 :
       EuclideanSpace ℝ (Fin 2) →ₗ[ℝ] EuclideanSpace ℝ (Fin 2))
@@ -285,7 +285,7 @@ example (x : (Fin 2 → ℝ) × (Fin 2 → ℝ)) :
 example (ℓ : ℝ → ℝ → ℝ) (Z : Fin 1 → ℝ) (w : ℝ) : empRisk ℓ Z w = ℓ w (Z 0) := by
   simp [empRisk]
 
-/-! ### Signed generalization gap (`thm:explicit_signed_gap`) -/
+/-! ### Signed generalization gap (Corollary D.8) -/
 
 -- Non-vacuity of `SchedUniform` (independent uniform sampling with replacement): the canonical
 -- i.i.d. model `(Unif(Fin 3)^2)^ℕ` with a deterministic initialization satisfies it.
@@ -301,7 +301,7 @@ example : ∫ J, drawCount J (0 : Fin 3) ^ 2 ∂unifPi 2 3
 example (β r : ℝ) : 1 - 2 * rhoT β r 0 + rhoT β (r ^ 2) 0 = 0 ∧ 1 - rhoT β (r ^ 2) 0 = 0 := by
   simp [rhoT, weight]; ring
 
--- `thm:independent_exposure_bound` helper checks.
+-- Theorem D.7 helper checks.
 -- `batchOrder` enumerates draws in batch order: with `b = 3`, draw `s = 4` is draw `1` of batch `1`.
 example (sched : ℕ → Fin 3 → Fin 5) : batchOrder (T := 2) sched 4 = sched 1 1 := rfl
 example (sched : ℕ → Fin 3 → Fin 5) : batchOrder (T := 2) sched 2 = sched 0 2 := rfl
@@ -362,7 +362,7 @@ example {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Nontrivial E] {�
           ≤ min (β * D) (G * ∑ t ∈ range T, α t * β ^ (T - t)) :=
   worst_case hβ0 hβ1 w₀ hα u hu hT
 
--- prop:tracking_fluctuations (Appendix B), a.s. form: `u_t = A_t(s_t, g_t)` a.s.
+-- Theorem C.2, tracking fluctuation bound, a.s. form: `u_t = A_t(s_t, g_t)` a.s.
 example {Ω E : Type*} {m₀ : MeasurableSpace Ω} {μ : Measure Ω} [IsProbabilityMeasure μ]
     [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
     [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E]
@@ -433,7 +433,7 @@ example {β r : ℝ} (hβ0 : 0 < β) (hβ1 : β < 1) (hr0 : 0 ≤ r) (hr1 : r < 
       ((1 - β) * (1 + β * r) / ((1 + β) * (1 - β * r) * (1 - r ^ 2))) :=
   response_mass hβ0 hβ1 hr0 hr1
 
--- thm:independent_exposure_bound (Appendix D), eq:exposure_joint_bound: `J_s` i.i.d. uniform on `Fin N`, independent of `S`,
+-- Theorem D.7, eq:exposure_joint_bound: `J_s` i.i.d. uniform on `Fin N`, independent of `S`,
 -- `x_i = ∑_s a_s 1{J_s = i}`, `p_δ = log(e²/δ)`, `c_η = √(1-1/N) + √(log(1/η))`.
 example {𝒵 Θ E : Type*} [MeasurableSpace 𝒵] [MeasurableSpace Θ] [NormedAddCommGroup E]
     [MeasurableSpace E] {N n : ℕ} [NeZero N]

@@ -1,4 +1,4 @@
-/- Nguyen-Cung & Nguyen (2026): real-valued specialization used in EMA Theorem D.6. -/
+/- Nguyen-Cung & Nguyen (2026): real-valued specialization used in EMA Theorem D.7. -/
 import External.NguyenCung2026.Bernstein
 import External.NguyenCung2026.HoeffdingOps
 import External.NguyenCung2026.StabilityRiesz

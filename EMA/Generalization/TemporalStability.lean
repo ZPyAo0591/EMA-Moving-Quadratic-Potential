@@ -1,5 +1,5 @@
 /-
-Second-moment part of `thm:sample_propagation` (`eq:perturbation_response`,
+Second-moment part of `thm:sample_propagation` (the response recursion in Theorem D.5,
 `eq:response_second_moment`, `eq:temporal_stability`).
 
 Fixed replaced index (suppressed). `(Ω, m₀, μ)` is a probability space with filtration `𝒢`
@@ -40,7 +40,7 @@ lemma propg_succ_self (B : ℕ → W →L[ℝ] W) (s : ℕ) :
     propg B s (s + 1) = ContinuousLinearMap.id ℝ W := by
   simp [propg]
 
-/-- `eq:perturbation_response` unrolled: `d_t = ∑_{s<t} Φ(t,s) x_s` when `d_0 = 0` and
+/-- the response recursion in Theorem D.5 unrolled: `d_t = ∑_{s<t} Φ(t,s) x_s` when `d_0 = 0` and
 `d_{t+1} = B_t d_t + x_t`. -/
 theorem response_expansion (B : ℕ → W →L[ℝ] W) (x d : ℕ → W) (hd0 : d 0 = 0)
     (hrec : ∀ t, d (t + 1) = B t (d t) + x t) (t : ℕ) :

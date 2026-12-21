@@ -1,18 +1,18 @@
 /-
-Conditional update fluctuations (appendix B, `prop:tracking_fluctuations`).
+Conditional update fluctuations (Theorem C.2, equations (C.19) and (C.26)).
 
 Setting: probability space `(Ω, m₀, μ)`, filtration `ℱ : Filtration ℕ m₀` (paper: `(𝓕_t)`), updates
 `u_t` that are `𝓕_{t+1}`-strongly measurable and square integrable, deterministic `α_t`, `β`.
-`D_t = u_t - E[u_t | 𝓕_t]` and `n_T = ∑_{t<T} α_t β^{T-t} D_t`.
+`ε_t = u_t - E[u_t | 𝓕_t]` and `n_T = ∑_{t<T} α_t β^{T-t} ε_t`.
 
-* `integral_inner_fluct_eq_zero` : `E⟪D_s, D_t⟫ = 0` for `s < t` (martingale orthogonality).
+* `integral_inner_fluct_eq_zero` : `E⟪ε_s, ε_t⟫ = 0` for `s < t` (martingale orthogonality).
 * `tracking_fluctuation_second` : `eq:tracking_fluctuation_second`,
-  `E‖n_T‖² = ∑_{t<T} α_t² β^{2(T-t)} E‖D_t‖²`.
+  `E‖n_T‖² = ∑_{t<T} α_t² β^{2(T-t)} E‖ε_t‖²`.
 * `tracking_fluctuation_bounded` : bounded updates alone give
   `E‖n_T‖² ≤ G² ∑_{t<T} α_t² β^{2(T-t)}`.
 * `tracking_sampling_bound_of_variance` : `eq:tracking_sampling_bound` from bounded updates and a
   conditional variance bound `E[‖u_t - E[u_t|𝓕_t]‖² | 𝓕_t] ≤ κ_t² σ_t²` (intermediate step).
-* `tracking_fluctuations` : `prop:tracking_fluctuations` with the update relation
+* `tracking_fluctuations` : (C.26) with the update relation
   `u_t = A_t(s_t, g_t)` required for every outcome; `eq:update_sampling_variance` is derived from
   ass:gradient_variance and ass:update_sensitivity (`update_sampling_variance`).
 * `tracking_fluctuations_ae` : the same under the paper's almost-sure convention (appendix A:
@@ -32,7 +32,7 @@ noncomputable section
 variable {Ω E : Type*} {m₀ : MeasurableSpace Ω} {μ : Measure Ω}
   [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
 
-/-- The conditional fluctuation `D_t = u_t - E[u_t | 𝓕_t]`. -/
+/-- The update innovation `ε_t = u_t - E[u_t | 𝓕_t]`. -/
 def fluct (ℱ : MeasureTheory.Filtration ℕ m₀) (μ : Measure Ω) (u : ℕ → Ω → E) (t : ℕ) (ω : Ω) :
     E := u t ω - μ[u t | ℱ t] ω
 
@@ -45,7 +45,7 @@ lemma memLp_fluct [IsFiniteMeasure μ] (ℱ : MeasureTheory.Filtration ℕ m₀)
     (hu : ∀ t, MemLp (u t) 2 μ) (t : ℕ) : MemLp (fluct ℱ μ u t) 2 μ :=
   (hu t).sub ((hu t).condExp (by norm_num))
 
-/-- Martingale orthogonality: `E⟪D_s, D_t⟫ = 0` for `s < t`. -/
+/-- Martingale orthogonality: `E⟪ε_s, ε_t⟫ = 0` for `s < t`. -/
 theorem integral_inner_fluct_eq_zero [IsFiniteMeasure μ] (ℱ : MeasureTheory.Filtration ℕ m₀)
     {u : ℕ → Ω → E} (hadapt : ∀ t, StronglyMeasurable[ℱ (t + 1)] (u t))
     (hu : ∀ t, MemLp (u t) 2 μ) {s t : ℕ} (hst : s < t) :
@@ -158,7 +158,7 @@ theorem tracking_sampling_bound_of_variance [IsProbabilityMeasure μ]
       integral_mono_ae integrable_condExp (integrable_const _) (hvar t)
     simpa using this
 
-/-- `prop:tracking_fluctuations` (`eq:tracking_sampling_bound`) under the paper's assumptions.
+/-- Theorem C.2 (`eq:tracking_sampling_bound`) under the paper's assumptions.
 `(Ω, m₀, μ)` is an arbitrary probability space with filtration `ℱ`, `E` a separable real Hilbert
 space (paper: `ℝ^d`), and `condLaw (ℱ t) (g t) μ` is the regular conditional distribution of `g_t`
 given `𝓕_t` (`condDistrib (g t) id μ`).
@@ -192,7 +192,7 @@ theorem tracking_fluctuations [IsProbabilityMeasure μ]
   exact update_sampling_variance (ℱ.le t) (hs t) (hA t) (hg t) (hgL t) huL (hκ t) (hsens t)
     (hvar t)
 
-/-- `prop:tracking_fluctuations` (`eq:tracking_sampling_bound`) under the paper's almost-sure
+/-- Theorem C.2 (`eq:tracking_sampling_bound`) under the paper's almost-sure
 convention: identical to `tracking_fluctuations` except that the update relation of
 ass:update_sensitivity, `u_t = A_t(s_t, g_t)`, is only required `μ`-almost surely for each `t`.
 ass:bounded_updates, ass:gradient_variance and the conditional-support Lipschitz condition are

@@ -1,0 +1,173 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[margin=22mm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,tabularx}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{navy}{HTML}{203B53}
+\hypersetup{
+  pdftitle={EMA Proposition-to-Code Correspondence},
+  pdfsubject={Lean 4 declarations for the 48-page EMA manuscript}
+}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\tabcolsep}{7pt}
+\newcommand{\decl}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\partheading}[1]{\vspace{6pt}{\large\bfseries\color{navy}#1}\par}
+\newenvironment{mapping}{%
+  \tabularx{\linewidth}{@{}>{\raggedright\arraybackslash}p{82pt}>{\raggedright\arraybackslash}X@{}}%
+  \toprule Paper result & Representative Lean declarations \\
+  \midrule
+}{%
+  \bottomrule
+  \endtabularx
+}
+\newcommand{\result}[3]{\textbf{#1} & \textbf{#2}\newline #3 \\[7pt]}
+
+\begin{document}
+{\Large\bfseries\color{navy} Proposition-to-Code Correspondence\par}
+{\large Exponential Moving Average: Gradient Descent on Moving Quadratic Potentials\par}
+\vspace{3pt}
+48-page manuscript \texttt{EMA\_final.pdf} \quad\(\cdot\)\quad 29 numbered results \quad\(\cdot\)\quad
+Lean and Mathlib 4.36.0
+
+\partheading{Manuscript changes}
+\begin{tabularx}{\linewidth}{@{}p{137pt}X@{}}
+\toprule
+Original result & Location in the 48-page manuscript \\
+\midrule
+B.2 and E.5 & Proposition B.2 collects the historical potential and covariance. \\[2pt]
+C.1 and E.14 & Theorem C.1 includes the directional energy identity in its proof. \\[2pt]
+B.3 and C.2 & Theorem C.2 groups the conditional tracking and historical-moment bounds. \\[2pt]
+Expected-risk clause of D.1 & Corollary D.2 gives the expectation bound. \\[2pt]
+D.2--D.6 & Renumbered D.3--D.7. \\[2pt]
+D.7 & Corollary D.8 uses the existing first- and second-moment bounds. \\[2pt]
+E.6--E.13 and E.15 & Renumbered E.5--E.12 and E.13, respectively. \\
+\bottomrule
+\end{tabularx}
+
+\partheading{Notation shared by the manuscript and Lean}
+\begin{tabularx}{\linewidth}{@{}p{158pt}X@{}}
+\toprule
+Paper & Lean (namespace \decl{EMA}) \\
+\midrule
+$w_t,\widetilde w_t,e_t,q_{T,t}$ & \decl{online}, \decl{ema}, \decl{lag}, \decl{weight} \\[2pt]
+$Q_T,c_T,\Sigma_T,K_T$ & \decl{histPot}, \decl{histMin}, \decl{histCovMat}, \decl{histKernel} \\[2pt]
+$\bar u_t=\mathbb E[u_t\mid\mathcal F_t]$ & Conditional expectation with respect to the filtration at time $t$ \\[2pt]
+$\varepsilon_t=u_t-\bar u_t$, $n_T$ & \decl{fluct}, \decl{fluctSum} \\[2pt]
+$p_T,\mathcal L_P,\mathcal L_S$ & \decl{objLag}, \decl{popRisk}, \decl{empRisk} \\[2pt]
+$h_k,\rho_T(r),\chi_T,\chi_T^\star$ & \decl{responseKernel}, \decl{rhoT}, \decl{chiT}, \decl{chiStar} \\
+\bottomrule
+\end{tabularx}
+
+\partheading{Coverage notes}
+The C.2 declarations prove the scalar conditional decomposition, trace lower bound, and bounds
+for $\mathbb E c_T$. The matrix conditional identity (C.24) and the Loewner inequality and equality
+criterion (C.20) are open items for the formalization. For the minibatch covariance identity (E.14), the project provides the trace calculation used in the variance bound.
+
+The declarations in this map can be found by name in \texttt{Verification/TheoremRegistry.lean}.
+The included server audit and archived map document the original 31-result version. This revision
+updates the correspondence using the supplied sources. A fresh Lake build and kernel audit are
+pending.
+
+\clearpage
+\section*{Appendices A--C}
+
+\partheading{A. Variational foundations}
+\begin{mapping}
+\result{Lemma A.3}{EMA expansion}{
+  \decl{ema_expansion}, \decl{lag_online_eq}, \decl{tracking_inverse}}
+\result{Property A.4}{Variational characterization of EMA}{
+  \decl{moving_quadratic_potential}, \decl{ema_proximal_eq}, \decl{fixed_center_contraction}}
+\result{Property A.5}{Characterization of optimizer updates}{
+  \decl{optimizer_updates}, \decl{optimizer_uniform_bound}, \decl{optimizer_maps_measurable}}
+\end{mapping}
+
+\partheading{B. Memory and tracking}
+\begin{mapping}
+\result{Lemma B.1}{Pathwise tracking bounds}{
+  \decl{worst_case}, \decl{lag_domain_bound}, \decl{domain_bound_sharp}, \decl{lag_tendsto_zero_iff}}
+\result{Proposition B.2}{Historical covariance and moving potential}{
+  \decl{compression_potential}, \decl{energy_dispersion}, \decl{geometry_work}\newline
+  \decl{historical_covariance_matrix}, \decl{geometry_recursion}, \decl{geometry_tracking_matrix}}
+\end{mapping}
+
+\partheading{C. Historical geometry and predictive memory}
+\begin{mapping}
+\result{Theorem C.1}{Sharp finite-time directional dispersion}{
+  \decl{geometry_energy}, \decl{geometry_energy_matrix}, \decl{geometry_energy_bounds_optimal}\newline
+  \decl{directional_energy}, \decl{sos_identity} (directional energy in the proof)}
+\result{Theorem C.2}{Conditional moments of tracking and historical dispersion}{
+  \decl{tracking_fluctuation_second} (C.19), \decl{tracking_fluctuations_ae} (C.26)\newline
+  \decl{expected_histMin_conditional}, \decl{explicit_history_lower} (trace forms)\newline
+  \decl{explicit_history} (C.30), (C.36), \decl{history_constant} (C.40)}
+\result{Lemma C.3}{Global and local predictive representation}{
+  \decl{predictive_memory_global}, \decl{predictive_memory_local}, \decl{prediction_defect_restart}\newline
+  \decl{prediction_diversity_geometry}, \decl{predictive_memory_local_coeff_optimal}}
+\end{mapping}
+
+\clearpage
+\section*{Appendix D}
+\begin{mapping}
+\result{Theorem D.1}{Finite-time predictive and objective comparison}{
+  \decl{historical_learning_gap} (D.4), \decl{predictive_benefit} (D.5)\newline
+  \decl{historical_learning_affine}, \decl{comparison_firstOrder_of_strongConvex}}
+\result{Corollary D.2}{Expected risk comparison}{
+  \decl{explicit_predictive_benefit} (D.13), \decl{expected_benefit_of_sandwich}\newline
+  The generic expectation step takes the two bounds on $\mathbb E c_T$ as inputs.}
+\result{Theorem D.3}{Finite-time predictive benefit under correlated history}{
+  \decl{correlated_predictive_benefit} (D.24), \decl{stationary_predictive_benefit} (D.33)\newline
+  \decl{expected_two_histMin_correlated}, \decl{chiStar_tendsto}}
+\result{Theorem D.4}{Perturbation memory and signed generalization}{
+  \decl{potential_stability} (D.39), \decl{generalization_memory} (D.40)\newline
+  \decl{perturbation_energy} (D.41), \decl{representation_defect_le}}
+\result{Theorem D.5}{Propagation and cancellation of sample influence}{
+  \decl{sample_propagation} (D.50), \decl{temporal_stability} (D.51)\newline
+  \decl{temporal_stability_sharp}, \decl{sample_rate}}
+\result{Theorem D.6}{Dataset variance and order-resolved perturbation memory}{
+  \decl{dataset_memory} (D.73), \decl{dataset_memory_order} (D.74)\newline
+  \decl{jointPsi_eq}, \decl{dataset_memory_order_sharp}}
+\result{Theorem D.7}{Finite-sample generalization from retained exposure}{
+  \decl{exposure_joint_bound} (D.91), \decl{explicit_minibatch_rate} (D.92)\newline
+  \decl{exposure_expected_gap}, \decl{stabilityConcentration_holds}}
+\result{Corollary D.8}{Finite-sample transfer of the signed generalization gap}{
+  \decl{signed_gap_history} (historical potential bound), \decl{signed_gap_final} (D.105)\newline
+  \decl{explicit_signed_gap_first} (D.106), \decl{psgd_pair_second_moment} (D.108)}
+\end{mapping}
+
+\medskip
+The D.7 high-probability statements use the real-valued specialization of Nguyen-Cung and
+Nguyen's Corollary 6 in \texttt{External/NguyenCung2026/Corollary6.lean}.
+
+\clearpage
+\section*{Appendix E}
+\begin{mapping}
+\result{Lemma E.1}{Weighted second-moment identities}{
+  \decl{weighted_covariance_matrix}, \decl{weighted_parallel_axis}, \decl{weighted_pairwise}}
+\result{Lemma E.2}{Conditional second moments}{
+  \decl{conditional_quadratic_decomposition}, \decl{conditional_weighted_moment}}
+\result{Lemma E.3}{Martingale second moment and concentration}{
+  \decl{martingale_isometry}, \decl{martingale_maximal_concentration}}
+\result{Lemma E.4}{Conditional moments of independent minibatches}{
+  \decl{minibatch_moments}, \decl{minibatch_moments_condLaw}, \decl{minibatch_bounded_ae}}
+\result{Lemma E.5}{Replace-one generalization identity}{
+  \decl{replace_one}, \decl{measurePreserving_swapCoord}}
+\result{Lemma E.6}{Retained scalar response}{
+  \decl{retained_scalar_response}, \decl{scalar_response}}
+\result{Lemma E.7}{Temporal correlation kernel}{
+  \decl{temporal_correlation_kernel}, \decl{chiT_closed_form}, \decl{chiT_tendsto}}
+\result{Lemma E.8}{Conditional temporal moments}{
+  \decl{retained_conditional_moment}, \decl{correlation_stability_bound}, \decl{correlation_stability_sharp}}
+\result{Lemma E.9}{Mass of the retained impulse response}{
+  \decl{response_mass}, \decl{response_first_mass}, \decl{response_mass_finite}}
+\result{Lemma E.10}{Bounded differences}{
+  \decl{bounded_differences}, \decl{bounded_differences_pi}}
+\result{Lemma E.11}{Conditional generalization from exposure}{
+  \decl{high_probability_memory}, \decl{genGap_boundedDiff}, \decl{abs_integral_genGap_le}}
+\result{Lemma E.12}{Concentration of retained exposure}{
+  \decl{exposure_concentration}, \decl{exposure_concentration_pi}, \decl{exposure_second_moment}}
+\result{Lemma E.13}{Exposure concentration under random reshuffling}{
+  \decl{reshuffle_memory}, \decl{reshuffle_memory_pi}, \decl{reshuffle_second_moment}}
+\end{mapping}
+\end{document}

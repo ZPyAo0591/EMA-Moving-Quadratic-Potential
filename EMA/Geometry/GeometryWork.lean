@@ -1,8 +1,8 @@
 /-
-Deterministic identities for `Σ_T` (appendices B–C) used in `thm:explicit_history`.
+Pathwise identities for `Σ_T` (appendices B–C) used in `thm:explicit_history`.
 
 * `geometry_work`       : `eq:geometry_work` (operator identity, every `T₀ ≤ T`, any `β`).
-* `dispersion_energy`   : `eq:dispersion_energy`,
+* `dispersion_energy`   : the trace of (B.18) at T₀ = 0,
   `tr Σ_T = ∑_{t<T} β^{T-t}(1-β^{T-t})(2α_t⟪ℓ_t,u_t⟫ + α_t²‖u_t‖²)`.
 * `range_histCov`       : `range Σ_T = span{u_0,…,u_{T-1}}` (`0<β<1`, `α_t ≠ 0` for `t<T`,
   finite-dimensional `E`).
@@ -98,7 +98,7 @@ theorem geometry_work (β : ℝ) (w₀ : E) (α : ℕ → ℝ) (u : ℕ → E) {
   rw [← sub_eq_zero]
   exact ContinuousLinearMap.coe_injective (by simpa using h0)
 
-/-- **`eq:dispersion_energy`**: `tr Σ_T = ∑_{t<T} β^{T-t}(1-β^{T-t})(2α_t⟪ℓ_t,u_t⟫ + α_t²‖u_t‖²)`
+/-- **Trace of (B.18) at T₀ = 0**: `tr Σ_T = ∑_{t<T} β^{T-t}(1-β^{T-t})(2α_t⟪ℓ_t,u_t⟫ + α_t²‖u_t‖²)`
 (finite-dimensional `E`, any real `β`, every `T`; this is the trace of `eq:geometry_work` at
 `T₀ = 0`). -/
 theorem dispersion_energy [FiniteDimensional ℝ E] (β : ℝ) (w₀ : E) (α : ℕ → ℝ) (u : ℕ → E)

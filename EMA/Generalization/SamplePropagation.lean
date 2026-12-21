@@ -8,7 +8,7 @@ Setting of the replace-one statements: as in `EMA.Generalization.PotentialStabil
 * `sample_propagation` : `eq:sample_propagation` (first-moment clause).
 * `sample_rate` : the constant-coefficient chain of `eq:sample_rate`.
 * `propg`, `response_expansion` : `d_t = ∑_{s<t} B_{t-1}⋯B_{s+1}(ζ_s + η_s)` for
-  `eq:perturbation_response` (later times on the left, empty product `= I`).
+  the response recursion in Theorem D.5 (later times on the left, empty product `= I`).
 * `temporal_stability` : `eq:temporal_stability`,
   `E‖d̃_T‖² ≤ ζ²(∑_{k<T} h_k)²/N² + (v/N) ∑_{k<T} h_k²`.
 * `temporal_generalization` : `eq:temporal_generalization_final`.

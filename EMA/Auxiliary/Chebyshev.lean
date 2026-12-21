@@ -1,5 +1,5 @@
 /-
-The sequence `s_0 = 0`, `s_1 = 1`, `s_{t+1} = 2c s_t - s_{t-1}` of `lem:directional_energy`
+The sequence `s_0 = 0`, `s_1 = 1`, `s_{t+1} = 2c s_t - s_{t-1}` in the proof of Theorem C.1
 (Chebyshev polynomials of the second kind, `s_t = U_{t-1}(c)`).
 
 * `chebS_cos_mul_sin` : `s_t(cos θ) sin θ = sin(tθ)`.

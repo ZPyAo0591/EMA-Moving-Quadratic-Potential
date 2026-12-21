@@ -7,14 +7,12 @@
 <p>
   <a href="lean-toolchain"><img src="https://img.shields.io/badge/Lean%204-v4.36.0-blue?style=flat-square" alt="Lean 4 v4.36.0" /></a>
   <a href="lakefile.toml"><img src="https://img.shields.io/badge/Mathlib-v4.36.0-informational?style=flat-square" alt="Mathlib v4.36.0" /></a>
-  <a href="Verification/TheoremRegistry.lean"><img src="https://img.shields.io/badge/Results-31%20%2F%2031%20Verified-brightgreen?style=flat-square" alt="31/31 Verified" /></a>
-  <a href="Verification/AxiomAudit.lean"><img src="https://img.shields.io/badge/sorry-0-success?style=flat-square" alt="Zero Sorry Dependencies" /></a>
-  <a href="Verification/AxiomAudit.lean"><img src="https://img.shields.io/badge/Axioms-Standard%20Only-lightgrey?style=flat-square" alt="Standard Axioms Only" /></a>
+  <a href="Verification/TheoremRegistry.lean"><img src="https://img.shields.io/badge/Paper%20results-29%20indexed-informational?style=flat-square" alt="29 paper results indexed" /></a>
   <a href="propositionmap.pdf"><img src="https://img.shields.io/badge/Proposition%20Map-PDF-red?style=flat-square" alt="Proposition Map PDF" /></a>
 </p>
 
 <p>
-  Official Lean 4 formalization of all <strong>31 numbered results (Appendices A to E)</strong> from<br />
+  Lean 4 companion to the <strong>48-page manuscript (29 numbered results in Appendices A to E)</strong><br />
   <em>Exponential Moving Average: Gradient Descent on Moving Quadratic Potentials</em>.
 </p>
 
@@ -24,12 +22,12 @@
 
 The project contains 101 Lean source files, organized in four main directories:
 
-- **[`EMA/`](EMA/)**: Main formalization of the paper's results and supporting lemmas, including the high-probability bounds of Theorem D.6.
+- **[`EMA/`](EMA/)**: Main formalization of the paper's results and supporting lemmas, including the high-probability bounds of Theorem D.7.
 - **[`External/`](External/)**: Formalization of cited external results. [`NguyenCung2026/`](External/NguyenCung2026/README.md) proves the real-valued specialization of Theorem 1 and Corollary 6 of Nguyen-Cung & Nguyen (2026), *Algorithmic Stability I: Concentration in Hilbert Space*, together with its supporting lemmas.
 - **[`Shared/`](Shared/)**: Common subset-sum identities, conditional moment lemmas, and product-space Hoeffding tools imported by both `EMA/` and `External/`.
 - **[`Verification/`](Verification/)**: Theorem registry (`TheoremRegistry.lean`), definition and statement checks (`StatementChecks.lean`), and axiom audits (`AxiomAudit.lean`, `ExternalAxiomAudit.lean`).
 
-The high-probability bounds of Theorem D.6 ([`EMA.exposure_joint_bound` and `EMA.explicit_minibatch_rate`](EMA/Generalization/StabilityConcentration.lean)) use [Corollary 6 of Nguyen-Cung & Nguyen (2026)](External/NguyenCung2026/Corollary6.lean).
+The high-probability bounds of Theorem D.7 ([`EMA.exposure_joint_bound` and `EMA.explicit_minibatch_rate`](EMA/Generalization/StabilityConcentration.lean)) use [Corollary 6 of Nguyen-Cung & Nguyen (2026)](External/NguyenCung2026/Corollary6.lean).
 
 ## 🛠️ Toolchain
 
@@ -102,4 +100,4 @@ README.md
 
 ## 📑 Proposition-to-Code Correspondence
 
-[`propositionmap.pdf`](propositionmap.pdf) maps all 31 numbered results in Appendices A–E to their Lean declarations and summarizes the notation and modelling conventions used throughout the codebase.
+[`propositionmap.pdf`](propositionmap.pdf) maps the 29 numbered results in Appendices A–E to their Lean declarations and documents the scope of the formalization.

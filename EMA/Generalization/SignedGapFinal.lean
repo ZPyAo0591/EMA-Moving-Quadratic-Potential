@@ -511,7 +511,7 @@ theorem signed_gap_final [NeZero N] (Q : Measure Θ) [IsProbabilityMeasure Q]
       rw [← map_sub, innerSL_apply_norm]; exact hLipg z x (hsub ω i hx) y (hsub ω i hy))
     hFe.1 hFe.2 (fun t _ => (hFt t).1) (fun t _ => (hFt t).2) hR
   refine hmain.trans ?_
-  -- the history bound `eq:signed_gap_history_bound`
+  -- the history bound the historical-potential bound in the proof of D.8
   set F1 := (1 - β ^ T) * (1 + β ^ (T + 1)) - 2 * T * (1 - β) * β ^ T with hF1
   set F2 := (1 - β ^ T) * (1 - β ^ (T + 1)) / (1 - β ^ 2) with hF2
   set X := U * √F1 / (1 - β) + √(F2 * min (G ^ 2) (σ ^ 2 / b)) with hX

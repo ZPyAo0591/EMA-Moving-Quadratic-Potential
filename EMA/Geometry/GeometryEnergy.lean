@@ -2,7 +2,7 @@
 `thm:geometry_energy` (appendix C): sharp finite-time directional dispersion.
 
 * `geometry_spectral_upper` / `geometry_spectral_lower` : `eq:geometry_spectral`.
-* `spectral_attained` : for every `c` in either regime of `lem:directional_energy`, constant
+* `spectral_attained` : for every `c` in either regime of `directional_energy`, constant
   `α > 0` and `G > 0`, there is a bounded-update history whose directional bound is attained
   at a direction `e` with `eᵀΣ_Te > 0` (the paper's construction through `eq:tracking_inverse`).
 * `spectral_upper_optimal` / `spectral_lower_optimal` : optimality of both constants.
