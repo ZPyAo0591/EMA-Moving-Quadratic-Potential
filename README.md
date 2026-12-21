@@ -7,13 +7,10 @@
 <p>
   <a href="lean-toolchain"><img src="https://img.shields.io/badge/Lean%204-v4.36.0-blue?style=flat-square" alt="Lean 4 v4.36.0" /></a>
   <a href="lakefile.toml"><img src="https://img.shields.io/badge/Mathlib-v4.36.0-informational?style=flat-square" alt="Mathlib v4.36.0" /></a>
-  <a href="Verification/TheoremRegistry.lean"><img src="https://img.shields.io/badge/Paper%20results-29%20indexed-informational?style=flat-square" alt="29 paper results indexed" /></a>
+  <a href="Verification/TheoremRegistry.lean"><img src="https://img.shields.io/badge/Registry-29%20%2F%2029%20Verified-brightgreen?style=flat-square" alt="Lean theorem registry checks passed for all 29 entries" /></a>
+  <a href="Verification/AxiomAudit.lean"><img src="https://img.shields.io/badge/sorry-0-success?style=flat-square" alt="Zero sorry dependencies" /></a>
+  <a href="Verification/AxiomAudit.lean"><img src="https://img.shields.io/badge/Axioms-Standard%20Only-lightgrey?style=flat-square" alt="Standard axioms only" /></a>
   <a href="propositionmap.pdf"><img src="https://img.shields.io/badge/Proposition%20Map-PDF-red?style=flat-square" alt="Proposition Map PDF" /></a>
-</p>
-
-<p>
-  Lean 4 companion to the <strong>48-page manuscript (29 numbered results in Appendices A to E)</strong><br />
-  <em>Exponential Moving Average: Gradient Descent on Moving Quadratic Potentials</em>.
 </p>
 
 </div>
