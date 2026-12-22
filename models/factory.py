@@ -5,7 +5,8 @@ from .classification import LeNet, MLP, ViT_B, ViT_H, ViT_L, ViT_S, ViT_Tiny
 from .generation import DiT, UNet
 from .generation.dit import DiT_models
 from .generation.unet import UNet_models
-from .language import LSTM
+from .language import GPT, LSTM
+from .language.gpt import GPT_models
 from .language.lstm import LSTM_models
 
 
@@ -37,16 +38,17 @@ VIT_VARIANTS = {
 _UNET_FACTORIES = {"unet": UNet, **{name.lower().replace("-", "_"): model for name, model in UNet_models.items()}}
 _DIT_FACTORIES = {"dit": DiT, **{name.lower().replace("-", "_"): model for name, model in DiT_models.items()}}
 _LSTM_FACTORIES = {"lstm": LSTM, **{name.lower().replace("-", "_"): model for name, model in LSTM_models.items()}}
+_GPT_FACTORIES = {"gpt": GPT, **{name.lower().replace("-", "_"): model for name, model in GPT_models.items()}}
 
 # CLI options and the original dimensions used in saved runs.
 TASK_MODELS = {
     "classification": (*_INPUT_SIZE_MODELS, *_CNN_MODELS, *VIT_VARIANTS),
     "generation": (*_UNET_FACTORIES, *_DIT_FACTORIES),
-    "language": (*_LSTM_FACTORIES,),
+    "language": (*_LSTM_FACTORIES, *_GPT_FACTORIES),
 }
 MODEL_CONSTRUCTORS = {
     **_INPUT_SIZE_MODELS, **_CNN_MODELS, **VIT_VARIANTS,
-    **_UNET_FACTORIES, **_DIT_FACTORIES, **_LSTM_FACTORIES,
+    **_UNET_FACTORIES, **_DIT_FACTORIES, **_LSTM_FACTORIES, **_GPT_FACTORIES,
 }
 DIT_DEFAULTS = {"dit_hidden_size": 192, "dit_depth": 6, "dit_num_heads": 3}
 _DIT_PRESETS = {
@@ -112,6 +114,17 @@ def build_model(args, channels, num_classes, image_size=None):
         if name == "lstm":
             model_args.update(ninp=args.emsize, nhid=args.nhid, nlayers=args.nlayers)
         return _LSTM_FACTORIES[name](num_classes, **model_args)
+    if name in _GPT_FACTORIES:
+        model_args = {
+            "block_size": getattr(args, "block_size", 1024),
+            "tie_weights": getattr(args, "tie_weights", False),
+        }
+        dropout = getattr(args, "dropout", None)
+        if dropout is not None:
+            model_args["dropout"] = dropout
+        if name == "gpt":
+            model_args.update(n_layer=args.n_layer, n_head=args.n_head, n_embd=args.n_embd)
+        return _GPT_FACTORIES[name](num_classes, **model_args)
     if name in _INPUT_SIZE_MODELS:
         return _INPUT_SIZE_MODELS[name](image_size=image_size, in_channels=channels, num_classes=num_classes)
     if name in VIT_VARIANTS:

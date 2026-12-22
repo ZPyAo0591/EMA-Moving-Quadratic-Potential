@@ -34,6 +34,14 @@ def load_ptb(args, *, split=None):
     return _load_language("ptb", args, split)
 
 
+def load_wikitext2(args, *, split=None):
+    return _load_language("wikitext2", args, split)
+
+
+def load_wikitext103(args, *, split=None):
+    return _load_language("wikitext103", args, split)
+
+
 def checkpoint_augmentation(config):
     # Older image runs used the standard image policy, including flips for CIFAR generation.
     return config.get("augmentation", "none" if config["task"] == "language" else "standard")
@@ -59,6 +67,10 @@ def load_dataset(args, device, train_generator=None, *, split=None):
         return load_text(args, split=split)
     if args.dataset == "ptb":
         return load_ptb(args, split=split)
+    if args.dataset == "wikitext2":
+        return load_wikitext2(args, split=split)
+    if args.dataset == "wikitext103":
+        return load_wikitext103(args, split=split)
     raise ValueError(f"Unsupported dataset: {args.dataset!r}")
 
 

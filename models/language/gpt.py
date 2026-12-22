@@ -1,0 +1,148 @@
+# Decoder-only Transformer (GPT) for language modeling.
+
+import math
+
+import torch
+from torch import nn
+from torch.nn import functional as F
+
+
+class CausalSelfAttention(nn.Module):
+    def __init__(self, n_embd, n_head, dropout=0.1):
+        super().__init__()
+        if n_embd % n_head != 0:
+            raise ValueError("n_embd must be divisible by n_head")
+        self.n_head = n_head
+        self.head_dim = n_embd // n_head
+        self.dropout = dropout
+
+        self.c_attn = nn.Linear(n_embd, 3 * n_embd)
+        self.c_proj = nn.Linear(n_embd, n_embd)
+        self.resid_drop = nn.Dropout(dropout)
+
+    def forward(self, x):
+        batch_size, seq_len, channels = x.shape
+        q, k, v = self.c_attn(x).split(channels, dim=-1)
+        q = q.view(batch_size, seq_len, self.n_head, self.head_dim).transpose(1, 2)
+        k = k.view(batch_size, seq_len, self.n_head, self.head_dim).transpose(1, 2)
+        v = v.view(batch_size, seq_len, self.n_head, self.head_dim).transpose(1, 2)
+
+        y = F.scaled_dot_product_attention(
+            q, k, v,
+            dropout_p=self.dropout if self.training else 0.0,
+            is_causal=True,
+        )
+        y = y.transpose(1, 2).contiguous().view(batch_size, seq_len, channels)
+        return self.resid_drop(self.c_proj(y))
+
+
+class GPTBlock(nn.Module):
+    def __init__(self, n_embd, n_head, dropout=0.1):
+        super().__init__()
+        self.ln1 = nn.LayerNorm(n_embd)
+        self.attn = CausalSelfAttention(n_embd, n_head, dropout=dropout)
+        self.ln2 = nn.LayerNorm(n_embd)
+        self.mlp = nn.Sequential(
+            nn.Linear(n_embd, 4 * n_embd),
+            nn.GELU(),
+            nn.Linear(4 * n_embd, n_embd),
+            nn.Dropout(dropout),
+        )
+
+    def forward(self, x):
+        x = x + self.attn(self.ln1(x))
+        x = x + self.mlp(self.ln2(x))
+        return x
+
+
+class GPT(nn.Module):
+    def __init__(self, ntoken, n_layer, n_head, n_embd, block_size=1024, dropout=0.1, tie_weights=False):
+        super().__init__()
+        self.block_size = block_size
+        self.n_layer = n_layer
+
+        self.token_emb = nn.Embedding(ntoken, n_embd)
+        self.pos_emb = nn.Embedding(block_size, n_embd)
+        self.drop = nn.Dropout(dropout)
+        self.blocks = nn.ModuleList([GPTBlock(n_embd, n_head, dropout=dropout) for _ in range(n_layer)])
+        self.ln_f = nn.LayerNorm(n_embd)
+        self.head = nn.Linear(n_embd, ntoken, bias=False)
+
+        self.apply(self._init_weights)
+        for name, param in self.named_parameters():
+            if name.endswith("c_proj.weight") or name.endswith("mlp.2.weight"):
+                nn.init.normal_(param, mean=0.0, std=0.02 / math.sqrt(2 * n_layer))
+
+        if tie_weights:
+            self.head.weight = self.token_emb.weight
+
+    def _init_weights(self, module):
+        if isinstance(module, nn.Linear):
+            nn.init.normal_(module.weight, mean=0.0, std=0.02)
+            if module.bias is not None:
+                nn.init.zeros_(module.bias)
+        elif isinstance(module, nn.Embedding):
+            nn.init.normal_(module.weight, mean=0.0, std=0.02)
+
+    def forward(self, input_ids, hidden=None):
+        # Accept [T, B] to match TextBatches and LSTM's forward interface.
+        x = input_ids.t()
+        _, seq_len = x.shape
+        if seq_len > self.block_size:
+            raise ValueError(f"Sequence length {seq_len} exceeds GPT block_size {self.block_size}")
+
+        pos = torch.arange(seq_len, device=x.device)
+        x = self.drop(self.token_emb(x) + self.pos_emb(pos))
+        for block in self.blocks:
+            x = block(x)
+        logits = self.head(self.ln_f(x))
+
+        return logits.transpose(0, 1).contiguous(), None
+
+
+#################################################################################
+#                                  GPT Configs                                  #
+#################################################################################
+
+def GPT_Tiny(ntoken, block_size=1024, dropout=0.1, **kwargs):
+    return GPT(ntoken, n_layer=4, n_head=4, n_embd=256, block_size=block_size, dropout=dropout, **kwargs)
+
+
+def GPT_Mini(ntoken, block_size=1024, dropout=0.1, **kwargs):
+    return GPT(ntoken, n_layer=6, n_head=6, n_embd=384, block_size=block_size, dropout=dropout, **kwargs)
+
+
+def GPT2_Small(ntoken, block_size=1024, dropout=0.1, **kwargs):
+    return GPT(ntoken, n_layer=12, n_head=12, n_embd=768, block_size=block_size, dropout=dropout, **kwargs)
+
+
+def GPT2_Medium(ntoken, block_size=1024, dropout=0.1, **kwargs):
+    return GPT(ntoken, n_layer=24, n_head=16, n_embd=1024, block_size=block_size, dropout=dropout, **kwargs)
+
+
+def GPT2_Large(ntoken, block_size=1024, dropout=0.1, **kwargs):
+    return GPT(ntoken, n_layer=36, n_head=20, n_embd=1280, block_size=block_size, dropout=dropout, **kwargs)
+
+
+def GPT2_XL(ntoken, block_size=1024, dropout=0.1, **kwargs):
+    return GPT(ntoken, n_layer=48, n_head=25, n_embd=1600, block_size=block_size, dropout=dropout, **kwargs)
+
+
+GPT_models = {
+    "GPT-Tiny": GPT_Tiny,
+    "GPT-Mini": GPT_Mini,
+    "GPT2-Small": GPT2_Small,
+    "GPT2-Medium": GPT2_Medium,
+    "GPT2-Large": GPT2_Large,
+    "GPT2-XL": GPT2_XL,
+}
+
+
+if __name__ == "__main__":
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+
+    model = GPT_Tiny(ntoken=10000).to(device)
+    x = torch.randint(0, 10000, (35, 20), device=device)
+    y, hidden = model(x)
+
+    print(f"x.shape: {x.shape}, y.shape: {y.shape}, hidden: {hidden}")

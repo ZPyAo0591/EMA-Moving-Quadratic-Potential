@@ -36,13 +36,13 @@ def parse_args(argv=None):
     parser.add_argument("--task", type=str, default="classification", choices=["classification", "generation", "language"], help="Training task")
 
     # Dataset
-    parser.add_argument("--dataset", type=str, default="cifar10", choices=["mnist", "cifar10", "cifar100", "ptb", "text"], help="Dataset to train on")
+    parser.add_argument("--dataset", type=str, default="cifar10", choices=["mnist", "cifar10", "cifar100", "ptb", "wikitext2", "wikitext103", "text"], help="Dataset to train on")
     parser.add_argument("--data_dir", type=str, default="./data", help="Path to the dataset directory")
     parser.add_argument("--augmentation", type=str, default="standard", choices=["standard", "none"], help="Data augmentation")
     parser.add_argument("--seed", type=int, default=0, help="Random seed")
 
     # Model architecture
-    parser.add_argument("--model", type=str, choices=[name for name in MODEL_CONSTRUCTORS if name not in ("dit", "lstm")], default="resnet18", help="Model architecture")
+    parser.add_argument("--model", type=str, choices=[name for name in MODEL_CONSTRUCTORS if name not in ("dit", "lstm", "gpt")], default="resnet18", help="Model architecture")
 
     # Image models
     parser.add_argument("--in_chans", type=int, default=3, help="Number of input channels")
@@ -56,10 +56,11 @@ def parse_args(argv=None):
     parser.add_argument("--class_cond", default=False, type=str2bool, help="Set class_cond to enable class-conditional generation.")
     parser.add_argument("--drop_label_prob", type=float, default=0.1, help="Label dropout probability for classifier-free guidance")
 
-    # LSTM
-    parser.add_argument("--dropout", type=float, default=None, help="LSTM dropout (None uses the model default)")
-    parser.add_argument("--tie_weights", type=str2bool, default=False, help="Tie LSTM embedding and decoder weights")
+    # Language models (LSTM and GPT)
+    parser.add_argument("--dropout", type=float, default=None, help="Language model dropout (None uses the model default)")
+    parser.add_argument("--tie_weights", type=str2bool, default=False, help="Tie language model embedding and output head weights")
     parser.add_argument("--bptt", type=int, default=35, help="Tokens per truncated backpropagation window")
+    parser.add_argument("--block_size", type=int, default=1024, help="Maximum context length for GPT")
 
     # Loss function
     parser.add_argument("--loss", choices=["cross_entropy", "mse"], default="cross_entropy", help="Training loss")
@@ -170,6 +171,8 @@ def build_model(args):
         options = dict(ntoken=args.ntoken, tie_weights=args.tie_weights)
         if args.dropout is not None:
             options["dropout"] = args.dropout
+        if args.model.startswith("gpt"):
+            options["block_size"] = args.block_size
         model = constructor(**options)
     return model
 
