@@ -1,5 +1,4 @@
 import argparse
-import csv
 import os
 from datetime import timedelta
 from pathlib import Path
@@ -21,8 +20,8 @@ from tools.ema import EMA
 from tools.flow_matching import FlowMatching
 from tools.losses import Loss
 from tools.trainer import Trainer
-from tools.utils import (capture_rng, generate_logdir, load_checkpoint, restore_rng, save_checkpoint,
-                         save_samples, set_random_seed, str2bool, unwrap_model, write_metrics)
+from tools.utils import (capture_rng, generate_logdir, load_checkpoint, metrics_row, read_metrics, restore_rng,
+                         save_checkpoint, save_samples, set_random_seed, str2bool, unwrap_model, update_metrics, write_metrics)
 
 
 def parse_args(argv=None):
@@ -30,7 +29,7 @@ def parse_args(argv=None):
 
     # Training and evaluation modes
     parser.add_argument("--train", type=str2bool, default=True, help="Enable training")
-    parser.add_argument("--eval", type=str2bool, default=True, help="Evaluate on the validation and test splits")
+    parser.add_argument("--eval", type=str2bool, default=True, help="Enable validation/test metrics or FID")
 
     # Task
     parser.add_argument("--task", type=str, default="classification", choices=["classification", "generation", "language"], help="Training task")
@@ -116,7 +115,7 @@ def parse_args(argv=None):
     parser.add_argument("--sample_freq", type=int, default=0, help="Save generation previews every N epochs")
 
     # Evaluation, logging, and checkpoints
-    parser.add_argument("--eval_every", type=int, default=1, help="Evaluate validation loss every N epochs")
+    parser.add_argument("--eval_every", type=int, default=1, help="Evaluate validation metrics every N epochs")
     parser.add_argument("--gen_eval_every", type=int, default=0, help="Evaluate FID every N training epochs (0 disables it)")
     parser.add_argument("--num_samples", type=int, default=50_000, help="Number of generated images for FID")
     parser.add_argument("--logdir", default="./logs", help="Root directory for run logs")
@@ -210,27 +209,16 @@ def eval(args, loader=None, fid=False, **kwargs):
             evaluator.update_fid((images.clamp(-1, 1) + 1) / 2, real=False)
         return evaluator.compute()
 
-    evaluator = Evaluator(args.task) if args.task != "generation" else None
-    hidden, loss_sum, count = None, 0.0, 0
-    generator = torch.Generator(device=device).manual_seed(args.seed + 1)
+    evaluator = Evaluator(args.task)
+    hidden = None
     for inputs, targets in loader:
         inputs = inputs.to(device, non_blocking=True)
-        if args.task == "generation":
-            t = torch.rand(inputs.size(0), device=device, generator=generator)
-            noise = torch.randn(inputs.shape, device=device, dtype=inputs.dtype, generator=generator)
-            model_kwargs = {"y": targets.to(device)} if args.class_cond else {}
-            loss = flow_matching.training_losses(model, inputs, t=t, noise=noise, model_kwargs=model_kwargs, criterion=criterion)["loss"]
-            loss_sum += loss.item() * inputs.size(0)
-            count += inputs.size(0)
+        output, target, hidden = criterion.get_output_and_target(model, inputs, targets, hidden)
+        if args.task == "classification":
+            evaluator.update_classification(output, target)
         else:
-            output, target, hidden = criterion.get_output_and_target(model, inputs, targets, hidden)
-            if args.task == "classification":
-                evaluator.update_classification(output, target)
-            else:
-                evaluator.update_language(torch.nn.functional.cross_entropy(output, target), num_tokens=target.numel())
+            evaluator.update_language(torch.nn.functional.cross_entropy(output, target), num_tokens=target.numel())
 
-    if args.task == "generation":
-        return {"loss": loss_sum / count}
     metrics = evaluator.compute()
     if args.task == "classification":
         metrics["top1"] *= 100
@@ -243,34 +231,31 @@ def train(args, **kwargs):
         kwargs["optimizers"], kwargs["schedulers"], kwargs["trainer"], kwargs["device"])
     logdir = Path(args.logdir)
     rank = dist.get_rank() if args.parallel else 0
-    metric_name = {"classification": "top1", "language": "perplexity", "generation": "fid"}[args.task]
-    metric_key = f"metric ({metric_name})"
-    start_epoch, step, rows = 1, 0, []
+    start_epoch, rows = 1, []
     if checkpoint is not None:
-        start_epoch, step = checkpoint["epoch"] + 1, checkpoint["step"]
+        start_epoch = checkpoint["epoch"] + 1
         restore_rng(checkpoint["rng_states"][rank], device, train_loader)
-        if dist_util.is_main_process() and (logdir / "metrics.csv").exists():
-            with open(logdir / "metrics.csv", newline="", encoding="utf-8") as f:
-                rows = [row for row in csv.DictReader(f) if int(row["epoch"]) < start_epoch]
+        if dist_util.is_main_process():
+            rows = [row for row in read_metrics(logdir / "metrics.csv") if int(row["epoch"]) < start_epoch]
     assert start_epoch <= args.total_epoch, "Increase --total_epoch to continue training"
 
     for epoch in range(start_epoch, args.total_epoch + 1):
         if sampler is not None:
             sampler.set_epoch(epoch - 1)
         trainer.set_epoch()
-        total_loss, total_count = 0.0, 0
+        total_loss, total_count, total_metric = 0.0, 0, 0.0
         with tqdm(total=len(trainer), desc=f"Epoch {epoch}/{args.total_epoch}", disable=not dist_util.is_main_process()) as pbar:
             trainer.pbar = pbar
             for batch_step in range(len(trainer)):
                 loss = trainer.train_step(batch_step)
                 total_loss += loss * trainer.last_count
                 total_count += trainer.last_count
+                total_metric += trainer.last_metric_sum
                 if trainer.did_step:
                     for scheduler in schedulers:
                         scheduler.step()
-                    step += 1
 
-        totals = torch.tensor([total_loss, total_count], dtype=torch.float64, device=device)
+        totals = torch.tensor([total_loss, total_count, total_metric], dtype=torch.float64, device=device)
         if args.parallel:
             dist.all_reduce(totals)
         final = epoch == args.total_epoch
@@ -278,20 +263,20 @@ def train(args, **kwargs):
 
         if dist_util.is_main_process():
             train_loss = (totals[0] / totals[1]).item()
-            row = {"epoch": epoch, "step": step, "train_loss": train_loss, "val_loss": None, metric_key: None}
+            row = metrics_row(args.task, epoch, train_loss)
+            if args.task == "classification":
+                row["train_metric (top1)"] = (100 * totals[2] / totals[1]).item()
+            elif args.task == "language":
+                row["train_metric (perplexity)"] = (totals[2] / totals[1]).exp().item()
             if args.eval:
-                if kwargs["val_loader"] is not None and (final or args.eval_every > 0 and epoch % args.eval_every == 0):
-                    metrics = eval(args, loader=kwargs["val_loader"], **kwargs)
-                    row["val_loss"], row[metric_key] = metrics["loss"], metrics.get(metric_name)
-                if kwargs["fid_evaluator"] is not None and args.gen_eval_every > 0 and epoch % args.gen_eval_every == 0:
-                    row[metric_key] = eval(args, fid=True, **kwargs)["fid"]
-                if final:
-                    metrics = eval(args, loader=kwargs["test_loader"], **kwargs)
-                    test_row = dict(epoch=epoch, step=step, test_loss=metrics["loss"])
-                    if metric_name != "fid":
-                        test_row[metric_key] = metrics[metric_name]
-                    write_metrics(logdir / "test_metrics.csv", [test_row])
-                    print("Test:", test_row)
+                if args.task == "generation":
+                    if kwargs["fid_evaluator"] is not None and args.gen_eval_every > 0 and epoch % args.gen_eval_every == 0:
+                        row["metric (fid)"] = eval(args, fid=True, **kwargs)["fid"]
+                else:
+                    if kwargs["val_loader"] is not None and (final or args.eval_every > 0 and epoch % args.eval_every == 0):
+                        update_metrics(row, "val", eval(args, loader=kwargs["val_loader"], **kwargs))
+                    if final and kwargs["test_loader"] is not None:
+                        update_metrics(row, "test", eval(args, loader=kwargs["test_loader"], **kwargs))
             rows.append(row)
             write_metrics(logdir / "metrics.csv", rows)
             print(row)
@@ -316,7 +301,7 @@ def train(args, **kwargs):
                 rng_states = [None] * dist.get_world_size() if dist_util.is_main_process() else None
                 dist.gather_object(rank_rng, rng_states, dst=0)
             if dist_util.is_main_process():
-                state = dict(epoch=epoch, step=step, model=unwrap_model(model).state_dict(),
+                state = dict(epoch=epoch, model=unwrap_model(model).state_dict(),
                              ema=ema_model.state_dict() if ema_model is not None else None,
                              optimizers=[optimizer.state_dict() for optimizer in optimizers],
                              schedulers=[scheduler.state_dict() for scheduler in schedulers],
@@ -405,21 +390,18 @@ def main():
         if args.train:
             train(args, **init_params)
         elif args.eval:
-            checkpoint = init_params["checkpoint"]
-            metric_name = {"classification": "top1", "language": "perplexity", "generation": "fid"}[args.task]
-            row = dict(epoch=checkpoint["epoch"], step=checkpoint["step"])
-            if init_params["val_loader"] is not None:
-                metrics = eval(args, loader=init_params["val_loader"], **init_params)
-                row["val_loss"] = metrics["loss"]
-                if metric_name != "fid":
-                    row[f"val_metric ({metric_name})"] = metrics[metric_name]
-            metrics = eval(args, loader=init_params["test_loader"], **init_params)
-            row["test_loss"] = metrics["loss"]
-            if init_params["fid_evaluator"] is not None:
+            path = Path(args.logdir) / "metrics.csv"
+            epoch = init_params["checkpoint"]["epoch"]
+            rows = {int(row["epoch"]): row for row in read_metrics(path)}
+            row = rows.setdefault(epoch, metrics_row(args.task, epoch))
+            if args.task == "generation":
                 row["metric (fid)"] = eval(args, fid=True, **init_params)["fid"]
             else:
-                row[f"test_metric ({metric_name})"] = metrics[metric_name]
-            write_metrics(Path(args.logdir) / "eval_metrics.csv", [row])
+                for split in ("val", "test"):
+                    loader = init_params[f"{split}_loader"]
+                    if loader is not None:
+                        update_metrics(row, split, eval(args, loader=loader, **init_params))
+            write_metrics(path, [rows[epoch] for epoch in sorted(rows)])
             print(row)
         dist_util.dist_barrier()
     finally:

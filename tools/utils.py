@@ -27,24 +27,19 @@ def generate_logdir(args):
     if dist_util.is_main_process():
         timestamp = datetime.now().strftime("%Y%m%d-%H%M%S-%f")
         folder = Path(args.logdir) / args.task / args.dataset / args.model
-
         if args.task == "generation":
             condition = f"conditional_drop_{args.drop_label_prob:g}" if args.class_cond else "unconditional"
             folder = folder / condition
-
         folder = folder / args.optim / f"lr_{args.lr:g}_bs_{args.batch_size}_seed_{args.seed}" / timestamp
         logdir = str(folder.resolve())
         args.logdir = logdir
-
         folder.mkdir(parents=True, exist_ok=False)
         with open(folder / "config.yaml", "w", encoding="utf-8") as f:
             yaml.safe_dump(vars(args), f, sort_keys=False)
-
     if args.parallel:
         paths = [logdir]
         dist.broadcast_object_list(paths, src=0)
         logdir = paths[0]
-
     args.logdir = logdir
     return Path(logdir)
 
@@ -109,6 +104,30 @@ def load_checkpoint(path):
     if dist_util.is_main_process():
         print(f"Checkpoint loaded: {path}")
     return checkpoint
+
+
+def metrics_row(task, epoch, train_loss=None):
+    row = dict(epoch=epoch, train_loss=train_loss)
+    if task == "generation":
+        row["metric (fid)"] = None
+    else:
+        row.update(val_loss=None, test_loss=None)
+        metric = "top1" if task == "classification" else "perplexity"
+        row.update({f"{split}_metric ({metric})": None for split in ("train", "test", "val")})
+    return row
+
+
+def update_metrics(row, split, metrics):
+    for key, value in metrics.items():
+        name = f"{split}_loss" if key == "loss" else f"{split}_metric ({key})"
+        row[name] = value
+
+
+def read_metrics(path):
+    if not Path(path).exists():
+        return []
+    with open(path, "r", encoding="utf-8", newline="") as f:
+        return list(csv.DictReader(f))
 
 
 def write_metrics(path, rows):

@@ -26,6 +26,7 @@ class Trainer:
         self.hidden = None
         self.did_step = False
         self.last_count = 0
+        self.last_metric_sum = 0.0
         self.scaler = torch.amp.GradScaler(
             device.type, enabled=args.amp and args.precision == torch.float16
         )
@@ -42,7 +43,16 @@ class Trainer:
             self.model, inputs, targets, self.hidden
         )
         self.hidden = tuple(state.detach() for state in hidden) if hidden is not None else None
-        return self.criterion(output, target)
+        loss = self.criterion(output, target)
+        with torch.no_grad():
+            if self.criterion.task == "classification":
+                self.metric_sum += output.argmax(dim=1).eq(target).sum()
+            elif self.criterion.task == "language":
+                if self.args.loss == "cross_entropy" and self.args.label_smoothing == 0:
+                    self.metric_sum += loss.detach().float() * target.numel()
+                else:
+                    self.metric_sum += torch.nn.functional.cross_entropy(output.detach().float(), target, reduction="sum")
+        return loss
 
     def _step_optimizers(self):
         multiple_with_scaling = len(self.optimizers) > 1 and self.scaler.is_enabled()
@@ -81,6 +91,7 @@ class Trainer:
         self.model.train()
         self.model.zero_grad(set_to_none=True)
         total_loss = torch.zeros((), device=self.device, dtype=torch.float32)
+        self.metric_sum = torch.zeros_like(total_loss)
 
         for batch_idx, ((inputs, targets), count) in enumerate(zip(batches, counts, strict=True)):
             sync_context = (
@@ -99,6 +110,7 @@ class Trainer:
             self.ema_model.update(self.model)
 
         loss_value = total_loss.item()
+        self.last_metric_sum = self.metric_sum.item()
         if self.pbar is not None:
             self.pbar.update(1)
             self.pbar.set_postfix(loss=f"{loss_value:.4f}")
