@@ -37,7 +37,6 @@ def parse_args(argv=None):
     # Dataset
     parser.add_argument("--dataset", type=str, default="cifar10", choices=["mnist", "cifar10", "cifar100", "ptb", "text"], help="Dataset to train on")
     parser.add_argument("--data_dir", type=str, default="./data", help="Path to the dataset directory")
-    parser.add_argument("--val_size", type=int, default=5000, help="Validation set size for image datasets")
     parser.add_argument("--augmentation", type=str, default="standard", choices=["standard", "none"], help="Data augmentation")
     parser.add_argument("--seed", type=int, default=0, help="Random seed")
 
@@ -112,7 +111,6 @@ def parse_args(argv=None):
 
 
 def build_dataset(args, device):
-    args.split_seed = args.seed
     args.probe_size = 0
     args.input_size = args.image_size
     if not dist_util.is_main_process():
@@ -226,6 +224,7 @@ def train(args, **kwargs):
         restore_rng(checkpoint["rng_states"][rank], device, train_loader)
         if dist_util.is_main_process():
             rows = [row for row in read_metrics(logdir / "metrics.csv") if int(row["epoch"]) < start_epoch]
+            assert all(row.keys() == metrics_row(args.task, 0, ema_decays=args.ema_decay).keys() for row in rows), "CSV columns do not match the current experiment"
     assert start_epoch <= args.total_epoch, "Increase --total_epoch to continue training"
 
     for epoch in range(start_epoch, args.total_epoch + 1):
@@ -261,10 +260,8 @@ def train(args, **kwargs):
                 if args.task == "generation":
                     if kwargs["fid_evaluator"] is not None and args.gen_eval_every > 0 and epoch % args.gen_eval_every == 0:
                         eval_metrics(args, row, fid=True, **kwargs)
-                else:
-                    val = final or (args.eval_every > 0 and epoch % args.eval_every == 0)
-                    if val or final:
-                        eval_metrics(args, row, val=val, test=final, **kwargs)
+                elif final or (args.eval_every > 0 and epoch % args.eval_every == 0):
+                    eval_metrics(args, row, val=args.task == "language", test=args.task == "classification" or final, **kwargs)
             rows.append(row)
             write_metrics(logdir / "metrics.csv", rows)
             print(row)
@@ -384,7 +381,8 @@ def main():
             epoch = init_params["checkpoint"]["epoch"]
             rows = {int(row["epoch"]): row for row in read_metrics(path)}
             row = rows.setdefault(epoch, metrics_row(args.task, epoch, ema_decays=args.ema_decay))
-            eval_metrics(args, row, val=True, test=True, fid=args.task == "generation", **init_params)
+            assert all(item.keys() == metrics_row(args.task, 0, ema_decays=args.ema_decay).keys() for item in rows.values()), "CSV columns do not match the current experiment"
+            eval_metrics(args, row, val=args.task == "language", test=True, fid=args.task == "generation", **init_params)
             write_metrics(path, [rows[epoch] for epoch in sorted(rows)])
             print(row)
         dist_util.dist_barrier()

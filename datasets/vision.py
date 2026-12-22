@@ -1,7 +1,5 @@
-from copy import copy
-
 import torch
-from torch.utils.data import DataLoader, Dataset, Subset
+from torch.utils.data import DataLoader, Dataset
 from torchvision import datasets, transforms
 
 
@@ -35,13 +33,6 @@ def open_image_split(args, split, transform, *, dataset_name=None):
     return dataset_class(args.data_dir, train=split == "train", transform=transform, download=True)
 
 
-def validation_indices(train_size, val_size, split_seed):
-    if not 0 <= val_size < train_size:
-        raise ValueError("--val_size must be smaller than the training set")
-    generator = torch.Generator().manual_seed(split_seed)
-    return torch.randperm(train_size, generator=generator).tolist()
-
-
 def image_loader(args, dataset, device, generator, shuffle=False):
     return DataLoader(
         dataset, batch_size=args.batch_size, shuffle=shuffle, num_workers=args.num_workers,
@@ -55,46 +46,26 @@ def build_image_loaders(args, device, train_generator, *, dataset_name=None):
     clean_transform = image_transform(args, training=False, dataset_name=dataset_name)
     train_set = open_image_split(args, "train", train_transform, dataset_name=dataset_name)
     test_set = open_image_split(args, "test", clean_transform, dataset_name=dataset_name)
-    indices = validation_indices(len(train_set), args.val_size, args.split_seed)
-
-    eval_generator = torch.Generator().manual_seed(args.split_seed)
-    val_loader, val_set = None, None
-    if args.val_size:
-        clean_train = copy(train_set)
-        clean_train.transform = clean_transform
-        val_set = Subset(clean_train, indices[:args.val_size])
-        val_loader = image_loader(args, val_set, device, eval_generator)
-
-    train_loader = image_loader(
-        args, Subset(train_set, indices[args.val_size:]), device, train_generator, shuffle=True
-    )
+    eval_generator = torch.Generator().manual_seed(args.seed)
+    train_loader = image_loader(args, train_set, device, train_generator, shuffle=True)
     test_loader = image_loader(args, test_set, device, eval_generator)
 
     probe = None
     if args.probe_size:
-        source = val_set if val_set is not None else test_set
-        images, labels = zip(*(source[i] for i in range(min(args.probe_size, len(source)))))
+        images, labels = zip(*(test_set[i] for i in range(min(args.probe_size, len(test_set)))))
         probe = torch.stack(images).to(device), torch.tensor(labels, device=device)
 
     _, channels, image_size, num_classes, _, _ = IMAGE_DATASETS[dataset_name]
-    return train_loader, val_loader, test_loader, probe, channels, getattr(args, "input_size", None) or image_size, num_classes
+    return train_loader, None, test_loader, probe, channels, getattr(args, "input_size", None) or image_size, num_classes
 
 
 def build_image_eval_loader(args, split, device, *, dataset_name=None):
     dataset_name = args.dataset if dataset_name is None else dataset_name
     transform = image_transform(args, training=False, dataset_name=dataset_name)
-    if split == "test":
-        dataset = open_image_split(args, "test", transform, dataset_name=dataset_name)
-    elif split == "val":
-        if not args.val_size:
-            raise ValueError("The checkpoint configuration has no image validation split")
-        train_set = open_image_split(args, "train", transform, dataset_name=dataset_name)
-        indices = validation_indices(len(train_set), args.val_size, args.split_seed)
-        dataset = Subset(train_set, indices[:args.val_size])
-    else:
-        raise ValueError(f"Unknown image evaluation split: {split}")
-
-    generator = torch.Generator().manual_seed(args.split_seed)
+    if split != "test":
+        raise ValueError(f"Image datasets only have train and test splits, got {split!r}")
+    dataset = open_image_split(args, "test", transform, dataset_name=dataset_name)
+    generator = torch.Generator().manual_seed(args.seed)
     _, channels, image_size, num_classes, _, _ = IMAGE_DATASETS[dataset_name]
     return image_loader(args, dataset, device, generator), channels, getattr(args, "input_size", None) or image_size, num_classes
 

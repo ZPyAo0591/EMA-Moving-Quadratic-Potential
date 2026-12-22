@@ -113,11 +113,14 @@ def metrics_row(task, epoch, train_loss=None, ema_decays=()):
         for decay in ema_decays:
             row[f"metric (fid)_ema_{decay}"] = None
     else:
-        row.update(val_loss=None, test_loss=None)
+        if task == "language":
+            row["val_loss"] = None
+        row["test_loss"] = None
         metric = "top1" if task == "classification" else "perplexity"
-        row.update({f"{split}_metric ({metric})": None for split in ("train", "test", "val")})
+        splits = ("test", "val") if task == "language" else ("test",)
+        row.update({f"{split}_metric ({metric})": None for split in ("train", *splits)})
         for decay in ema_decays:
-            row.update({f"{split}_metric ({metric})_ema_{decay}": None for split in ("test", "val")})
+            row.update({f"{split}_metric ({metric})_ema_{decay}": None for split in splits})
     return row
 
 
