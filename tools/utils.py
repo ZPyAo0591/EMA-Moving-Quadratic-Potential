@@ -1,8 +1,6 @@
 import argparse
 import csv
-import os
 import random
-import shutil
 from datetime import datetime
 from pathlib import Path
 
@@ -24,46 +22,29 @@ def str2bool(v):
     raise argparse.ArgumentTypeError("Boolean value expected.")
 
 
-def snapshot_python_sources(args):
-    root = Path(__file__).resolve().parents[1]
-    logdir = Path(args.logdir).resolve()
-    destination = logdir / "code"
-    logs_root = logdir.parent
-
-    # Exclude previous runs without excluding the project itself.
-    excluded = logs_root if root in logs_root.parents else logdir
-
-    for folder, dirs, files in os.walk(root):
-        folder = Path(folder)
-        dirs[:] = [
-            name for name in dirs
-            if not name.startswith(".")
-            and name not in ("__pycache__", "venv", "site-packages")
-            and folder / name != excluded
-        ]
-        for name in files:
-            src = folder / name
-            if src.suffix not in (".py", ".cpp", ".cu") or src.is_symlink():
-                continue
-            dst = destination / src.relative_to(root)
-            dst.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(src, dst)
-
-
 def generate_logdir(args):
     logdir = None
     if dist_util.is_main_process():
         timestamp = datetime.now().strftime("%Y%m%d-%H%M%S-%f")
-        logdir = str((Path(args.logdir or "logs") / timestamp).resolve())
+        folder = Path(args.logdir) / args.task / args.dataset / args.model
+
+        if args.task == "generation":
+            condition = f"conditional_drop_{args.drop_label_prob:g}" if args.class_cond else "unconditional"
+            folder = folder / condition
+
+        folder = folder / args.optim / f"lr_{args.lr:g}_bs_{args.batch_size}_seed_{args.seed}" / timestamp
+        logdir = str(folder.resolve())
         args.logdir = logdir
-        os.makedirs(logdir, exist_ok=False)
-        snapshot_python_sources(args)
-        with open(Path(logdir) / "config.yaml", "w", encoding="utf-8") as f:
+
+        folder.mkdir(parents=True, exist_ok=False)
+        with open(folder / "config.yaml", "w", encoding="utf-8") as f:
             yaml.safe_dump(vars(args), f, sort_keys=False)
+
     if args.parallel:
         paths = [logdir]
         dist.broadcast_object_list(paths, src=0)
         logdir = paths[0]
+
     args.logdir = logdir
     return Path(logdir)
 
