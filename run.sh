@@ -22,7 +22,6 @@ cases=(
     "--task language --dataset wikitext2 --model gpt2_tiny --tie_weights True $gpt"
     "--task language --dataset wikitext2 --model gpt2_mini --tie_weights True $gpt"
     "--task language --dataset wikitext103 --model gpt2_tiny --tie_weights True $gpt"
-
 )
 
 failed=0

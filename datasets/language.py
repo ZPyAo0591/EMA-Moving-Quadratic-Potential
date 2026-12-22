@@ -1,4 +1,7 @@
 from pathlib import Path
+import subprocess
+import sys
+import tempfile
 
 import torch
 from torchvision.datasets.utils import check_integrity, download_url
@@ -14,11 +17,6 @@ PTB_MD5 = {
 WIKITEXT_CONFIGS = {
     "wikitext2": "wikitext-2-v1",
     "wikitext103": "wikitext-103-v1",
-}
-WIKITEXT_HF_SPLITS = {
-    "train": "train",
-    "valid": "validation",
-    "test": "test",
 }
 
 
@@ -51,31 +49,47 @@ class WordCorpus:
         self.vocab = {"<unk>": 0, "<eos>": 1}
         self.train_ids = self.encode("train", grow=True)
 
-    def _download_wikitext(self, split, path):
-        try:
-            from datasets import load_dataset
-        except ImportError as exc:
-            raise ImportError(
-                f"Auto-downloading {self.dataset} requires Hugging Face `datasets` (pip install datasets)."
-            ) from exc
-
-        path.parent.mkdir(parents=True, exist_ok=True)
-        hf_split = load_dataset(
-            "Salesforce/wikitext",
-            WIKITEXT_CONFIGS[self.dataset],
-            split=WIKITEXT_HF_SPLITS[split],
+    def _download_wikitext(self):
+        project_root = str(Path(__file__).resolve().parent.parent)
+        script = "\n".join([
+            "import os, sys",
+            "from pathlib import Path",
+            "root = os.path.normcase(os.path.abspath(sys.argv[1]))",
+            "sys.path = [p for p in sys.path if p and os.path.normcase(os.path.abspath(p)) != root]",
+            "from datasets import load_dataset",
+            "cfg, out_dir = sys.argv[2], Path(sys.argv[3])",
+            "out_dir.mkdir(parents=True, exist_ok=True)",
+            "ds = load_dataset('Salesforce/wikitext', cfg)",
+            "for name, hf_name in (('train', 'train'), ('valid', 'validation'), ('test', 'test')):",
+            "    path = out_dir / f'wiki.{name}.tokens'",
+            "    if path.exists():",
+            "        continue",
+            "    tmp = path.with_suffix('.tmp')",
+            "    with tmp.open('w', encoding='utf-8') as stream:",
+            "        for row in ds[hf_name]:",
+            "            text = row['text']",
+            "            if text:",
+            "                stream.write(text if text.endswith('\\n') else f'{text}\\n')",
+            "    tmp.replace(path)",
+        ])
+        result = subprocess.run(
+            [sys.executable, "-c", script, project_root, WIKITEXT_CONFIGS[self.dataset], str(self.root.resolve())],
+            cwd=tempfile.gettempdir(),
+            capture_output=True,
+            text=True,
         )
-        with path.open("w", encoding="utf-8") as stream:
-            for row in hf_split:
-                text = row["text"]
-                if text:
-                    stream.write(text if text.endswith("\n") else f"{text}\n")
+        if result.returncode != 0:
+            if "No module named 'datasets'" in result.stderr:
+                raise ImportError(
+                    f"Auto-downloading {self.dataset} requires Hugging Face `datasets` (pip install datasets)."
+                )
+            raise RuntimeError(f"Failed to download {self.dataset}:\n{result.stderr.strip()}")
 
     def split_path(self, split):
         if self.dataset in WIKITEXT_CONFIGS:
             path = self.root / f"wiki.{split}.tokens"
             if not path.exists():
-                self._download_wikitext(split, path)
+                self._download_wikitext()
             return path
         filename = f"ptb.{split}.txt"
         path = self.root / filename
