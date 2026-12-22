@@ -106,21 +106,30 @@ def load_checkpoint(path):
     return checkpoint
 
 
-def metrics_row(task, epoch, train_loss=None):
+def metrics_row(task, epoch, train_loss=None, ema_decays=()):
     row = dict(epoch=epoch, train_loss=train_loss)
     if task == "generation":
         row["metric (fid)"] = None
+        for decay in ema_decays:
+            row[f"metric (fid)_ema_{decay}"] = None
     else:
         row.update(val_loss=None, test_loss=None)
         metric = "top1" if task == "classification" else "perplexity"
         row.update({f"{split}_metric ({metric})": None for split in ("train", "test", "val")})
+        for decay in ema_decays:
+            row.update({f"{split}_metric ({metric})_ema_{decay}": None for split in ("test", "val")})
     return row
 
 
-def update_metrics(row, split, metrics):
+def update_metrics(row, split, metrics, decay=None):
+    prefix = f"{split}_" if split is not None else ""
+    suffix = "" if decay is None else f"_ema_{decay}"
     for key, value in metrics.items():
-        name = f"{split}_loss" if key == "loss" else f"{split}_metric ({key})"
-        row[name] = value
+        if key == "loss":
+            if decay is None:
+                row[f"{prefix}loss"] = value
+        else:
+            row[f"{prefix}metric ({key}){suffix}"] = value
 
 
 def read_metrics(path):
@@ -163,7 +172,7 @@ def save_samples(args, predictors, image_shape, epoch, device, logdir, *, num_cl
 
     for label, decay, model in predictors:
         model = unwrap_model(model)
-        name = label if decay is None else f"{label}_{decay:g}"
+        name = label if decay is None else f"{label}_{decay}"
         was_training = model.training
         model.eval()
         try:

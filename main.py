@@ -42,7 +42,7 @@ def parse_args(argv=None):
     parser.add_argument("--seed", type=int, default=0, help="Random seed")
 
     # Model architecture
-    parser.add_argument("--model", type=str, choices=MODEL_CONSTRUCTORS, default="resnet18", help="Model architecture")
+    parser.add_argument("--model", type=str, choices=[name for name in MODEL_CONSTRUCTORS if name not in ("dit", "lstm")], default="resnet18", help="Model architecture")
 
     # Image models
     parser.add_argument("--in_chans", type=int, default=3, help="Number of input channels")
@@ -52,27 +52,11 @@ def parse_args(argv=None):
     # ViT and DiT
     parser.add_argument("--patch_size", type=int, default=4, help="Patch size for ViT and DiT")
 
-    # DiT (custom architecture)
-    parser.add_argument("--hidden_size", type=int, default=192, help="Custom DiT hidden size")
-    parser.add_argument("--depth", type=int, default=6, help="Custom DiT depth")
-    parser.add_argument("--num_heads", type=int, default=3, help="Custom DiT attention heads")
-
-    # DiT timestep
-    parser.add_argument("--time_scale", type=float, default=1000.0, help="DiT timestep scale")
-
     # Conditional generation (UNet and DiT)
     parser.add_argument("--class_cond", default=False, type=str2bool, help="Set class_cond to enable class-conditional generation.")
     parser.add_argument("--drop_label_prob", type=float, default=0.1, help="Label dropout probability for classifier-free guidance")
 
-    # Language models (LSTM)
-    parser.add_argument("--ntoken", type=int, default=None, help="Vocabulary size (None uses the dataset vocabulary)")
-
-    # LSTM (custom architecture)
-    parser.add_argument("--ninp", type=int, default=200, help="Custom LSTM embedding size")
-    parser.add_argument("--nhid", type=int, default=200, help="Custom LSTM hidden size")
-    parser.add_argument("--nlayers", type=int, default=2, help="Custom LSTM layers")
-
-    # LSTM (regularization and training)
+    # LSTM
     parser.add_argument("--dropout", type=float, default=None, help="LSTM dropout (None uses the model default)")
     parser.add_argument("--tie_weights", type=str2bool, default=False, help="Tie LSTM embedding and decoder weights")
     parser.add_argument("--bptt", type=int, default=35, help="Tokens per truncated backpropagation window")
@@ -105,8 +89,7 @@ def parse_args(argv=None):
     parser.add_argument("--precision", choices=["fp16", "bf16"], default="fp16", help="AMP compute dtype")
     parser.add_argument("--grad_accumulation", type=int, default=1, help="Micro-batches per optimizer update")
     parser.add_argument("--grad_clip", type=float, default=None, help="Maximum gradient norm")
-    parser.add_argument("--ema_decay", type=float, default=0.999, help="EMA decay for the model weights")
-    parser.add_argument("--no_ema", action="store_true", default=False, help="Disable the EMA model")
+    parser.add_argument("--ema_decay", type=float, nargs="*", default=[0.999], help="EMA decay rates (empty disables EMA)")
 
     # Flow Matching sampling
     parser.add_argument("--solver", choices=["euler", "rk4", "dopri5"], default="euler", help="ODE solver for image sampling")
@@ -122,7 +105,10 @@ def parse_args(argv=None):
     parser.add_argument("--resume", default=None, help="Checkpoint for resuming training or evaluation")
     parser.add_argument("--save_every", type=int, default=0, help="Keep numbered checkpoints every N epochs")
 
-    return parser.parse_args(argv)
+    args = parser.parse_args(argv)
+    if any(not 0 <= decay < 1 for decay in args.ema_decay) or len(set(args.ema_decay)) != len(args.ema_decay):
+        parser.error("--ema_decay requires distinct values in [0, 1)")
+    return args
 
 
 def build_dataset(args, device):
@@ -146,9 +132,9 @@ def build_dataset(args, device):
             sampler = DistributedSampler(train_loader.dataset, seed=args.seed)
             train_loader = DataLoader(train_loader.dataset, batch_size=args.batch_size, sampler=sampler,
                                       num_workers=args.num_workers, pin_memory=device.type == "cuda", generator=generator)
-    if args.task == "language" and args.ntoken is None:
+    if args.task == "language":
         args.ntoken = num_classes
-    if args.task != "language":
+    else:
         assert args.in_chans == channels, f"Dataset has {channels} channels; set --in_chans accordingly"
         if args.task == "generation" and args.class_cond:
             assert args.num_classes == num_classes, f"Dataset has {num_classes} classes; set --num_classes accordingly"
@@ -172,29 +158,21 @@ def build_model(args):
             model = constructor(image_size=args.image_size, in_channels=args.in_chans, num_classes=args.num_classes if args.class_cond else 0,
                                 drop_label_prob=args.drop_label_prob if args.class_cond else 0.0)
         else:
-            options = dict(image_size=args.image_size, in_channels=args.in_chans, patch_size=args.patch_size,
-                           num_classes=args.num_classes if args.class_cond else 1, time_scale=args.time_scale,
-                           class_dropout_prob=args.drop_label_prob if args.class_cond else 0.0)
-            if args.model == "dit":
-                options.update(hidden_size=args.hidden_size, depth=args.depth, num_heads=args.num_heads)
-            model = constructor(**options)
+            model = constructor(image_size=args.image_size, in_channels=args.in_chans, patch_size=args.patch_size,
+                                num_classes=args.num_classes if args.class_cond else 1,
+                                class_dropout_prob=args.drop_label_prob if args.class_cond else 0.0)
     elif args.task == "language":
-        if args.model == "lstm":
-            model = constructor(ntoken=args.ntoken, ninp=args.ninp, nhid=args.nhid, nlayers=args.nlayers,
-                                dropout=0.2 if args.dropout is None else args.dropout, tie_weights=args.tie_weights)
-        else:
-            options = dict(ntoken=args.ntoken, tie_weights=args.tie_weights)
-            if args.dropout is not None:
-                options["dropout"] = args.dropout
-            model = constructor(**options)
+        options = dict(ntoken=args.ntoken, tie_weights=args.tie_weights)
+        if args.dropout is not None:
+            options["dropout"] = args.dropout
+        model = constructor(**options)
     return model
 
 
 @torch.no_grad()
-def eval(args, loader=None, fid=False, **kwargs):
-    model, ema_model, device, criterion, flow_matching = (
-        kwargs["model"], kwargs["ema_model"], kwargs["device"], kwargs["criterion"], kwargs["flow_matching"])
-    model = ema_model.ema_model if ema_model is not None else unwrap_model(model)
+def eval(args, predictor, loader=None, fid=False, **kwargs):
+    model = predictor
+    device, criterion, flow_matching = kwargs["device"], kwargs["criterion"], kwargs["flow_matching"]
     model.eval()
 
     if fid:
@@ -225,9 +203,20 @@ def eval(args, loader=None, fid=False, **kwargs):
     return metrics
 
 
+def eval_metrics(args, row, val=False, test=False, fid=False, **kwargs):
+    for _, decay, predictor in kwargs["predictors"]:
+        if fid:
+            update_metrics(row, None, eval(args, predictor, fid=True, **kwargs), decay)
+        else:
+            for split, enabled in (("val", val), ("test", test)):
+                loader = kwargs[f"{split}_loader"]
+                if enabled and loader is not None:
+                    update_metrics(row, split, eval(args, predictor, loader=loader, **kwargs), decay)
+
+
 def train(args, **kwargs):
-    model, ema_model, checkpoint, train_loader, sampler, optimizers, schedulers, trainer, device = (
-        kwargs["model"], kwargs["ema_model"], kwargs["checkpoint"], kwargs["train_loader"], kwargs["sampler"],
+    model, ema_models, checkpoint, train_loader, sampler, optimizers, schedulers, trainer, device = (
+        kwargs["model"], kwargs["ema_models"], kwargs["checkpoint"], kwargs["train_loader"], kwargs["sampler"],
         kwargs["optimizers"], kwargs["schedulers"], kwargs["trainer"], kwargs["device"])
     logdir = Path(args.logdir)
     rank = dist.get_rank() if args.parallel else 0
@@ -263,7 +252,7 @@ def train(args, **kwargs):
 
         if dist_util.is_main_process():
             train_loss = (totals[0] / totals[1]).item()
-            row = metrics_row(args.task, epoch, train_loss)
+            row = metrics_row(args.task, epoch, train_loss, args.ema_decay)
             if args.task == "classification":
                 row["train_metric (top1)"] = (100 * totals[2] / totals[1]).item()
             elif args.task == "language":
@@ -271,21 +260,17 @@ def train(args, **kwargs):
             if args.eval:
                 if args.task == "generation":
                     if kwargs["fid_evaluator"] is not None and args.gen_eval_every > 0 and epoch % args.gen_eval_every == 0:
-                        row["metric (fid)"] = eval(args, fid=True, **kwargs)["fid"]
+                        eval_metrics(args, row, fid=True, **kwargs)
                 else:
-                    if kwargs["val_loader"] is not None and (final or args.eval_every > 0 and epoch % args.eval_every == 0):
-                        update_metrics(row, "val", eval(args, loader=kwargs["val_loader"], **kwargs))
-                    if final and kwargs["test_loader"] is not None:
-                        update_metrics(row, "test", eval(args, loader=kwargs["test_loader"], **kwargs))
+                    val = final or (args.eval_every > 0 and epoch % args.eval_every == 0)
+                    if val or final:
+                        eval_metrics(args, row, val=val, test=final, **kwargs)
             rows.append(row)
             write_metrics(logdir / "metrics.csv", rows)
             print(row)
 
             if args.task == "generation" and args.sample_freq > 0 and epoch % args.sample_freq == 0:
-                predictors = [("online", None, unwrap_model(model))]
-                if ema_model is not None:
-                    predictors.append(("ema", ema_model.decay, ema_model.ema_model))
-                save_samples(args, predictors, (args.in_chans, args.image_size, args.image_size), epoch, device, logdir,
+                save_samples(args, kwargs["predictors"], (args.in_chans, args.image_size, args.image_size), epoch, device, logdir,
                              num_classes=args.num_classes if args.class_cond else None)
 
         # Wait for rank-zero evaluation before collecting the checkpoint RNG states.
@@ -302,7 +287,7 @@ def train(args, **kwargs):
                 dist.gather_object(rank_rng, rng_states, dst=0)
             if dist_util.is_main_process():
                 state = dict(epoch=epoch, model=unwrap_model(model).state_dict(),
-                             ema=ema_model.state_dict() if ema_model is not None else None,
+                             ema=[ema.state_dict() for ema in ema_models],
                              optimizers=[optimizer.state_dict() for optimizer in optimizers],
                              schedulers=[scheduler.state_dict() for scheduler in schedulers],
                              scaler=trainer.scaler.state_dict(), rng_states=rng_states)
@@ -325,9 +310,14 @@ def init(args):
     if args.parallel:
         model = DDP(model, device_ids=[device.index] if device.type == "cuda" else None)
 
-    ema_model = EMA(model, args.ema_decay) if dist_util.is_main_process() and not args.no_ema else None
-    if ema_model is not None and checkpoint is not None and checkpoint["ema"] is not None:
-        ema_model.load_state_dict(checkpoint["ema"])
+    if checkpoint is not None:
+        assert isinstance(checkpoint["ema"], list), "Expected a multi-EMA checkpoint"
+        assert [state["decay"] for state in checkpoint["ema"]] == args.ema_decay, "Resume with the original EMA decay rates and order"
+    ema_models = [EMA(model, decay) for decay in args.ema_decay] if dist_util.is_main_process() else []
+    if checkpoint is not None and dist_util.is_main_process():
+        for ema, state in zip(ema_models, checkpoint["ema"], strict=True):
+            ema.load_state_dict(state)
+    predictors = [("online", None, unwrap_model(model))] + [("ema", ema.decay, ema.ema_model) for ema in ema_models]
     flow_matching = FlowMatching() if args.task == "generation" else None
     criterion = Loss(args.loss, args.label_smoothing, task=args.task, flow_matching=flow_matching, class_cond=args.class_cond)
 
@@ -343,7 +333,7 @@ def init(args):
     optimizers, schedulers, trainer = None, None, None
     if args.train:
         optimizers = create_optimizer(args, unwrap_model(model))
-        trainer = Trainer(args, device, model, ema_model, optimizers, train_loader, criterion=criterion)
+        trainer = Trainer(args, device, model, ema_models, optimizers, train_loader, criterion=criterion)
         schedulers = build_schedulers(args, optimizers, steps_per_epoch=len(trainer))
         if checkpoint is not None:
             assert len(checkpoint["rng_states"]) == args.world_size, "Resume with the original world size"
@@ -369,7 +359,7 @@ def init(args):
         with open(Path(args.logdir) / "config.yaml", "w", encoding="utf-8") as f:
             yaml.safe_dump(dict(vars(args), precision=precision), f, sort_keys=False)
 
-    return dict(device=device, model=model, ema_model=ema_model, checkpoint=checkpoint, criterion=criterion,
+    return dict(device=device, model=model, ema_models=ema_models, predictors=predictors, checkpoint=checkpoint, criterion=criterion,
                 flow_matching=flow_matching, train_loader=train_loader, val_loader=val_loader, test_loader=test_loader,
                 sampler=sampler, optimizers=optimizers, schedulers=schedulers, trainer=trainer,
                 fid_evaluator=fid_evaluator, fid_group=fid_group)
@@ -393,14 +383,8 @@ def main():
             path = Path(args.logdir) / "metrics.csv"
             epoch = init_params["checkpoint"]["epoch"]
             rows = {int(row["epoch"]): row for row in read_metrics(path)}
-            row = rows.setdefault(epoch, metrics_row(args.task, epoch))
-            if args.task == "generation":
-                row["metric (fid)"] = eval(args, fid=True, **init_params)["fid"]
-            else:
-                for split in ("val", "test"):
-                    loader = init_params[f"{split}_loader"]
-                    if loader is not None:
-                        update_metrics(row, split, eval(args, loader=loader, **init_params))
+            row = rows.setdefault(epoch, metrics_row(args.task, epoch, ema_decays=args.ema_decay))
+            eval_metrics(args, row, val=True, test=True, fid=args.task == "generation", **init_params)
             write_metrics(path, [rows[epoch] for epoch in sorted(rows)])
             print(row)
         dist_util.dist_barrier()

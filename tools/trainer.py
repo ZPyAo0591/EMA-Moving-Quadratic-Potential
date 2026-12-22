@@ -6,13 +6,13 @@ import torch
 
 class Trainer:
     def __init__(
-        self, args, device, model, ema_model, optimizer,
+        self, args, device, model, ema_models, optimizer,
         train_loader, pbar=None, *, criterion,
     ):
         self.args = args
         self.device = device
         self.model = model
-        self.ema_model = ema_model
+        self.ema_models = ema_models
         self.optimizers = [optimizer] if isinstance(optimizer, torch.optim.Optimizer) else optimizer
         self.parameters = [
             parameter for item in self.optimizers for group in item.param_groups for parameter in group["params"]
@@ -106,8 +106,9 @@ class Trainer:
             total_loss += loss.detach().float()
 
         self.did_step = self._step_optimizers()
-        if self.did_step and self.ema_model is not None:
-            self.ema_model.update(self.model)
+        if self.did_step:
+            for ema in self.ema_models:
+                ema.update(self.model)
 
         loss_value = total_loss.item()
         self.last_metric_sum = self.metric_sum.item()

@@ -98,7 +98,7 @@ def build_model(args, channels, num_classes, image_size=None):
             "in_channels": channels, "patch_size": getattr(args, "dit_patch_size", 2),
             "num_classes": num_classes if getattr(args, "class_cond", False) else 1,
             "class_dropout_prob": getattr(args, "drop_label_prob", 0.1) if getattr(args, "class_cond", False) else 0.0,
-            "time_scale": 1000.0, **image_args,
+            **image_args,
         }
         config = dit_config(args)
         if name == "dit":

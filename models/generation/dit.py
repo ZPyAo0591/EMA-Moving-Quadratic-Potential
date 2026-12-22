@@ -149,7 +149,7 @@ class DiT(nn.Module):
     """
     def __init__(
         self,
-        image_size=None,
+        image_size=32,
         patch_size=2,
         in_channels=4,
         hidden_size=1152,
@@ -158,20 +158,12 @@ class DiT(nn.Module):
         mlp_ratio=4.0,
         class_dropout_prob=0.1,
         num_classes=1000,
-        *,
-        input_size=None,
-        time_scale=1.0,
     ):
         super().__init__()
-        if image_size is None:
-            image_size = 32 if input_size is None else input_size
-        elif input_size is not None and input_size != image_size:
-            raise ValueError("input_size and image_size must match")
         if patch_size < 1 or image_size < 1 or image_size % patch_size:
             raise ValueError("DiT patch size must divide the image size")
         self.in_channels = in_channels
         self.out_channels = in_channels
-        self.time_scale = time_scale
         self.patch_size = patch_size
         self.num_heads = num_heads
 
@@ -238,7 +230,7 @@ class DiT(nn.Module):
 
         x = x.reshape(shape=(x.shape[0], h, w, p, p, c))
         x = torch.einsum('nhwpqc->nchpwq', x)
-        imgs = x.reshape(shape=(x.shape[0], c, h * p, h * p))
+        imgs = x.reshape(shape=(x.shape[0], c, h * p, w * p))
         return imgs
 
     def forward(self, x, t, y=None):
@@ -253,7 +245,7 @@ class DiT(nn.Module):
             label = self.y_embedder.num_classes if self.y_embedder.dropout_prob > 0 else 0
             y = torch.full_like(t, label, dtype=torch.long)
         x = self.x_embedder(x) + self.pos_embed
-        c = self.t_embedder(t * self.time_scale) + self.y_embedder(y, drop_labels)
+        c = self.t_embedder(t) + self.y_embedder(y, drop_labels)
         for block in self.blocks:
             x = block(x, c)                      # (N, T, D)
         x = self.final_layer(x, c)                # (N, T, patch_size ** 2 * out_channels)
@@ -309,7 +301,7 @@ def get_2d_sincos_pos_embed_from_grid(embed_dim, grid):
     emb_h = get_1d_sincos_pos_embed_from_grid(embed_dim // 2, grid[0])  # (H*W, D/2)
     emb_w = get_1d_sincos_pos_embed_from_grid(embed_dim // 2, grid[1])  # (H*W, D/2)
 
-    emb = np.concatenate([emb_h, emb_w], axis=1) # (H*W, D)
+    emb = np.concatenate([emb_h, emb_w], axis=1)  # (H*W, D)
     return emb
 
 
@@ -327,15 +319,15 @@ def get_1d_sincos_pos_embed_from_grid(embed_dim, pos):
     pos = pos.reshape(-1)  # (M,)
     out = np.einsum('m,d->md', pos, omega)  # (M, D/2), outer product
 
-    emb_sin = np.sin(out) # (M, D/2)
-    emb_cos = np.cos(out) # (M, D/2)
+    emb_sin = np.sin(out)  # (M, D/2)
+    emb_cos = np.cos(out)  # (M, D/2)
 
     emb = np.concatenate([emb_sin, emb_cos], axis=1)  # (M, D)
     return emb
 
 
 #################################################################################
-#                                   DiT Configs                                  #
+#                                   DiT Configs                                 #
 #################################################################################
 
 def DiT_S(**kwargs):
