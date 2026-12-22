@@ -42,7 +42,7 @@ def parse_args(argv=None):
     parser.add_argument("--seed", type=int, default=0, help="Random seed")
 
     # Model architecture
-    parser.add_argument("--model", type=str, choices=[name for name in MODEL_CONSTRUCTORS if name not in ("dit", "lstm", "gpt")], default="resnet18", help="Model architecture")
+    parser.add_argument("--model", type=str, choices=[name for name in MODEL_CONSTRUCTORS if name not in ("dit", "lstm", "gpt2")], default="resnet18", help="Model architecture")
 
     # Image models
     parser.add_argument("--in_chans", type=int, default=3, help="Number of input channels")
@@ -56,11 +56,11 @@ def parse_args(argv=None):
     parser.add_argument("--class_cond", default=False, type=str2bool, help="Set class_cond to enable class-conditional generation.")
     parser.add_argument("--drop_label_prob", type=float, default=0.1, help="Label dropout probability for classifier-free guidance")
 
-    # Language models (LSTM and GPT)
+    # Language models (LSTM and GPT-2)
     parser.add_argument("--dropout", type=float, default=None, help="Language model dropout (None uses the model default)")
     parser.add_argument("--tie_weights", type=str2bool, default=False, help="Tie language model embedding and output head weights")
     parser.add_argument("--bptt", type=int, default=35, help="Tokens per truncated backpropagation window")
-    parser.add_argument("--block_size", type=int, default=1024, help="Maximum context length for GPT")
+    parser.add_argument("--block_size", type=int, default=1024, help="Maximum context length for GPT-2")
 
     # Loss function
     parser.add_argument("--loss", choices=["cross_entropy", "mse"], default="cross_entropy", help="Training loss")
@@ -171,7 +171,7 @@ def build_model(args):
         options = dict(ntoken=args.ntoken, tie_weights=args.tie_weights)
         if args.dropout is not None:
             options["dropout"] = args.dropout
-        if args.model.startswith("gpt"):
+        if args.model.startswith("gpt2"):
             options["block_size"] = args.block_size
         model = constructor(**options)
     return model
