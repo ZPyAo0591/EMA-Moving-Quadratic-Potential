@@ -20,8 +20,9 @@ from tools.ema import EMA
 from tools.flow_matching import FlowMatching
 from tools.losses import Loss
 from tools.trainer import Trainer
-from tools.utils import (capture_rng, generate_logdir, load_checkpoint, metrics_row, read_metrics, restore_rng,
-                         save_checkpoint, save_samples, set_random_seed, str2bool, unwrap_model, update_metrics, write_metrics)
+from tools.utils import (eval_metrics, generate_logdir, load_checkpoint, metrics_row, read_metrics,
+                         resume_training, save_checkpoints, save_samples, set_random_seed, str2bool,
+                         unwrap_model, update_best_metrics, write_metrics)
 
 
 def parse_args(argv=None):
@@ -97,14 +98,20 @@ def parse_args(argv=None):
     parser.add_argument("--sample_freq", type=int, default=0, help="Save generation previews every N epochs")
 
     # Evaluation, logging, and checkpoints
-    parser.add_argument("--eval_every", type=int, default=1, help="Evaluate validation metrics every N epochs")
-    parser.add_argument("--gen_eval_every", type=int, default=0, help="Evaluate FID every N training epochs (0 disables it)")
+    parser.add_argument("--eval_every", type=int, default=None, help="Evaluate every N epochs (0 disables periodic evaluation)")
     parser.add_argument("--num_samples", type=int, default=50_000, help="Number of generated images for FID")
     parser.add_argument("--logdir", default="./logs", help="Root directory for run logs")
     parser.add_argument("--resume", default=None, help="Checkpoint for resuming training or evaluation")
     parser.add_argument("--save_every", type=int, default=0, help="Keep numbered checkpoints every N epochs")
+    parser.add_argument("--save_best", type=str2bool, default=True, help="Save best classification and language checkpoints")
 
     args = parser.parse_args(argv)
+    if args.eval_every is None:
+        args.eval_every = 0 if args.task == "generation" else 1
+    if args.task == "generation":
+        args.save_best = False
+    if min(args.eval_every, args.save_every, args.sample_freq) < 0:
+        parser.error("Evaluation and saving intervals must be nonnegative")
     if any(not 0 <= decay < 1 for decay in args.ema_decay) or len(set(args.ema_decay)) != len(args.ema_decay):
         parser.error("--ema_decay requires distinct values in [0, 1)")
     return args
@@ -168,7 +175,7 @@ def build_model(args):
 
 
 @torch.no_grad()
-def eval(args, predictor, loader=None, fid=False, **kwargs):
+def evaluate(args, predictor, loader=None, fid=False, **kwargs):
     model = predictor
     device, criterion, flow_matching = kwargs["device"], kwargs["criterion"], kwargs["flow_matching"]
     model.eval()
@@ -201,30 +208,10 @@ def eval(args, predictor, loader=None, fid=False, **kwargs):
     return metrics
 
 
-def eval_metrics(args, row, val=False, test=False, fid=False, **kwargs):
-    for _, decay, predictor in kwargs["predictors"]:
-        if fid:
-            update_metrics(row, None, eval(args, predictor, fid=True, **kwargs), decay)
-        else:
-            for split, enabled in (("val", val), ("test", test)):
-                loader = kwargs[f"{split}_loader"]
-                if enabled and loader is not None:
-                    update_metrics(row, split, eval(args, predictor, loader=loader, **kwargs), decay)
-
-
 def train(args, **kwargs):
-    model, ema_models, checkpoint, train_loader, sampler, optimizers, schedulers, trainer, device = (
-        kwargs["model"], kwargs["ema_models"], kwargs["checkpoint"], kwargs["train_loader"], kwargs["sampler"],
-        kwargs["optimizers"], kwargs["schedulers"], kwargs["trainer"], kwargs["device"])
-    logdir = Path(args.logdir)
-    rank = dist.get_rank() if args.parallel else 0
-    start_epoch, rows = 1, []
-    if checkpoint is not None:
-        start_epoch = checkpoint["epoch"] + 1
-        restore_rng(checkpoint["rng_states"][rank], device, train_loader)
-        if dist_util.is_main_process():
-            rows = [row for row in read_metrics(logdir / "metrics.csv") if int(row["epoch"]) < start_epoch]
-            assert all(row.keys() == metrics_row(args.task, 0, ema_decays=args.ema_decay).keys() for row in rows), "CSV columns do not match the current experiment"
+    trainer, sampler, schedulers, device = (
+        kwargs["trainer"], kwargs["sampler"], kwargs["schedulers"], kwargs["device"])
+    start_epoch, rows, best_metrics = resume_training(args, **kwargs)
     assert start_epoch <= args.total_epoch, "Increase --total_epoch to continue training"
 
     for epoch in range(start_epoch, args.total_epoch + 1):
@@ -232,7 +219,9 @@ def train(args, **kwargs):
             sampler.set_epoch(epoch - 1)
         trainer.set_epoch()
         total_loss, total_count, total_metric = 0.0, 0, 0.0
-        with tqdm(total=len(trainer), desc=f"Epoch {epoch}/{args.total_epoch}", disable=not dist_util.is_main_process()) as pbar:
+
+        with tqdm(total=len(trainer), desc=f"Epoch {epoch}/{args.total_epoch}",
+                  disable=not dist_util.is_main_process()) as pbar:
             trainer.pbar = pbar
             for batch_step in range(len(trainer)):
                 loss = trainer.train_step(batch_step)
@@ -243,53 +232,49 @@ def train(args, **kwargs):
                     for scheduler in schedulers:
                         scheduler.step()
 
-        totals = torch.tensor([total_loss, total_count, total_metric], dtype=torch.float64, device=device)
+        totals = torch.tensor([total_loss, total_count, total_metric],
+                              dtype=torch.float64, device=device)
         if args.parallel:
             dist.all_reduce(totals)
+
         final = epoch == args.total_epoch
-        save = final or (args.save_every > 0 and epoch % args.save_every == 0)
+        periodic = final or (args.save_every > 0 and epoch % args.save_every == 0)
+        evaluate_now = args.eval_every > 0 and epoch % args.eval_every == 0
+        best_names = []
 
         if dist_util.is_main_process():
-            train_loss = (totals[0] / totals[1]).item()
-            row = metrics_row(args.task, epoch, train_loss, args.ema_decay)
+            logdir = Path(args.logdir)
+            row = metrics_row(args.task, epoch, (totals[0] / totals[1]).item(), args.ema_decay)
             if args.task == "classification":
                 row["train_metric (top1)"] = (100 * totals[2] / totals[1]).item()
             elif args.task == "language":
                 row["train_metric (perplexity)"] = (totals[2] / totals[1]).exp().item()
+
             if args.eval:
                 if args.task == "generation":
-                    if kwargs["fid_evaluator"] is not None and args.gen_eval_every > 0 and epoch % args.gen_eval_every == 0:
-                        eval_metrics(args, row, fid=True, **kwargs)
-                elif final or (args.eval_every > 0 and epoch % args.eval_every == 0):
-                    eval_metrics(args, row, val=args.task == "language", test=args.task == "classification" or final, **kwargs)
+                    if kwargs["fid_evaluator"] is not None and evaluate_now:
+                        eval_metrics(args, row, evaluate, fid=True, **kwargs)
+                elif evaluate_now or final:
+                    eval_metrics(args, row, evaluate, val=args.task == "language",
+                                 test=args.task == "classification" or final, **kwargs)
+
+            best_names = update_best_metrics(args, row, best_metrics, kwargs["predictors"])
             rows.append(row)
             write_metrics(logdir / "metrics.csv", rows)
             print(row)
 
             if args.task == "generation" and args.sample_freq > 0 and epoch % args.sample_freq == 0:
-                save_samples(args, kwargs["predictors"], (args.in_chans, args.image_size, args.image_size), epoch, device, logdir,
+                save_samples(args, kwargs["predictors"], (args.in_chans, args.image_size, args.image_size),
+                             epoch, kwargs["device"], logdir,
                              num_classes=args.num_classes if args.class_cond else None)
 
-        # Wait for rank-zero evaluation before collecting the checkpoint RNG states.
+        # Every rank waits for evaluation and sampling before checkpoint collection.
         if kwargs["fid_group"] is not None:
             dist.barrier(group=kwargs["fid_group"])
         else:
             dist_util.dist_barrier()
 
-        if save:
-            rank_rng = capture_rng(device, train_loader)
-            rng_states = [rank_rng]
-            if args.parallel:
-                rng_states = [None] * dist.get_world_size() if dist_util.is_main_process() else None
-                dist.gather_object(rank_rng, rng_states, dst=0)
-            if dist_util.is_main_process():
-                state = dict(epoch=epoch, model=unwrap_model(model).state_dict(),
-                             ema=[ema.state_dict() for ema in ema_models],
-                             optimizers=[optimizer.state_dict() for optimizer in optimizers],
-                             schedulers=[scheduler.state_dict() for scheduler in schedulers],
-                             scaler=trainer.scaler.state_dict(), rng_states=rng_states)
-                save_checkpoint(args, epoch, state)
-            dist_util.dist_barrier()
+        save_checkpoints(args, epoch, periodic, best_names, best_metrics, **kwargs)
 
 
 def init(args):
@@ -314,6 +299,7 @@ def init(args):
     if checkpoint is not None and dist_util.is_main_process():
         for ema, state in zip(ema_models, checkpoint["ema"], strict=True):
             ema.load_state_dict(state)
+
     predictors = [("online", None, unwrap_model(model))] + [("ema", ema.decay, ema.ema_model) for ema in ema_models]
     flow_matching = FlowMatching() if args.task == "generation" else None
     criterion = Loss(args.loss, args.label_smoothing, task=args.task, flow_matching=flow_matching, class_cond=args.class_cond)
@@ -341,7 +327,7 @@ def init(args):
                 scheduler.refresh_lr()
             trainer.scaler.load_state_dict(checkpoint["scaler"])
 
-    fid_enabled = args.task == "generation" and args.eval and (not args.train or args.gen_eval_every > 0)
+    fid_enabled = args.task == "generation" and args.eval and (not args.train or args.eval_every > 0)
     fid_group = dist.new_group(timeout=timedelta(hours=2)) if args.parallel and fid_enabled else None
     fid_evaluator = None
     if dist_util.is_main_process() and fid_enabled:
@@ -381,8 +367,11 @@ def main():
             epoch = init_params["checkpoint"]["epoch"]
             rows = {int(row["epoch"]): row for row in read_metrics(path)}
             row = rows.setdefault(epoch, metrics_row(args.task, epoch, ema_decays=args.ema_decay))
-            assert all(item.keys() == metrics_row(args.task, 0, ema_decays=args.ema_decay).keys() for item in rows.values()), "CSV columns do not match the current experiment"
-            eval_metrics(args, row, val=args.task == "language", test=True, fid=args.task == "generation", **init_params)
+            assert all(item.keys() == metrics_row(args.task, 0, ema_decays=args.ema_decay).keys()
+                       for item in rows.values()), "CSV columns do not match the current experiment"
+
+            eval_metrics(args, row, evaluate, val=args.task == "language", test=True,
+                         fid=args.task == "generation", **init_params)
             write_metrics(path, [rows[epoch] for epoch in sorted(rows)])
             print(row)
         dist_util.dist_barrier()

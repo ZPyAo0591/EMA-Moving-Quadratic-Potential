@@ -1,5 +1,6 @@
 import argparse
 import csv
+import math
 import random
 from datetime import datetime
 from pathlib import Path
@@ -86,11 +87,12 @@ def unwrap_model(model):
     return model
 
 
-def save_checkpoint(args, epoch, state):
+def save_checkpoint(args, epoch, state, name=None):
     if dist_util.is_main_process():
         checkpoint_dir = Path(args.logdir) / "checkpoints"
         checkpoint_dir.mkdir(parents=True, exist_ok=True)
-        path = checkpoint_dir / f"{args.task}_{args.model}_{args.dataset}_{epoch}.pth"
+        filename = name or f"{args.task}_{args.model}_{args.dataset}_{epoch}.pth"
+        path = checkpoint_dir / filename
         torch.save(state, path)
         print(f"Checkpoint saved: {path}")
 
@@ -147,6 +149,16 @@ def write_metrics(path, rows):
         writer.writerows(rows)
 
 
+def eval_metrics(args, row, evaluate, val=False, test=False, fid=False, **kwargs):
+    for _, decay, predictor in kwargs["predictors"]:
+        if fid:
+            update_metrics(row, None, evaluate(args, predictor, fid=True, **kwargs), decay)
+        else:
+            for split, enabled in (("val", val), ("test", test)):
+                loader = kwargs[f"{split}_loader"]
+                if enabled and loader is not None:
+                    update_metrics(row, split, evaluate(args, predictor, loader=loader, **kwargs), decay)
+
 @torch.no_grad()
 def save_samples(args, predictors, image_shape, epoch, device, logdir, *, num_classes=None):
     if not dist_util.is_main_process():
@@ -185,3 +197,78 @@ def save_samples(args, predictors, image_shape, epoch, device, logdir, *, num_cl
         # Convert training image range [-1, 1] to [0, 1].
         images = (samples + 1) / 2
         save_image(images, folder / f"epoch_{epoch:04d}_{name}.png")
+
+def resume_training(args, **kwargs):
+    checkpoint = kwargs["checkpoint"]
+    if checkpoint is None:
+        return 1, [], {}
+
+    start_epoch = checkpoint["epoch"] + 1
+    rank = dist.get_rank() if args.parallel else 0
+    restore_rng(checkpoint["rng_states"][rank], kwargs["device"], kwargs["train_loader"])
+
+    rows = []
+    if dist_util.is_main_process():
+        rows = [row for row in read_metrics(Path(args.logdir) / "metrics.csv")
+                if int(row["epoch"]) < start_epoch]
+        assert all(row.keys() == metrics_row(args.task, 0, ema_decays=args.ema_decay).keys()
+                   for row in rows), "CSV columns do not match the current experiment"
+
+    return start_epoch, rows, checkpoint.get("best_metrics", {}).copy()
+
+
+def update_best_metrics(args, row, best_metrics, predictors):
+    if not args.eval or not args.save_best or args.task == "generation":
+        return []
+
+    classification = args.task == "classification"
+    metric = "test_metric (top1)" if classification else "val_metric (perplexity)"
+    names = []
+
+    for label, decay, _ in predictors:
+        name = label if decay is None else f"{label}_{decay}"
+        key = metric if decay is None else f"{metric}_ema_{decay}"
+        score = row.get(key)
+        previous = best_metrics.get(name, -math.inf if classification else math.inf)
+        if score is not None and math.isfinite(score) and (score > previous if classification else score < previous):
+            best_metrics[name] = score
+            names.append(f"best_{name}.pth")
+
+    return names
+
+
+def save_checkpoints(args, epoch, periodic, best_names, best_metrics, **kwargs):
+    save = periodic or bool(best_names)
+
+    # Rank zero decides whether a best-only checkpoint is needed.
+    if args.parallel and not periodic and args.eval and args.save_best and args.task != "generation":
+        flags = [save]
+        dist.broadcast_object_list(flags, src=0)
+        save = flags[0]
+
+    if not save:
+        return
+
+    rank_rng = capture_rng(kwargs["device"], kwargs["train_loader"])
+    rng_states = [rank_rng]
+    if args.parallel:
+        rng_states = [None] * dist.get_world_size() if dist_util.is_main_process() else None
+        dist.gather_object(rank_rng, rng_states, dst=0)
+
+    if dist_util.is_main_process():
+        state = dict(
+            epoch=epoch,
+            model=unwrap_model(kwargs["model"]).state_dict(),
+            ema=[ema.state_dict() for ema in kwargs["ema_models"]],
+            optimizers=[optimizer.state_dict() for optimizer in kwargs["optimizers"]],
+            schedulers=[scheduler.state_dict() for scheduler in kwargs["schedulers"]],
+            scaler=kwargs["trainer"].scaler.state_dict(),
+            rng_states=rng_states,
+            best_metrics=best_metrics,
+        )
+        if periodic:
+            save_checkpoint(args, epoch, state)
+        for name in best_names:
+            save_checkpoint(args, epoch, state, name=name)
+
+    dist_util.dist_barrier()

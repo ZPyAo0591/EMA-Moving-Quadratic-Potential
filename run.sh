@@ -2,9 +2,9 @@
 set -e
 cd "$(dirname "$0")"
 
-common="--total_epoch 1 --num_workers 0 --optim adamw --ema_decay 0.99 0.999 --eval True --logdir ./logs/test"
+common="--total_epoch 1 --num_workers 0 --optim adamw --ema_decay 0.99 0.999 --eval True --logdir ./logs"
 cls="--loss cross_entropy --lr 0.001 --batch_size 128"
-gen="--loss mse --lr 0.0001 --batch_size 16 --in_chans 3 --image_size 32 --num_classes 10 --sample_freq 1 --sample_size 8 --sample_steps 1 --solver euler --gen_eval_every 1 --num_samples 64"
+gen="--loss mse --lr 0.0001 --batch_size 16 --in_chans 3 --image_size 32 --num_classes 10 --sample_freq 1 --sample_size 8 --sample_steps 1 --solver euler --eval_every 1 --save_every 1 --num_samples 64"
 lang="--loss cross_entropy --lr 0.001 --batch_size 64 --bptt 35"
 
 cases=(
