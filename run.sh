@@ -6,6 +6,7 @@ common="--total_epoch 1 --num_workers 0 --optim adamw --ema_decay 0.99 0.999 --e
 cls="--loss cross_entropy --lr 0.001 --batch_size 128"
 gen="--loss mse --lr 0.0001 --batch_size 16 --in_chans 3 --image_size 32 --num_classes 10 --sample_freq 1 --sample_size 8 --sample_steps 1 --solver euler --eval_every 1 --save_every 1 --num_samples 64"
 lang="--loss cross_entropy --lr 0.001 --batch_size 64 --bptt 35"
+gpt="--loss cross_entropy --lr 0.0003 --batch_size 32 --bptt 128 --block_size 1024"
 
 cases=(
     "--task classification --dataset cifar10 --model resnet18 --in_chans 3 --image_size 32 --num_classes 10 $cls"
@@ -17,7 +18,11 @@ cases=(
     "--task generation --dataset cifar10 --model dit_s --patch_size 4 --class_cond False $gen"
     "--task generation --dataset cifar10 --model dit_s --patch_size 4 --class_cond True --drop_label_prob 0.1 $gen"
     "--task language --dataset ptb --model lstm_200 $lang"
-    "--task language --dataset text --data_dir ./data/text --model lstm_200 $lang"
+    "--task language --dataset ptb --model gpt2_tiny $gpt"
+    "--task language --dataset wikitext2 --model gpt2_tiny --tie_weights True $gpt"
+    "--task language --dataset wikitext2 --model gpt2_mini --tie_weights True $gpt"
+    "--task language --dataset wikitext103 --model gpt2_tiny --tie_weights True $gpt"
+
 )
 
 failed=0

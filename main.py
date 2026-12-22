@@ -36,7 +36,7 @@ def parse_args(argv=None):
     parser.add_argument("--task", type=str, default="classification", choices=["classification", "generation", "language"], help="Training task")
 
     # Dataset
-    parser.add_argument("--dataset", type=str, default="cifar10", choices=["mnist", "cifar10", "cifar100", "ptb", "wikitext2", "wikitext103", "text"], help="Dataset to train on")
+    parser.add_argument("--dataset", type=str, default="cifar10", choices=["mnist", "cifar10", "cifar100", "ptb", "wikitext2", "wikitext103"], help="Dataset to train on")
     parser.add_argument("--data_dir", type=str, default="./data", help="Path to the dataset directory")
     parser.add_argument("--augmentation", type=str, default="standard", choices=["standard", "none"], help="Data augmentation")
     parser.add_argument("--seed", type=int, default=0, help="Random seed")

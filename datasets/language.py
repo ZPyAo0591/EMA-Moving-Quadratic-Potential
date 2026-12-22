@@ -4,7 +4,7 @@ import torch
 from torchvision.datasets.utils import check_integrity, download_url
 
 
-LANGUAGE_DATASETS = ("text", "ptb", "wikitext2", "wikitext103")
+LANGUAGE_DATASETS = ("ptb", "wikitext2", "wikitext103")
 PTB_URL = "https://raw.githubusercontent.com/wojzaremba/lstm/master/data"
 PTB_MD5 = {
     "train": "f26c4b92c5fdc7b3f8c7cdcb991d8420",
@@ -47,9 +47,7 @@ class WordCorpus:
 
     def __init__(self, dataset, data_dir):
         self.dataset = dataset
-        self.root = Path(data_dir)
-        if dataset != "text":
-            self.root /= dataset
+        self.root = Path(data_dir) / dataset
         self.vocab = {"<unk>": 0, "<eos>": 1}
         self.train_ids = self.encode("train", grow=True)
 
@@ -74,8 +72,6 @@ class WordCorpus:
                     stream.write(text if text.endswith("\n") else f"{text}\n")
 
     def split_path(self, split):
-        if self.dataset == "text":
-            return self.root / f"{split}.txt"
         if self.dataset in WIKITEXT_CONFIGS:
             path = self.root / f"wiki.{split}.tokens"
             if not path.exists():

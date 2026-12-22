@@ -26,9 +26,6 @@ def load_cifar100(args, device, train_generator=None, *, split=None):
     return _load_images("cifar100", args, device, train_generator, split)
 
 
-def load_text(args, *, split=None):
-    return _load_language("text", args, split)
-
 
 def load_ptb(args, *, split=None):
     return _load_language("ptb", args, split)
@@ -63,8 +60,6 @@ def load_dataset(args, device, train_generator=None, *, split=None):
         return load_cifar10(args, device, train_generator, split=split)
     if args.dataset == "cifar100":
         return load_cifar100(args, device, train_generator, split=split)
-    if args.dataset == "text":
-        return load_text(args, split=split)
     if args.dataset == "ptb":
         return load_ptb(args, split=split)
     if args.dataset == "wikitext2":
