@@ -26,11 +26,7 @@ def generate_logdir(args):
     logdir = None
     if dist_util.is_main_process():
         timestamp = datetime.now().strftime("%Y%m%d-%H%M%S-%f")
-        folder = Path(args.logdir) / args.task / args.dataset / args.model
-        if args.task == "generation":
-            condition = f"conditional_drop_{args.drop_label_prob:g}" if args.class_cond else "unconditional"
-            folder = folder / condition
-        folder = folder / args.optim / f"lr_{args.lr:g}_bs_{args.batch_size}_seed_{args.seed}" / timestamp
+        folder = Path(args.logdir) / args.task / f"{args.dataset}_{args.model}_{timestamp}"
         logdir = str(folder.resolve())
         args.logdir = logdir
         folder.mkdir(parents=True, exist_ok=False)
