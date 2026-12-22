@@ -48,7 +48,7 @@ class TimeResidualBlock(nn.Module):
 
 class UNet(nn.Module):
     def __init__(self, in_channels=None, image_size=32, model_channels=128, *, channel_mult=None,
-                 attention_levels=None, groups=32, num_heads=4, dropout=0.0, channels=None):
+                 attention_levels=None, groups=32, num_heads=4, dropout=0.0, channels=None, num_classes=0, drop_label_prob=0.0):
         super().__init__()
         if in_channels is None:
             in_channels = 3 if channels is None else channels
@@ -79,10 +79,17 @@ class UNet(nn.Module):
 
         self.image_size = image_size
         self.model_channels = model_channels
+        self.num_classes = num_classes
+        self.drop_label_prob = drop_label_prob
+        assert num_classes >= 0 and 0.0 <= drop_label_prob <= 1.0
+        assert num_classes > 0 or drop_label_prob == 0.0
 
         time_dim = 4 * model_channels
         self.stem = nn.Conv2d(in_channels, widths[0], 3, padding=1)
         self.time_embed = nn.Sequential(nn.Linear(model_channels, time_dim), nn.SiLU(), nn.Linear(time_dim, time_dim))
+
+        if num_classes > 0:
+            self.label_emb = nn.Embedding(num_classes + int(drop_label_prob > 0), time_dim)
 
         self.encoder = nn.ModuleList()
         self.decoder = nn.ModuleList()
@@ -124,13 +131,24 @@ class UNet(nn.Module):
 
         return self.time_embed(features.to(self.time_embed[0].weight.dtype))
 
-    def forward(self, x, t):
+    def token_drop(self, y):
+        drop_ids = torch.rand(y.shape[0], device=y.device) < self.drop_label_prob
+        return torch.where(drop_ids, self.num_classes, y)
+
+    def forward(self, x, t, y=None):
         if x.ndim != 4 or x.shape[-2:] != (self.image_size, self.image_size):
             raise ValueError(f"Expected x with shape (batch, channels, {self.image_size}, {self.image_size})")
         if t.shape != (x.shape[0],):
             raise ValueError("Expected one continuous timestep per image")
 
+        assert (y is not None) == (self.num_classes > 0), "Specify y only for class-conditional UNet"
         time = self.embed_time(t)
+        if self.num_classes > 0:
+            assert y.shape == (x.shape[0],)
+            if self.training and self.drop_label_prob > 0:
+                y = self.token_drop(y)
+            time = time + self.label_emb(y)
+
         stem = self.stem(x)
         h = stem
         skips = []
@@ -168,19 +186,19 @@ def _unet_at_size(size, **kwargs):
 
 
 def UNet_32(**kwargs):
-    return _unet_at_size(32, **kwargs)
+    return _unet_at_size(32, channel_mult=(1, 2, 2, 2), attention_levels=(1, 2), **kwargs)
 
 
 def UNet_64(**kwargs):
-    return _unet_at_size(64, **kwargs)
+    return _unet_at_size(64, channel_mult=(1, 1, 2, 2, 2), attention_levels=(2, 3), **kwargs)
 
 
 def UNet_128(**kwargs):
-    return _unet_at_size(128, **kwargs)
+    return _unet_at_size(128, channel_mult=(1, 1, 1, 2, 2, 2), attention_levels=(3, 4), **kwargs)
 
 
 def UNet_256(**kwargs):
-    return _unet_at_size(256, **kwargs)
+    return _unet_at_size(256, channel_mult=(1, 1, 1, 1, 2, 2, 2), attention_levels=(4, 5), **kwargs)
 
 
 UNet32, UNet64, UNet128, UNet256 = UNet_32, UNet_64, UNet_128, UNet_256

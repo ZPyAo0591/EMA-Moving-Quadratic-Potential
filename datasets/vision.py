@@ -23,13 +23,16 @@ def image_transform(args, training, *, dataset_name=None):
         if args.task == "classification":
             pipeline.append(transforms.RandomCrop(image_size, padding=4))
         pipeline.append(transforms.RandomHorizontalFlip())
+    input_size = getattr(args, "input_size", None)
+    if input_size is not None and input_size != image_size:
+        pipeline.append(transforms.Resize((input_size, input_size)))
     return transforms.Compose([*pipeline, transforms.ToTensor(), transforms.Normalize(mean, std)])
 
 
 def open_image_split(args, split, transform, *, dataset_name=None):
     dataset_name = args.dataset if dataset_name is None else dataset_name
     dataset_class = IMAGE_DATASETS[dataset_name][0]
-    return dataset_class(args.data_dir, train=split == "train", transform=transform, download=args.download)
+    return dataset_class(args.data_dir, train=split == "train", transform=transform, download=True)
 
 
 def validation_indices(train_size, val_size, split_seed):
@@ -74,7 +77,7 @@ def build_image_loaders(args, device, train_generator, *, dataset_name=None):
         probe = torch.stack(images).to(device), torch.tensor(labels, device=device)
 
     _, channels, image_size, num_classes, _, _ = IMAGE_DATASETS[dataset_name]
-    return train_loader, val_loader, test_loader, probe, channels, image_size, num_classes
+    return train_loader, val_loader, test_loader, probe, channels, getattr(args, "input_size", None) or image_size, num_classes
 
 
 def build_image_eval_loader(args, split, device, *, dataset_name=None):
@@ -93,16 +96,19 @@ def build_image_eval_loader(args, split, device, *, dataset_name=None):
 
     generator = torch.Generator().manual_seed(args.split_seed)
     _, channels, image_size, num_classes, _, _ = IMAGE_DATASETS[dataset_name]
-    return image_loader(args, dataset, device, generator), channels, image_size, num_classes
+    return image_loader(args, dataset, device, generator), channels, getattr(args, "input_size", None) or image_size, num_classes
 
 
 class ReferenceImages(Dataset):
     """Unaugmented official RGB images for generation metrics."""
 
-    def __init__(self, dataset, data_dir, split, download):
-        dataset_class = IMAGE_DATASETS[dataset][0]
+    def __init__(self, dataset, data_dir, split, *, image_size=None):
+        dataset_class, _, native_size, *_ = IMAGE_DATASETS[dataset]
+        transform = transforms.PILToTensor()
+        if image_size is not None and image_size != native_size:
+            transform = transforms.Compose([transforms.Resize((image_size, image_size)), transform])
         self.images = dataset_class(
-            data_dir, train=split == "train", transform=transforms.PILToTensor(), download=download
+            data_dir, train=split == "train", transform=transform, download=True
         )
 
     def __len__(self):

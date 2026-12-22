@@ -36,12 +36,11 @@ class TextBatches:
 class WordCorpus:
     """Encode all splits using the vocabulary built from the training file."""
 
-    def __init__(self, dataset, data_dir, download):
+    def __init__(self, dataset, data_dir):
         self.dataset = dataset
         self.root = Path(data_dir)
         if dataset == "ptb":
             self.root /= "ptb"
-        self.download = download
         self.vocab = {"<unk>": 0, "<eos>": 1}
         self.train_ids = self.encode("train", grow=True)
 
@@ -53,10 +52,7 @@ class WordCorpus:
         checksum = PTB_MD5[split]
         if check_integrity(str(path), checksum):
             return path
-        if self.download:
-            download_url(f"{PTB_URL}/{filename}", str(self.root), filename=filename, md5=checksum)
-        else:
-            raise FileNotFoundError(f"Expected the verified PTB split at {path} in the shared data directory.")
+        download_url(f"{PTB_URL}/{filename}", str(self.root), filename=filename, md5=checksum)
         return path
 
     def encode(self, split, grow=False):
@@ -77,13 +73,13 @@ class WordCorpus:
 
 def build_language_loaders(args, *, dataset_name=None):
     dataset_name = args.dataset if dataset_name is None else dataset_name
-    corpus = WordCorpus(dataset_name, args.data_dir, args.download)
+    corpus = WordCorpus(dataset_name, args.data_dir)
     train, val, test = (corpus.batches(split, args.batch_size, args.bptt) for split in ("train", "valid", "test"))
     return train, val, test, None, 0, 0, len(corpus.vocab)
 
 
 def build_language_eval_loader(args, split, *, dataset_name=None):
     dataset_name = args.dataset if dataset_name is None else dataset_name
-    corpus = WordCorpus(dataset_name, args.data_dir, args.download)
+    corpus = WordCorpus(dataset_name, args.data_dir)
     data = corpus.batches({"val": "valid", "test": "test"}[split], args.batch_size, args.bptt)
     return data, 0, 0, len(corpus.vocab)

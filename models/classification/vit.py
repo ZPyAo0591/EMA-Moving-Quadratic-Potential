@@ -1,11 +1,12 @@
 import torch
 from torch import nn
-from timm.models.vision_transformer import Attention, Mlp, PatchEmbed
 
 
 class ViTBlock(nn.Module):
     def __init__(self, hidden_size, num_heads, mlp_ratio=4):
         super().__init__()
+        from timm.models.vision_transformer import Attention, Mlp
+
         self.norm1 = nn.LayerNorm(hidden_size, eps=1e-6)
         self.attn = Attention(hidden_size, num_heads=num_heads, qkv_bias=True)
         self.norm2 = nn.LayerNorm(hidden_size, eps=1e-6)
@@ -21,6 +22,8 @@ class VisionTransformer(nn.Module):
         super().__init__()
         if patch_size < 1 or image_size % patch_size:
             raise ValueError("ViT patch size must divide the image size")
+
+        from timm.models.vision_transformer import PatchEmbed
 
         self.patch_embed = PatchEmbed(img_size=image_size, patch_size=patch_size, in_chans=in_channels, embed_dim=hidden_size)
         self.cls_token = nn.Parameter(torch.zeros(1, 1, hidden_size))

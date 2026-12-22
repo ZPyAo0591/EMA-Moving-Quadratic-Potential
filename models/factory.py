@@ -41,8 +41,12 @@ _LSTM_FACTORIES = {"lstm": LSTM, **{name.lower().replace("-", "_"): model for na
 # CLI options and the original dimensions used in saved runs.
 TASK_MODELS = {
     "classification": (*_INPUT_SIZE_MODELS, *_CNN_MODELS, *VIT_VARIANTS),
-    "flow": ("unet", *_DIT_FACTORIES),
-    "language": ("lstm",),
+    "generation": (*_UNET_FACTORIES, *_DIT_FACTORIES),
+    "language": (*_LSTM_FACTORIES,),
+}
+MODEL_CONSTRUCTORS = {
+    **_INPUT_SIZE_MODELS, **_CNN_MODELS, **VIT_VARIANTS,
+    **_UNET_FACTORIES, **_DIT_FACTORIES, **_LSTM_FACTORIES,
 }
 DIT_DEFAULTS = {"dit_hidden_size": 192, "dit_depth": 6, "dit_num_heads": 3}
 _DIT_PRESETS = {
@@ -86,11 +90,15 @@ def build_model(args, channels, num_classes, image_size=None):
     name = canonical_model_name(args.model)
     image_args = {} if image_size is None else {"image_size": image_size}
     if name in _UNET_FACTORIES:
-        return _UNET_FACTORIES[name](in_channels=channels, model_channels=getattr(args, "model_channels", 128), **image_args)
+        class_cond = getattr(args, "class_cond", False)
+        return _UNET_FACTORIES[name](in_channels=channels, num_classes=num_classes if class_cond else 0,
+                                     drop_label_prob=getattr(args, "drop_label_prob", 0.1) if class_cond else 0.0, **image_args)
     if name in _DIT_FACTORIES:
         model_args = {
             "in_channels": channels, "patch_size": getattr(args, "dit_patch_size", 2),
-            "num_classes": 1, "class_dropout_prob": 0.0, "time_scale": 1000.0, **image_args,
+            "num_classes": num_classes if getattr(args, "class_cond", False) else 1,
+            "class_dropout_prob": getattr(args, "drop_label_prob", 0.1) if getattr(args, "class_cond", False) else 0.0,
+            "time_scale": 1000.0, **image_args,
         }
         config = dit_config(args)
         if name == "dit":

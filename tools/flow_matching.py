@@ -1,5 +1,4 @@
 import torch
-from torchdiffeq import odeint
 
 
 class FlowMatching:
@@ -49,21 +48,18 @@ class FlowMatching:
         return torch.cat((guided, guided), dim=0)
 
     @torch.no_grad()
-    def ode_sample(
+    def sample(
         self, model, noise, device, num_steps=50, solver="dopri5",
         *, guidance_scale=None, **model_kwargs
     ):
         """For CFG, duplicate the initial noise and order kwargs as cond, uncond."""
-        timesteps = torch.linspace(1.0, 0.0, num_steps, device=device)
+        from torchdiffeq import odeint
+
+        num_points = 2 if solver == "dopri5" else num_steps + 1
+        timesteps = torch.linspace(1.0, 0.0, num_points, device=device)
 
         def drift(time, x):
             t = time.to(x).expand(x.shape[0])
             return self.forward_with_cfg(model, x, t, guidance_scale, **model_kwargs)
 
         return odeint(drift, noise, timesteps, method=solver, rtol=self.rtol, atol=self.atol)[-1]
-
-    def sample(
-        self, model, noise, device, num_steps=50, solver="dopri5",
-        *, guidance_scale=None, **model_kwargs
-    ):
-        return self.ode_sample(model, noise, device, num_steps, solver, guidance_scale=guidance_scale, **model_kwargs)

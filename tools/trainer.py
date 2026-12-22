@@ -1,4 +1,5 @@
 from contextlib import nullcontext
+from itertools import islice
 
 import torch
 
@@ -12,7 +13,10 @@ class Trainer:
         self.device = device
         self.model = model
         self.ema_model = ema_model
-        self.optimizer = optimizer
+        self.optimizers = [optimizer] if isinstance(optimizer, torch.optim.Optimizer) else optimizer
+        self.parameters = [
+            parameter for item in self.optimizers for group in item.param_groups for parameter in group["params"]
+        ]
         self.train_loader = train_loader
         self.pbar = pbar
         self.criterion = criterion
@@ -21,6 +25,7 @@ class Trainer:
         self.datalooper = None
         self.hidden = None
         self.did_step = False
+        self.last_count = 0
         self.scaler = torch.amp.GradScaler(
             device.type, enabled=args.amp and args.precision == torch.float16
         )
@@ -32,10 +37,6 @@ class Trainer:
         self.datalooper = iter(self.train_loader)
         self.hidden = None
 
-    def _get_next_batch(self):
-        inputs, targets = next(self.datalooper)
-        return inputs.to(self.device, non_blocking=True), targets
-
     def _compute_loss(self, inputs, targets):
         output, target, hidden = self.criterion.get_output_and_target(
             self.model, inputs, targets, self.hidden
@@ -43,46 +44,59 @@ class Trainer:
         self.hidden = tuple(state.detach() for state in hidden) if hidden is not None else None
         return self.criterion(output, target)
 
-    def _apply_gradient_clipping(self):
-        if self.args.grad_clip:
-            self.scaler.unscale_(self.optimizer)
-            parameters = [p for group in self.optimizer.param_groups for p in group["params"]]
-            torch.nn.utils.clip_grad_norm_(parameters, self.args.grad_clip)
-
-    def _update_ema(self):
-        if self.ema_model is not None:
-            self.ema_model.update(self.model)
+    def _step_optimizers(self):
+        multiple_with_scaling = len(self.optimizers) > 1 and self.scaler.is_enabled()
+        if self.args.grad_clip is not None or multiple_with_scaling:
+            for optimizer in self.optimizers:
+                self.scaler.unscale_(optimizer)
+        if multiple_with_scaling:
+            # GradScaler skips each optimizer independently. Skip both on overflow.
+            finite = torch.stack([
+                parameter.grad.isfinite().all() for parameter in self.parameters if parameter.grad is not None
+            ]).all()
+            if not finite.item():
+                self.scaler.update()
+                return False
+        if self.args.grad_clip is not None:
+            torch.nn.utils.clip_grad_norm_(self.parameters, self.args.grad_clip)
+        previous_scale = self.scaler.get_scale()
+        for optimizer in self.optimizers:
+            self.scaler.step(optimizer)
+        self.scaler.update()
+        return self.scaler.get_scale() >= previous_scale
 
     def train_step(self, step):
         self.did_step = False
         remaining = len(self.train_loader) - step * self.grad_accumulation
         num_batches = min(self.grad_accumulation, remaining)
-        if num_batches <= 0:
+        batches = list(islice(self.datalooper, num_batches)) if num_batches > 0 else []
+        if not batches:
             raise StopIteration
 
+        counts = [
+            targets.numel() if self.criterion.task == "language" else inputs.size(0)
+            for inputs, targets in batches
+        ]
+        self.last_count = sum(counts)
         self.model.train()
         self.model.zero_grad(set_to_none=True)
         total_loss = torch.zeros((), device=self.device, dtype=torch.float32)
 
-        for batch_idx in range(num_batches):
+        for batch_idx, ((inputs, targets), count) in enumerate(zip(batches, counts, strict=True)):
             sync_context = (
-                self.model.no_sync() if self.args.parallel and batch_idx < num_batches - 1
+                self.model.no_sync() if self.args.parallel and batch_idx < len(batches) - 1
                 else nullcontext()
             )
             with sync_context:
                 with torch.autocast(self.device.type, dtype=self.args.precision, enabled=self.args.amp):
-                    loss = self._compute_loss(*self._get_next_batch()) / num_batches
+                    inputs = inputs.to(self.device, non_blocking=True)
+                    loss = self._compute_loss(inputs, targets) * (count / self.last_count)
                 self.scaler.scale(loss).backward()
             total_loss += loss.detach().float()
 
-        self._apply_gradient_clipping()
-        previous_scale = self.scaler.get_scale()
-        self.scaler.step(self.optimizer)
-        self.scaler.update()
-        self.did_step = self.scaler.get_scale() >= previous_scale
-
-        if self.did_step:
-            self._update_ema()
+        self.did_step = self._step_optimizers()
+        if self.did_step and self.ema_model is not None:
+            self.ema_model.update(self.model)
 
         loss_value = total_loss.item()
         if self.pbar is not None:

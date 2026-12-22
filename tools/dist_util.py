@@ -1,112 +1,80 @@
-"""
-Helpers for distributed training.
-"""
+"""Distributed training helpers for Python and torchrun launches."""
 
-import io
 import os
-import socket
+from collections.abc import Iterable
 
-#import blobfile as bf
-#from mpi4py import MPI
-import torch as th
+import torch
 import torch.distributed as dist
 
-# Change this to reflect your cluster layout.
-# The GPU for a given rank is (rank % GPUS_PER_NODE).
-#GPUS_PER_NODE = 8
 
-SETUP_RETRY_COUNT = 3
+def _is_dist_initialized() -> bool:
+    return dist.is_available() and dist.is_initialized()
 
-def is_main_process():
-    """Helper function to check if the current process is the main one."""
-    # If the distributed environment is not initialised, it returns True, because in single card mode, 
-    # the current process is the master process.
-    if not dist.is_available() or not dist.is_initialized():
-        return True
-    # In a multi-card distributed environment, only the process with a rank of 0 is the master process
-    return dist.get_rank() == 0
 
-def dist_barrier():
-    if dist.is_available() and dist.is_initialized():
-        dist.barrier()
-        
-def setup_dist():
-    """
-    Setup a distributed process group.
-    """
-    if dist.is_initialized():
+def setup_dist() -> None:
+    """Initialize the process group when launched with torchrun."""
+    if _is_dist_initialized():
         return
 
-    # Dynamically get the number of GPUs
-    visible_devices = os.getenv("CUDA_VISIBLE_DEVICES", "")
-    GPUS_PER_NODE = len(visible_devices.split(",")) if visible_devices else th.cuda.device_count()
+    rank = os.environ.get("RANK")
+    world_size = os.environ.get("WORLD_SIZE")
 
-    local_rank = int(os.getenv('LOCAL_RANK', 0))
-    th.cuda.set_device(local_rank)
+    if rank is None and world_size is None:
+        return
+    if rank is None or world_size is None:
+        raise RuntimeError("RANK and WORLD_SIZE must be set together.")
+    if not dist.is_available():
+        raise RuntimeError("This PyTorch build does not support distributed training.")
 
-    os.environ["MASTER_ADDR"] = os.getenv("MASTER_ADDR", "127.0.0.1")  
-    os.environ["MASTER_PORT"] = os.getenv("MASTER_PORT", "12345")  
+    backend = "gloo"
+    if torch.cuda.is_available():
+        local_rank = os.environ.get("LOCAL_RANK")
+        if local_rank is None:
+            raise RuntimeError("LOCAL_RANK must be set for distributed CUDA training.")
 
-    # Setting RANK and WORLD_SIZE
-    os.environ["RANK"] = os.getenv("RANK", str(local_rank))  
-    os.environ["WORLD_SIZE"] = os.getenv("WORLD_SIZE", str(GPUS_PER_NODE))  
+        device_index = int(local_rank)
+        device_count = torch.cuda.device_count()
+        if not 0 <= device_index < device_count:
+            raise RuntimeError(
+                f"LOCAL_RANK={device_index} is invalid with {device_count} "
+                "visible CUDA devices."
+            )
 
-    # Initialise process group, use nccl for GPU communication
-    dist.init_process_group(backend="nccl", init_method="env://")
+        torch.cuda.set_device(device_index)
+        backend = "nccl"
 
-def cleanup_dist():
-    """
-    Cleanup a distributed process group.
-    """
-    if dist.is_available() and dist.is_initialized():
+    dist.init_process_group(backend=backend, init_method="env://")
+
+
+def cleanup_dist() -> None:
+    """Destroy the process group if it was initialized."""
+    if _is_dist_initialized():
         dist.destroy_process_group()
-        
-def dev():
-    """
-    Get the device to use for torch.distributed.
-    """
-    if th.cuda.is_available():
-        return th.device(f"cuda")
-    return th.device("cpu")
 
 
-# def load_state_dict(path, **kwargs):
-#     """
-#     Load a PyTorch file without redundant fetches across MPI ranks.
-#     """
-#     chunk_size = 2 ** 30  # MPI has a relatively small size limit
-#     if MPI.COMM_WORLD.Get_rank() == 0:
-#         with bf.BlobFile(path, "rb") as f:
-#             data = f.read()
-#         num_chunks = len(data) // chunk_size
-#         if len(data) % chunk_size:
-#             num_chunks += 1
-#         MPI.COMM_WORLD.bcast(num_chunks)
-#         for i in range(0, len(data), chunk_size):
-#             MPI.COMM_WORLD.bcast(data[i : i + chunk_size])
-#     else:
-#         num_chunks = MPI.COMM_WORLD.bcast(None)
-#         data = bytes()
-#         for _ in range(num_chunks):
-#             data += MPI.COMM_WORLD.bcast(None)
-#
-#     return th.load(io.BytesIO(data), **kwargs)
+def is_main_process() -> bool:
+    """Return whether this is global rank zero or a standalone process."""
+    return not _is_dist_initialized() or dist.get_rank() == 0
 
 
-def sync_params(params):
-    """
-    Synchronize a sequence of Tensors across ranks from rank 0.
-    """
-    for p in params:
-        with th.no_grad():
-            dist.broadcast(p, 0)
+def dist_barrier() -> None:
+    """Wait for all ranks when a process group is active."""
+    if _is_dist_initialized():
+        dist.barrier()
 
 
-def _find_free_port():
-    try:
-        s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        s.bind(("", 0))
-        s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        return s.getsockname()[1]
-    finally:
-        s.close()
+def dev() -> torch.device:
+    """Return the CUDA device selected for this process, or CPU."""
+    if torch.cuda.is_available():
+        return torch.device("cuda", torch.cuda.current_device())
+    return torch.device("cpu")
+
+
+@torch.no_grad()
+def sync_params(params: Iterable[torch.Tensor]) -> None:
+    """Broadcast parameters from global rank zero to every rank."""
+    if not _is_dist_initialized():
+        return
+
+    for param in params:
+        dist.broadcast(param, src=0)

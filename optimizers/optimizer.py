@@ -46,5 +46,5 @@ def create_optimizer(args, model):
         adjust_lr_fn="match_rms_adamw",
     )]
     if adam_params:
-        optimizers.append(torch.optim.AdamW(adam_params, lr=args.adamw_lr, **adam_options))
+        optimizers.append(torch.optim.AdamW(adam_params, lr=args.lr, **adam_options))
     return optimizers

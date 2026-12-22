@@ -1,41 +1,37 @@
 import argparse
 import csv
-import json
 import os
 import random
 import shutil
-from copy import copy
 from datetime import datetime
 from pathlib import Path
-from tempfile import NamedTemporaryFile
 
 import numpy as np
 import torch
 import torch.distributed as dist
+import yaml
 
 from . import dist_util
 
 
-def str2bool(value):
-    if isinstance(value, bool):
-        return value
-    if isinstance(value, str):
-        value = value.strip().lower()
-        if value in ("yes", "true", "t", "y", "1"):
-            return True
-        if value in ("no", "false", "f", "n", "0"):
-            return False
+def str2bool(v):
+    if isinstance(v, bool):
+        return v
+    if v.lower() in ("yes", "true", "t", "y", "1"):
+        return True
+    if v.lower() in ("no", "false", "f", "n", "0"):
+        return False
     raise argparse.ArgumentTypeError("Boolean value expected.")
 
 
-def snapshot_python_sources(args, project_root=None):
-    root = Path(project_root or Path(__file__).resolve().parents[1]).resolve()
+def snapshot_python_sources(args):
+    root = Path(__file__).resolve().parents[1]
     logdir = Path(args.logdir).resolve()
     destination = logdir / "code"
+    logs_root = logdir.parent
 
-    excluded = logdir
-    if logdir.parent != root and logdir.parent.is_relative_to(root):
-        excluded = logdir.parent
+    # Exclude previous runs without excluding the project itself.
+    excluded = logs_root if root in logs_root.parents else logdir
 
     for folder, dirs, files in os.walk(root):
         folder = Path(folder)
@@ -43,140 +39,141 @@ def snapshot_python_sources(args, project_root=None):
             name for name in dirs
             if not name.startswith(".")
             and name not in ("__pycache__", "venv", "site-packages")
-            and not (folder / name).is_relative_to(excluded)
+            and folder / name != excluded
         ]
         for name in files:
-            source = folder / name
-            if source.suffix not in (".py", ".cpp", ".cu") or source.is_symlink():
+            src = folder / name
+            if src.suffix not in (".py", ".cpp", ".cu") or src.is_symlink():
                 continue
-            target = destination / source.relative_to(root)
-            target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(source, target)
-    return destination
+            dst = destination / src.relative_to(root)
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(src, dst)
 
 
-def generate_logdir(args, logdir=None, *, config=None):
-    import yaml
-
-    if logdir is None:
+def generate_logdir(args):
+    logdir = None
+    if dist_util.is_main_process():
         timestamp = datetime.now().strftime("%Y%m%d-%H%M%S-%f")
-        logdir = Path(args.logdir or "runs") / timestamp
-
-    logdir = Path(logdir).resolve()
-    args.logdir = str(logdir)
-    if not dist_util.is_main_process():
-        return logdir
-
-    logdir.mkdir(parents=True, exist_ok=True)
-    if any(logdir.iterdir()):
-        raise ValueError(f"Run directory is not empty: {logdir}")
-
-    config = vars(args) if config is None else config
-    contents = json.dumps(config, indent=2, default=str)
-    (logdir / "config.json").write_text(contents + "\n", encoding="utf-8")
-    with (logdir / "config.yaml").open("w", encoding="utf-8") as stream:
-        yaml.safe_dump(json.loads(contents), stream, sort_keys=False)
-
-    snapshot_python_sources(args)
-    return logdir
+        logdir = str((Path(args.logdir or "logs") / timestamp).resolve())
+        args.logdir = logdir
+        os.makedirs(logdir, exist_ok=False)
+        snapshot_python_sources(args)
+        with open(Path(logdir) / "config.yaml", "w", encoding="utf-8") as f:
+            yaml.safe_dump(vars(args), f, sort_keys=False)
+    if args.parallel:
+        paths = [logdir]
+        dist.broadcast_object_list(paths, src=0)
+        logdir = paths[0]
+    args.logdir = logdir
+    return Path(logdir)
 
 
 def set_random_seed(args, seed):
     rank = dist.get_rank() if args.parallel else 0
     seed = seed + rank
+
     random.seed(seed)
     np.random.seed(seed)
     torch.manual_seed(seed)
-    torch.cuda.manual_seed(seed)
-    torch.cuda.manual_seed_all(seed)
 
     torch.backends.cudnn.deterministic = True
     torch.backends.cudnn.benchmark = False
-    return seed
+
+
+def capture_rng(device, loader):
+    generator = getattr(loader, "generator", None)
+    name, keys, position, has_gauss, gaussian = np.random.get_state()
+
+    # Store NumPy keys as a list for torch.load(weights_only=True).
+    return {
+        "python": random.getstate(),
+        "numpy": (name, keys.tolist(), position, has_gauss, gaussian),
+        "torch": torch.get_rng_state(),
+        "cuda": torch.cuda.get_rng_state(device) if device.type == "cuda" else None,
+        "loader": generator.get_state() if generator is not None else None,
+    }
+
+
+def restore_rng(state, device, loader):
+    random.setstate(state["python"])
+    name, keys, position, has_gauss, gaussian = state["numpy"]
+    np.random.set_state((name, np.asarray(keys, dtype=np.uint32), position, has_gauss, gaussian))
+    torch.set_rng_state(state["torch"])
+
+    if device.type == "cuda" and state["cuda"] is not None:
+        torch.cuda.set_rng_state(state["cuda"], device)
+
+    generator = getattr(loader, "generator", None)
+    if generator is not None and state["loader"] is not None:
+        generator.set_state(state["loader"])
 
 
 def unwrap_model(model):
-    wrappers = (torch.nn.DataParallel, torch.nn.parallel.DistributedDataParallel)
-    return model.module if isinstance(model, wrappers) else model
+    if isinstance(model, torch.nn.parallel.DistributedDataParallel):
+        return model.module
+    return model
 
 
-def load_model_weights(model, weights):
-    model = unwrap_model(model)
-    checkpoint_uses_prefix = weights and all(name.startswith("module.") for name in weights)
-    if checkpoint_uses_prefix and not all(name.startswith("module.") for name in model.state_dict()):
-        weights = copy(weights)
-        torch.nn.modules.utils.consume_prefix_in_state_dict_if_present(weights, "module.")
-    model.load_state_dict(weights)
+def save_checkpoint(args, epoch, state):
+    if dist_util.is_main_process():
+        checkpoint_dir = Path(args.logdir) / "checkpoints"
+        checkpoint_dir.mkdir(parents=True, exist_ok=True)
+        path = checkpoint_dir / f"{args.task}_{args.model}_{args.dataset}_{epoch}.pth"
+        torch.save(state, path)
+        print(f"Checkpoint saved: {path}")
 
 
-def save_checkpoint(path, state):
-    path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-
-    with NamedTemporaryFile(dir=path.parent, suffix=".tmp", delete=False) as file:
-        temp = Path(file.name)
-    try:
-        torch.save(state, temp)
-        temp.replace(path)
-    finally:
-        temp.unlink(missing_ok=True)
-
-
-def load_checkpoint(path, model=None, optimizer=None):
-    state = torch.load(path, map_location="cpu", weights_only=True)
-
-    if model is not None:
-        load_model_weights(model, state["model"])
-    if optimizer is not None:
-        if "optimizer" in state:
-            optimizer_state = state["optimizer"]
-        else:
-            optimizer_state, = state["optimizers"]
-        optimizer.load_state_dict(optimizer_state)
-    return state
+def load_checkpoint(path):
+    checkpoint = torch.load(path, map_location="cpu", weights_only=True)
+    if dist_util.is_main_process():
+        print(f"Checkpoint loaded: {path}")
+    return checkpoint
 
 
 def write_metrics(path, rows):
-    fields = (
-        "epoch", "step", "split", "loss", "top1", "perplexity",
-        "count", "lr", "lr_last", "adamw_lr", "adamw_lr_last", "fid",
-    )
-    temp = path.with_suffix(".tmp")
-    with temp.open("w", encoding="utf-8", newline="") as stream:
-        writer = csv.DictWriter(stream, fieldnames=fields, extrasaction="ignore")
+    if not dist_util.is_main_process() or not rows:
+        return
+    with open(path, "w", encoding="utf-8", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
         writer.writeheader()
         writer.writerows(rows)
-    temp.replace(path)
 
 
+@torch.no_grad()
 def save_samples(args, predictors, image_shape, epoch, device, logdir, *, num_classes=None):
     if not dist_util.is_main_process():
         return
 
     from torchvision.utils import save_image
-
     from .flow_matching import FlowMatching
 
-    solver = getattr(args, "solver", None) or getattr(args, "sample_solver", "euler")
-    num_steps = 2 if solver == "dopri5" else args.sample_steps + 1
     flow = FlowMatching()
-    generator = torch.Generator(device=device).manual_seed(args.seed + 2)
+
+    # Use the same noise and labels at each epoch without changing training RNG.
+    generator = torch.Generator(device=device).manual_seed(args.seed)
     noise = torch.randn((args.sample_size, *image_shape), device=device, generator=generator)
     model_kwargs = {}
     if num_classes is not None:
-        model_kwargs["y"] = torch.randint(num_classes, (args.sample_size,), device=device, generator=generator)
+        model_kwargs["y"] = torch.randint(
+            num_classes, (args.sample_size,), device=device, generator=generator
+        )
+
     folder = Path(logdir) / "samples"
     folder.mkdir(exist_ok=True)
 
     for label, decay, model in predictors:
+        model = unwrap_model(model)
         name = label if decay is None else f"{label}_{decay:g}"
         was_training = model.training
         model.eval()
         try:
-            samples = flow.sample(model, noise, device, num_steps=num_steps, solver=solver, **model_kwargs)
+            samples = flow.sample(
+                model, noise, device, num_steps=args.sample_steps,
+                solver=args.solver, **model_kwargs
+            )
         finally:
             model.train(was_training)
 
-        images = samples.clamp(-1, 1).add(1).mul(0.5)
-        path = folder / f"epoch_{epoch:04d}_{name}.png"
-        save_image(images, path, nrow=min(8, args.sample_size))
+        # Convert training image range [-1, 1] to [0, 1].
+        images = (samples + 1) / 2
+        save_image(images, folder / f"epoch_{epoch:04d}_{name}.png")
