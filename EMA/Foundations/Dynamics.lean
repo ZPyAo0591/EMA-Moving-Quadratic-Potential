@@ -1,16 +1,10 @@
 /-
-Online optimization trajectory and EMA recursion (appendix A, `def:optimization_dynamics`).
+Online optimization trajectory and EMA recursion for a general schedule `β : ℕ → ℝ`
+(appendix A, `def:optimization_dynamics`).
 
-* `online w₀ α u t` is `w_t` defined by `w_{t+1} = w_t - α_t u_t`, `w_0 = w₀`
-  (`eq:optimizer_update`).
-* `ema β w t` is `w̃_t` defined by `w̃_{t+1} = β w̃_t + (1-β) w_{t+1}`, `w̃_0 = w_0`
-  (`eq:ema_update`).
-
-The deterministic recursions are defined on a real vector space `E` (paper: `ℝ^d`),
-with arbitrary real `β` and learning rates `α_t`.
-
-
-
+* `online w₀ α u t` is `w_t` defined by `w_{t+1} = w_t - α_t u_t`, `w_0 = w₀`.
+* `ema β w t` is `w̃_t` defined by `w̃_{t+1} = β_t w̃_t + (1 - β_t) w_{t+1}`, `w̃_0 = w_0`.
+* `lag β w t` is `w̃_t - w_t`.
 -/
 import EMA.Foundations.Weights
 
@@ -39,27 +33,35 @@ lemma online_eq (w₀ : E) (α : ℕ → ℝ) (u : ℕ → E) (t : ℕ) :
   | zero => simp
   | succ t ih => rw [online_succ, ih, sum_range_succ]; abel
 
-/-- EMA of an arbitrary sequence: `w̃_{t+1} = β w̃_t + (1-β) w_{t+1}`, `w̃_0 = w_0`. -/
-def ema (β : ℝ) (w : ℕ → E) : ℕ → E
+/-- EMA of an arbitrary sequence under schedule `β : ℕ → ℝ`:
+`w̃_{t+1} = β_t w̃_t + (1 - β_t) w_{t+1}`, `w̃_0 = w_0`. -/
+def ema (β : ℕ → ℝ) (w : ℕ → E) : ℕ → E
   | 0 => w 0
-  | t + 1 => β • ema β w t + (1 - β) • w (t + 1)
+  | t + 1 => β t • ema β w t + (1 - β t) • w (t + 1)
 
-@[simp] lemma ema_zero (β : ℝ) (w : ℕ → E) : ema β w 0 = w 0 := rfl
+@[simp] lemma ema_zero (β : ℕ → ℝ) (w : ℕ → E) : ema β w 0 = w 0 := rfl
 
-lemma ema_succ (β : ℝ) (w : ℕ → E) (t : ℕ) :
-    ema β w (t + 1) = β • ema β w t + (1 - β) • w (t + 1) := rfl
+lemma ema_succ (β : ℕ → ℝ) (w : ℕ → E) (t : ℕ) :
+    ema β w (t + 1) = β t • ema β w t + (1 - β t) • w (t + 1) := rfl
 
-/-- EMA is linear in the trajectory (used for perturbation trajectories `d_{t,i}`). -/
-lemma ema_sub (β : ℝ) (w v : ℕ → E) (t : ℕ) :
+/-- EMA is linear in the trajectory. -/
+lemma ema_sub (β : ℕ → ℝ) (w v : ℕ → E) (t : ℕ) :
     ema β (fun s => w s - v s) t = ema β w t - ema β v t := by
   induction t with
   | zero => rfl
   | succ t ih => simp only [ema_succ, ih, smul_sub]; abel
 
-/-- Tracking (lag) error `w̃_t - w_t`. -/
-def lag (β : ℝ) (w : ℕ → E) (t : ℕ) : E := ema β w t - w t
+lemma ema_add (β : ℕ → ℝ) (w v : ℕ → E) (t : ℕ) :
+    ema β (fun s => w s + v s) t = ema β w t + ema β v t := by
+  induction t with
+  | zero => rfl
+  | succ t ih => simp only [ema_succ, ih, smul_add]; abel
 
-@[simp] lemma lag_zero (β : ℝ) (w : ℕ → E) : lag β w 0 = 0 := by simp [lag]
+/-- Tracking (lag) error `w̃_t - w_t`. -/
+def lag (β : ℕ → ℝ) (w : ℕ → E) (t : ℕ) : E := ema β w t - w t
+
+@[simp] lemma lag_zero (β : ℕ → ℝ) (w : ℕ → E) : lag β w 0 = 0 := by
+  simp [lag]
 
 end
 

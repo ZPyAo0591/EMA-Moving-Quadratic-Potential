@@ -1,20 +1,13 @@
 /-
-`thm:historical_learning` (appendix D), pathwise clauses.
+`thm:historical_learning` (appendix D), pathwise clauses for general schedules `β : ℕ → ℝ`.
 
-Setting. `z = (x, y) ∈ X × Y`, `ν` is any measure on `X × Y` (the paper's `P` or the empirical
-measure on `S`). Parameters live in a real inner product space `E` (paper `ℝ^d`), predictions in a
-real normed space / inner product space `F` (paper `ℝ^k`). `f x : E → F` is `w ↦ f(x; w)`,
-`ℓp : F → Y → ℝ` is the prediction loss, `𝓛_ν(w) = ∫ ℓp(f(x;w), y) dν(x,y)` (`predRisk`).
-The history `w : ℕ → E` is arbitrary (in particular the online trajectory), `w̃_T = ema β w T`,
-`f̄_T(x) = predAvg β (f x) w T`, `c_T = histMin β w T`.
-
-* `objLag_eq` : `p_T = ∑_{j≤T} q_{T,j} 𝓛(w_j) - 𝓛(w_T)` (telescoping, any `β`, any `𝓛`).
+* `objLag_eq` : `p_T = ∑_{j≤T} q_{T,j} 𝓛(w_j) - 𝓛(w_T)`.
 * `objective_gap` : `eq:objective_gap`.
 * `predDiversity` : `𝒟_T(ν)` (`eq:prediction_diversity`).
-* `prediction_gap` : `eq:prediction_gap` (purely algebraic part, no integrability needed).
-* `historical_learning_gap` : first display of the theorem (`eq:historical_learning`).
-* `historical_learning_improves` : the strict-improvement sufficient condition.
-* `historical_learning_affine` : affine prediction maps give an exact identity.
+* `prediction_gap` : `eq:prediction_gap`.
+* `historical_learning_gap` : `eq:historical_learning`.
+* `historical_learning_improves` : strict-improvement sufficient condition.
+* `historical_learning_affine` : exact identity for affine prediction maps.
 * `predictive_benefit` : `eq:predictive_benefit`.
 -/
 import EMA.Generalization.Defs
@@ -34,36 +27,36 @@ section ObjLag
 
 variable {W : Type*}
 
-/-- Telescoping form of `eq:objective_lag`: `p_T = ∑_{j=0}^T q_{T,j} 𝓛(w_j) - 𝓛(w_T)`. -/
-theorem objLag_eq (β : ℝ) (L : W → ℝ) (w : ℕ → W) (T : ℕ) :
-    objLag β L w T = ∑ j ∈ range (T + 1), weight β T j * L (w j) - L (w T) := by
+/-- Telescoping form of `eq:objective_lag`: `p_T = ∑_{t=0}^T q_{T,t} 𝓛(w_t) - 𝓛(w_T)`. -/
+theorem objLag_eq (β : ℕ → ℝ) (L : W → ℝ) (w : ℕ → W) (T : ℕ) :
+    objLag β L w T = ∑ t ∈ range (T + 1), weight β T t * L (w t) - L (w T) := by
   induction T with
-  | zero => simp [objLag]
+  | zero => simp [objLag, weight, retProd]
   | succ T ih =>
-    have h1 : objLag β L w (T + 1) = β * objLag β L w T + β * (L (w T) - L (w (T + 1))) := by
+    have hsum : objLag β L w (T + 1) =
+        β T * objLag β L w T + β T * (L (w T) - L (w (T + 1))) := by
       unfold objLag
-      rw [sum_range_succ, mul_sum, show T + 1 - T = 1 by omega, pow_one]
+      rw [sum_range_succ, retProd_succ_right β (le_refl T), retProd_self, one_mul, mul_sum]
       congr 1
       refine sum_congr rfl fun t ht => ?_
-      rw [show T + 1 - t = (T - t) + 1 by have := mem_range.1 ht; omega, pow_succ]
+      rw [retProd_succ_right β (Nat.le_of_lt (mem_range.mp ht))]
       ring
-    have h2 : ∑ j ∈ range (T + 1 + 1), weight β (T + 1) j * L (w j)
-        = β * ∑ j ∈ range (T + 1), weight β T j * L (w j) + (1 - β) * L (w (T + 1)) := by
+    have hwt : ∑ t ∈ range (T + 1 + 1), weight β (T + 1) t * L (w t)
+        = β T * ∑ t ∈ range (T + 1), weight β T t * L (w t)
+          + (1 - β T) * L (w (T + 1)) := by
       rw [sum_range_succ, weight_succ_self, mul_sum]
       congr 1
-      refine sum_congr rfl fun j hj => ?_
-      rw [weight_succ_of_le β (Nat.lt_succ_iff.mp (mem_range.mp hj))]
+      refine sum_congr rfl fun t ht => ?_
+      rw [weight_succ_of_le β (Nat.lt_succ_iff.mp (mem_range.mp ht))]
       ring
-    rw [h1, ih, h2]
+    rw [hsum, ih, hwt]
     ring
 
-/-- `eq:objective_gap`: `𝓛(w̃_T) - 𝓛(w_T) = p_T - ∑_t q_{T,t} (𝓛(w_t) - 𝓛(w̃_T))`. -/
-theorem objective_gap (β : ℝ) (L : W → ℝ) (w : ℕ → W) (T : ℕ) (wt : W) :
-    L wt - L (w T)
-      = objLag β L w T - ∑ t ∈ range (T + 1), weight β T t * (L (w t) - L wt) := by
-  rw [objLag_eq]
-  simp only [mul_sub, sum_sub_distrib, ← sum_mul, weight_sum, one_mul]
-  ring
+/-- `eq:objective_gap`: `L(w_T) - L(w̃_T) = (∑ q_{T,t} L(w_t) - L(w̃_T)) - p_T`. -/
+theorem objective_gap (β : ℕ → ℝ) (L : W → ℝ) (w : ℕ → W) (T : ℕ) (wt : W) :
+    L (w T) - L wt
+      = (∑ t ∈ range (T + 1), weight β T t * L (w t) - L wt) - objLag β L w T := by
+  rw [objLag_eq]; ring
 
 end ObjLag
 
@@ -112,15 +105,13 @@ def predRisk (ν : Measure (X × Y)) (ℓp : F → Y → ℝ) (f : X → E → F
   ∫ p, ℓp (f p.1 w) p.2 ∂ν
 
 /-- Historical prediction diversity `𝒟_T(ν)` (`eq:prediction_diversity`). -/
-def predDiversity (ν : Measure (X × Y)) (ℓp : F → Y → ℝ) (f : X → E → F) (β : ℝ) (w : ℕ → E)
+def predDiversity (ν : Measure (X × Y)) (ℓp : F → Y → ℝ) (f : X → E → F) (β : ℕ → ℝ) (w : ℕ → E)
     (T : ℕ) : ℝ :=
   ∑ t ∈ range (T + 1), weight β T t * predRisk ν ℓp f (w t)
     - ∫ p, ℓp (predAvg β (f p.1) w T) p.2 ∂ν
 
-/-- Algebraic part of `eq:prediction_gap`:
-`𝓛_ν(w̃_T) - 𝓛_ν(w_T) - p_T(ν) + 𝒟_T(ν) = 𝓛_ν(w̃_T) - ∫ ℓp(f̄_T(x), y) dν`. No integrability
-is needed. -/
-theorem prediction_gap_alg (ν : Measure (X × Y)) (ℓp : F → Y → ℝ) (f : X → E → F) (β : ℝ)
+/-- Algebraic part of `eq:prediction_gap`. -/
+theorem prediction_gap_alg (ν : Measure (X × Y)) (ℓp : F → Y → ℝ) (f : X → E → F) (β : ℕ → ℝ)
     (w : ℕ → E) (T : ℕ) :
     predRisk ν ℓp f (ema β w T) - predRisk ν ℓp f (w T)
         - objLag β (predRisk ν ℓp f) w T + predDiversity ν ℓp f β w T
@@ -128,9 +119,8 @@ theorem prediction_gap_alg (ν : Measure (X × Y)) (ℓp : F → Y → ℝ) (f :
   rw [objLag_eq, predDiversity]
   ring
 
-/-- `eq:prediction_gap` (both lines), given integrability of the two integrands of the last
-integral. -/
-theorem prediction_gap (ν : Measure (X × Y)) (ℓp : F → Y → ℝ) (f : X → E → F) (β : ℝ)
+/-- `eq:prediction_gap` (both lines). -/
+theorem prediction_gap (ν : Measure (X × Y)) (ℓp : F → Y → ℝ) (f : X → E → F) (β : ℕ → ℝ)
     (w : ℕ → E) (T : ℕ)
     (hI1 : Integrable (fun p : X × Y => ℓp (f p.1 (ema β w T)) p.2) ν)
     (hI2 : Integrable (fun p : X × Y => ℓp (predAvg β (f p.1) w T) p.2) ν) :
@@ -147,18 +137,10 @@ theorem prediction_gap (ν : Measure (X × Y)) (ℓp : F → Y → ℝ) (f : X �
   unfold predRisk at *
   linarith
 
-/-- **`thm:historical_learning`, first display** (`eq:historical_learning`).
-
-Hypotheses: `0 ≤ β ≤ 1`; the global Jacobian condition of `thm:predictive_memory` for every `x`
-(derivative `J x z` of `f x` within the convex hull of `{w_0..w_T}`, `M(x)`-Lipschitz there);
-`ℓp(·, y)` is `a(x,y)`-Lipschitz on the segment between `f(x; w̃_T)` and `f̄_T(x)`, with
-`a ≥ 0`; `m_ν = ∫ a M dν < ∞` (integrability of `a M`); the two integrands
-`ℓp(f(x; w̃_T), y)` and `ℓp(f̄_T(x), y)` are integrable. Conclusion:
-`|𝓛_ν(w̃_T) - 𝓛_ν(w_T) - p_T(ν) + 𝒟_T(ν)| ≤ m_ν c_T`, and
-`m_ν c_T = m_ν (1-β) ∑_{t<T} β^{T-t} φ_t(w̃_t)`. -/
-theorem historical_learning_gap {β : ℝ} (hβ0 : 0 ≤ β) (hβ1 : β ≤ 1) (ν : Measure (X × Y))
-    (ℓp : F → Y → ℝ) (f : X → E → F) (J : X → E → E →L[ℝ] F) (M : X → ℝ) (a : X → Y → ℝ)
-    (w : ℕ → E) (T : ℕ)
+/-- **`thm:historical_learning`, first display** (`eq:historical_learning`) for general `β_t ∈ [0, 1]`. -/
+theorem historical_learning_gap {β : ℕ → ℝ} (hβ0 : ∀ t, 0 ≤ β t) (hβ1 : ∀ t, β t ≤ 1)
+    (ν : Measure (X × Y)) (ℓp : F → Y → ℝ) (f : X → E → F) (J : X → E → E →L[ℝ] F)
+    (M : X → ℝ) (a : X → Y → ℝ) (w : ℕ → E) (T : ℕ)
     (hf : ∀ x, ∀ z ∈ convexHull ℝ (histSet w T),
       HasFDerivWithinAt (f x) (J x z) (convexHull ℝ (histSet w T)) z)
     (hJ : ∀ x, ∀ b ∈ convexHull ℝ (histSet w T), ∀ c ∈ convexHull ℝ (histSet w T),
@@ -174,9 +156,9 @@ theorem historical_learning_gap {β : ℝ} (hβ0 : 0 ≤ β) (hβ1 : β ≤ 1) (
         - objLag β (predRisk ν ℓp f) w T + predDiversity ν ℓp f β w T|
       ≤ (∫ p, a p.1 p.2 * M p.1 ∂ν) * histMin β w T ∧
     (∫ p, a p.1 p.2 * M p.1 ∂ν) * histMin β w T
-      = (∫ p, a p.1 p.2 * M p.1 ∂ν) * ((1 - β) * ∑ t ∈ range T,
-          β ^ (T - t) * phi (ContinuousLinearMap.id ℝ E) w t (ema β w t)) := by
-  refine ⟨?_, by rw [histMin_closed_form]⟩
+      = (∫ p, a p.1 p.2 * M p.1 ∂ν) * ∑ t ∈ range T,
+          (1 - β t) * retProd β t T * phi (ContinuousLinearMap.id ℝ E) w t (ema β w t) := by
+  refine ⟨?_, by rw [histMin, histPot_ema_closed_form β isSymmetric_id w T]⟩
   rw [prediction_gap_alg, predRisk, ← integral_sub hI1 hI2]
   have hpt : ∀ p : X × Y, |ℓp (f p.1 (ema β w T)) p.2 - ℓp (predAvg β (f p.1) w T) p.2|
       ≤ a p.1 p.2 * M p.1 * histMin β w T := by
@@ -194,9 +176,9 @@ theorem historical_learning_gap {β : ℝ} (hβ0 : 0 ≤ β) (hβ1 : β ≤ 1) (
         integral_mono (hI1.sub hI2).abs (hm.mul_const _) hpt
     _ = _ := integral_mul_const _ _
 
-/-- The strict-improvement sufficient condition of `thm:historical_learning`:
+/-- Strict-improvement sufficient condition of `thm:historical_learning`:
 if `𝒟_T(ν) > p_T(ν) + m_ν c_T` then `𝓛_ν(w̃_T) < 𝓛_ν(w_T)`. -/
-theorem historical_learning_improves {β : ℝ} (hβ0 : 0 ≤ β) (hβ1 : β ≤ 1)
+theorem historical_learning_improves {β : ℕ → ℝ} (hβ0 : ∀ t, 0 ≤ β t) (hβ1 : ∀ t, β t ≤ 1)
     (ν : Measure (X × Y)) (ℓp : F → Y → ℝ) (f : X → E → F) (J : X → E → E →L[ℝ] F)
     (M : X → ℝ) (a : X → Y → ℝ) (w : ℕ → E) (T : ℕ)
     (hf : ∀ x, ∀ z ∈ convexHull ℝ (histSet w T),
@@ -217,10 +199,9 @@ theorem historical_learning_improves {β : ℝ} (hβ0 : 0 ≤ β) (hβ1 : β ≤
   have := (abs_le.mp h).2
   linarith
 
-/-- Affine prediction maps: the expression inside the absolute value of
-`thm:historical_learning` is exactly zero (for every real `β`, no integrability needed). -/
+/-- Affine prediction maps give an exact identity for any schedule `β : ℕ → ℝ`. -/
 theorem historical_learning_affine (ν : Measure (X × Y)) (ℓp : F → Y → ℝ)
-    (A : X → E →L[ℝ] F) (b : X → F) (β : ℝ) (w : ℕ → E) (T : ℕ) :
+    (A : X → E →L[ℝ] F) (b : X → F) (β : ℕ → ℝ) (w : ℕ → E) (T : ℕ) :
     predRisk ν ℓp (fun x z => A x z + b x) (ema β w T)
         - predRisk ν ℓp (fun x z => A x z + b x) (w T)
         - objLag β (predRisk ν ℓp (fun x z => A x z + b x)) w T
@@ -242,13 +223,11 @@ def predHull (f : X → E → F) (w : ℕ → E) (T : ℕ) (x : X) : Set F :=
   convexHull ℝ ((fun t => f x (w t)) '' Set.Iic T)
 
 omit [NormedAddCommGroup E] [InnerProductSpace ℝ E] in
-lemma predAvg_eq_ema (β : ℝ) (g : E → F) (w : ℕ → E) (T : ℕ) :
+lemma predAvg_eq_ema (β : ℕ → ℝ) (g : E → F) (w : ℕ → E) (T : ℕ) :
     predAvg β g w T = ema β (fun t => g (w t)) T := by
   rw [ema_eq_weighted]; rfl
 
-/-- Weighted Jensen sandwich: if `ℓ` satisfies the first-order strong-convexity / smoothness
-inequalities at the barycentre on a set containing the points, then
-`μ/2 ∑ q ‖P_t - P̄‖² ≤ ∑ q ℓ(P_t) - ℓ(P̄) ≤ H/2 ∑ q ‖P_t - P̄‖²`. -/
+/-- Weighted Jensen sandwich. -/
 lemma weighted_sandwich {ι : Type*} (s : Finset ι) (p : ι → ℝ) (hp0 : ∀ i ∈ s, 0 ≤ p i)
     (hp : ∑ i ∈ s, p i = 1) (P : ι → F) (ℓ : F → ℝ) (g : F →L[ℝ] ℝ) {μ H : ℝ}
     (hlow : ∀ i ∈ s, μ / 2 * ‖P i - ∑ j ∈ s, p j • P j‖ ^ 2
@@ -284,20 +263,15 @@ lemma mem_predHull (f : X → E → F) (w : ℕ → E) {T t : ℕ} (ht : t ∈ r
   subset_convexHull ℝ _ ⟨t, Set.mem_Iic.mpr (Nat.lt_succ_iff.mp (mem_range.mp ht)), rfl⟩
 
 omit [MeasurableSpace X] [MeasurableSpace Y] [NormedAddCommGroup E] [InnerProductSpace ℝ E] in
-lemma predAvg_mem_predHull {β : ℝ} (hβ0 : 0 ≤ β) (hβ1 : β ≤ 1) (f : X → E → F) (w : ℕ → E)
-    (T : ℕ) (x : X) : predAvg β (f x) w T ∈ predHull f w T x :=
+lemma predAvg_mem_predHull {β : ℕ → ℝ} (hβ0 : ∀ t, 0 ≤ β t) (hβ1 : ∀ t, β t ≤ 1)
+    (f : X → E → F) (w : ℕ → E) (T : ℕ) (x : X) : predAvg β (f x) w T ∈ predHull f w T x :=
   (convex_convexHull ℝ _).sum_mem (fun t _ => weight_nonneg hβ0 hβ1 T t) (weight_sum β T)
     fun t ht => mem_predHull f w ht x
 
-/-- The diversity sandwich in the proof of `thm:historical_learning`:
-`μ s̲² c_T ≤ 𝒟_T(ν) ≤ H s̄² c_T`. Hypotheses: `0 ≤ β ≤ 1`, `μ, H ≥ 0`, `0 ≤ s̲`; first-order
-`μ`-strong-convexity and `H`-smoothness inequalities of `ℓp(·, y)` on the hull of the historical
-predictions (with gradient `gl y q`); predictions `f(·; w_t) ∈ L²(ν_X)`; the sensitivity
-condition `eq:historical_prediction_sensitivity` in `L²(ν_X)`, `ν_X = ν.map Prod.fst`;
-integrability of `ℓp(f(x; w_t), y)` for `t ≤ T` and of `ℓp(f̄_T(x), y)`. -/
-theorem diversity_sandwich {β : ℝ} (hβ0 : 0 ≤ β) (hβ1 : β ≤ 1) (ν : Measure (X × Y))
-    (ℓp : F → Y → ℝ) (gl : Y → F → F →L[ℝ] ℝ) (f : X → E → F) (w : ℕ → E) (T : ℕ) {μ H sl su : ℝ}
-    (hμ : 0 ≤ μ) (hH : 0 ≤ H) (hsl : 0 ≤ sl)
+/-- Diversity sandwich: `μ s̲² c_T ≤ 𝒟_T(ν) ≤ H s̄² c_T` for general `β_t ∈ [0, 1]`. -/
+theorem diversity_sandwich {β : ℕ → ℝ} (hβ0 : ∀ t, 0 ≤ β t) (hβ1 : ∀ t, β t ≤ 1)
+    (ν : Measure (X × Y)) (ℓp : F → Y → ℝ) (gl : Y → F → F →L[ℝ] ℝ) (f : X → E → F)
+    (w : ℕ → E) (T : ℕ) {μ H sl su : ℝ} (hμ : 0 ≤ μ) (hH : 0 ≤ H) (hsl : 0 ≤ sl)
     (hlow : ∀ x y, ∀ p ∈ predHull f w T x, ∀ q ∈ predHull f w T x,
       μ / 2 * ‖p - q‖ ^ 2 ≤ ℓp p y - ℓp q y - gl y q (p - q))
     (hup : ∀ x y, ∀ p ∈ predHull f w T x, ∀ q ∈ predHull f w T x,
@@ -312,7 +286,6 @@ theorem diversity_sandwich {β : ℝ} (hβ0 : 0 ≤ β) (hβ1 : β ≤ 1) (ν : 
       predDiversity ν ℓp f β w T ≤ H * su ^ 2 * histMin β w T := by
   set νX := ν.map Prod.fst with hνX
   have hfst : AEMeasurable (Prod.fst : X × Y → X) ν := measurable_fst.aemeasurable
-  -- pairwise squared differences
   set Dij : ℕ → ℕ → X → ℝ := fun i j x => ‖f x (w i) - f x (w j)‖ ^ 2 with hDij
   have hDint : ∀ i ≤ T, ∀ j ≤ T, Integrable (Dij i j) νX := fun i hi j hj =>
     ((hL2 i hi).sub (hL2 j hj)).integrable_norm_pow (by norm_num)
@@ -320,7 +293,6 @@ theorem diversity_sandwich {β : ℝ} (hβ0 : 0 ≤ β) (hβ1 : β ≤ 1) (ν : 
     (integrable_map_measure (hDint i hi j hj).aestronglyMeasurable hfst).mp (hDint i hi j hj)
   have hDeq : ∀ i ≤ T, ∀ j ≤ T, ∫ p, Dij i j p.1 ∂ν = ∫ x, Dij i j x ∂νX := fun i hi j hj =>
     (integral_map hfst (hDint i hi j hj).aestronglyMeasurable).symm
-  -- pointwise variance `V(x) = ∑ q ‖P_t - P̄‖²`
   set V : X → ℝ := fun x => ∑ t ∈ range (T + 1), weight β T t
       * ‖f x (w t) - predAvg β (f x) w T‖ ^ 2 with hV
   have hVpair : ∀ x, V x = (1 / 2) * ∑ i ∈ range (T + 1), ∑ j ∈ range (T + 1),
@@ -354,11 +326,9 @@ theorem diversity_sandwich {β : ℝ} (hβ0 : 0 ≤ β) (hβ1 : β ≤ 1) (ν : 
         (Nat.lt_succ_iff.mp (mem_range.mp hj))).const_mul _]
     refine sum_congr rfl fun j hj => ?_
     rw [integral_const_mul, hDeq i hi' j (Nat.lt_succ_iff.mp (mem_range.mp hj))]
-  -- `c_T` in pairwise form
   have hc : histMin β w T = (1 / 4) * ∑ i ∈ range (T + 1), ∑ j ∈ range (T + 1),
       weight β T i * weight β T j * ‖w i - w j‖ ^ 2 := by
     have := two_histMin_pairwise β w T; linarith
-  -- squared sensitivity
   have hsq : ∀ i ≤ T, ∀ j ≤ T, sl ^ 2 * ‖w i - w j‖ ^ 2 ≤ ∫ x, Dij i j x ∂νX ∧
       ∫ x, Dij i j x ∂νX ≤ su ^ 2 * ‖w i - w j‖ ^ 2 := by
     intro i hi j hj
@@ -400,7 +370,6 @@ theorem diversity_sandwich {β : ℝ} (hβ0 : 0 ≤ β) (hβ1 : β ≤ 1) (ν : 
         (Nat.lt_succ_iff.mp (mem_range.mp hj))).2
       nlinarith [hw0 i j]
     nlinarith
-  -- pointwise sandwich and integration
   have hpt : ∀ p : X × Y,
       μ / 2 * V p.1 ≤ ∑ t ∈ range (T + 1), weight β T t * ℓp (f p.1 (w t)) p.2
           - ℓp (predAvg β (f p.1) w T) p.2 ∧
@@ -436,47 +405,38 @@ theorem diversity_sandwich {β : ℝ} (hβ0 : 0 ≤ β) (hβ1 : β ≤ 1) (ν : 
     rw [hDiv, ← integral_const_mul]
     exact integral_mono (hsumI.sub hI2) (hVint.const_mul _) fun p => (hpt p).2
 
-/-- The two-sided comparison conditions of `thm:historical_learning` (first and second
-paragraph) for a fixed history `w`, measure `ν` and horizon `T`, bundled for reuse in
-`thm:correlated_predictive_benefit`. Every field is a hypothesis stated in the theorem. -/
-structure ComparisonConditions (β : ℝ) (ν : Measure (X × Y)) (ℓp : F → Y → ℝ)
+/-- The two-sided comparison conditions of `thm:historical_learning` for general `β : ℕ → ℝ`. -/
+structure ComparisonConditions (β : ℕ → ℝ) (ν : Measure (X × Y)) (ℓp : F → Y → ℝ)
     (gl : Y → F → F →L[ℝ] ℝ) (f : X → E → F) (J : X → E → E →L[ℝ] F) (M : X → ℝ) (a : X → Y → ℝ)
     (μ H sl su : ℝ) (w : ℕ → E) (T : ℕ) : Prop where
-  /-- global Jacobian condition of `thm:predictive_memory` with constant `M(x)` -/
   hf : ∀ x, ∀ z ∈ convexHull ℝ (histSet w T),
     HasFDerivWithinAt (f x) (J x z) (convexHull ℝ (histSet w T)) z
   hJ : ∀ x, ∀ b ∈ convexHull ℝ (histSet w T), ∀ c ∈ convexHull ℝ (histSet w T),
     ‖J x b - J x c‖ ≤ M x * ‖b - c‖
-  /-- `ℓp(·,y)` is `a(x,y)`-Lipschitz on the segment between `f(x;w̃_T)` and `f̄_T(x)` -/
   ha : ∀ x y, 0 ≤ a x y
   hℓ : ∀ x y, ∀ p ∈ segment ℝ (f x (ema β w T)) (predAvg β (f x) w T),
     ∀ q ∈ segment ℝ (f x (ema β w T)) (predAvg β (f x) w T),
       |ℓp p y - ℓp q y| ≤ a x y * ‖p - q‖
-  /-- `m_ν < ∞` -/
   hm : Integrable (fun p : X × Y => a p.1 p.2 * M p.1) ν
-  /-- `μ`-strong convexity and `H`-smoothness of `ℓp(·,y)` on the prediction hull -/
   hμ : 0 ≤ μ
   hH : 0 ≤ H
   hlow : ∀ x y, ∀ p ∈ predHull f w T x, ∀ q ∈ predHull f w T x,
     μ / 2 * ‖p - q‖ ^ 2 ≤ ℓp p y - ℓp q y - gl y q (p - q)
   hup : ∀ x y, ∀ p ∈ predHull f w T x, ∀ q ∈ predHull f w T x,
     ℓp p y - ℓp q y - gl y q (p - q) ≤ H / 2 * ‖p - q‖ ^ 2
-  /-- `eq:historical_prediction_sensitivity` with `0 ≤ s̲` -/
   hsl : 0 ≤ sl
   hL2 : ∀ t ≤ T, MemLp (fun x => f x (w t)) 2 (ν.map Prod.fst)
   hsens : ∀ i ≤ T, ∀ j ≤ T,
     sl * ‖w i - w j‖ ≤ √(∫ x, ‖f x (w i) - f x (w j)‖ ^ 2 ∂(ν.map Prod.fst)) ∧
     √(∫ x, ‖f x (w i) - f x (w j)‖ ^ 2 ∂(ν.map Prod.fst)) ≤ su * ‖w i - w j‖
-  /-- finiteness of the displayed integrals -/
   hIt : ∀ t ≤ T, Integrable (fun p : X × Y => ℓp (f p.1 (w t)) p.2) ν
   hI1 : Integrable (fun p : X × Y => ℓp (f p.1 (ema β w T)) p.2) ν
   hI2 : Integrable (fun p : X × Y => ℓp (predAvg β (f p.1) w T) p.2) ν
 
-/-- **`thm:historical_learning`, `eq:predictive_benefit`**:
-`(μ s̲² - m_ν) c_T - p_T(ν) ≤ 𝓛_ν(w_T) - 𝓛_ν(w̃_T) ≤ (H s̄² + m_ν) c_T - p_T(ν)`. -/
-theorem predictive_benefit {β : ℝ} (hβ0 : 0 ≤ β) (hβ1 : β ≤ 1) {ν : Measure (X × Y)}
-    {ℓp : F → Y → ℝ} {gl : Y → F → F →L[ℝ] ℝ} {f : X → E → F} {J : X → E → E →L[ℝ] F} {M : X → ℝ}
-    {a : X → Y → ℝ} {μ H sl su : ℝ} {w : ℕ → E} {T : ℕ}
+/-- **`thm:historical_learning`, `eq:predictive_benefit`** for general `β_t ∈ [0, 1]`. -/
+theorem predictive_benefit {β : ℕ → ℝ} (hβ0 : ∀ t, 0 ≤ β t) (hβ1 : ∀ t, β t ≤ 1)
+    {ν : Measure (X × Y)} {ℓp : F → Y → ℝ} {gl : Y → F → F →L[ℝ] ℝ} {f : X → E → F}
+    {J : X → E → E →L[ℝ] F} {M : X → ℝ} {a : X → Y → ℝ} {μ H sl su : ℝ} {w : ℕ → E} {T : ℕ}
     (hC : ComparisonConditions β ν ℓp gl f J M a μ H sl su w T) :
     (μ * sl ^ 2 - ∫ p, a p.1 p.2 * M p.1 ∂ν) * histMin β w T
         - objLag β (predRisk ν ℓp f) w T
@@ -491,10 +451,7 @@ theorem predictive_benefit {β : ℝ} (hβ0 : 0 ≤ β) (hβ1 : β ≤ 1) {ν : 
   obtain ⟨h1l, h1u⟩ := abs_le.mp h1
   constructor <;> nlinarith [h2.1, h2.2]
 
-/-- The fields `hlow`, `hup` of `ComparisonConditions` follow from the paper's hypothesis
-"`ℓp(·,y)` is differentiable, `μ`-strongly convex and `H`-smooth on the convex hull of the
-historical predictions", read as Mathlib's `StrongConvexOn` plus an `H`-Lipschitz derivative
-within the hull. -/
+/-- First-order strong-convexity / smoothness inequalities from `StrongConvexOn` + Lipschitz derivative. -/
 theorem comparison_firstOrder_of_strongConvex {ℓp : F → Y → ℝ} {gl : Y → F → F →L[ℝ] ℝ}
     {f : X → E → F} {w : ℕ → E} {T : ℕ} {μ H : ℝ}
     (hsc : ∀ x y, StrongConvexOn (predHull f w T x) μ (fun p => ℓp p y))

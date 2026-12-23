@@ -319,22 +319,18 @@ lemma sum_batchWeight_sq {T b : ℕ} (hb : 0 < b) (c : ℕ → ℝ) (α G : ℝ)
         ring
     _ = _ := by rw [Finset.sum_range_reflect (fun k => c k ^ 2) T]
 
-/-- `1 - r ≥ αλ/2`, `1 - r² ≥ αλ` and `eq:minibatch_exposure_scale`, assembled into the last
-inequality of the intermediate response-mass bound in the proof of D.7:
-`168 A α G p [(∑h)²/N² + c² ∑h²/(N b)]^{1/2} ≤ 336 A G p/λ [1/N² + min{αλ, 1-β}/(N b) c'²]^{1/2}`
-for `0 ≤ c ≤ c'`, `r = (1 - 2αλ + α²L²)^{1/2}`, `0 < λ ≤ L`, `0 < α ≤ λ/L²`, `0 < β < 1`. -/
-lemma minibatch_rate_le {A G p lam α β L c c' : ℝ} {N b : ℕ} (hN : 0 < N) (hb : 0 < b)
+lemma minibatch_rate_le {A G p lam α L c c' : ℝ} {β : ℕ → ℝ} {N b : ℕ} (hN : 0 < N) (hb : 0 < b)
     (hA : 0 ≤ A) (hG : 0 ≤ G) (hp : 0 ≤ p) (hlam : 0 < lam) (hlamL : lam ≤ L) (hα : 0 < α)
-    (hαL : α ≤ lam / L ^ 2) (hβ0 : 0 < β) (hβ1 : β < 1) (hc0 : 0 ≤ c) (hc : c ≤ c') (T : ℕ) :
+    (hαL : α ≤ lam / L ^ 2) (hβ0 : ∀ t, 0 < β t) (hβ1 : ∀ t, β t < 1) (hc0 : 0 ≤ c) (hc : c ≤ c') (T : ℕ) :
     168 * A * α * G * p
-        * √((∑ k ∈ range T, responseKernel β (√(1 - 2 * α * lam + α ^ 2 * L ^ 2)) k) ^ 2 / N ^ 2
+        * √((∑ k ∈ range T, responseKernel β (√(1 - 2 * α * lam + α ^ 2 * L ^ 2)) T k) ^ 2 / N ^ 2
           + c ^ 2 * (∑ k ∈ range T,
-              responseKernel β (√(1 - 2 * α * lam + α ^ 2 * L ^ 2)) k ^ 2) / (N * b))
+              responseKernel β (√(1 - 2 * α * lam + α ^ 2 * L ^ 2)) T k ^ 2) / (N * b))
       ≤ 336 * A * G * p / lam
-        * √(1 / N ^ 2 + min (α * lam) (1 - β) / (N * b) * c' ^ 2) := by
+        * √(1 / N ^ 2 + min (α * lam) (weightSqMass β T) / (N * b) * c' ^ 2) := by
   set r := √(1 - 2 * α * lam + α ^ 2 * L ^ 2) with hr
-  set H1 := ∑ k ∈ range T, responseKernel β r k with hH1
-  set H2 := ∑ k ∈ range T, responseKernel β r k ^ 2 with hH2
+  set H1 := ∑ k ∈ range T, responseKernel β r T k with hH1
+  set H2 := ∑ k ∈ range T, responseKernel β r T k ^ 2 with hH2
   have hNr : (0 : ℝ) < N := by exact_mod_cast hN
   have hbr : (0 : ℝ) < b := by exact_mod_cast hb
   have hL : 0 < L := hlam.trans_le hlamL
@@ -353,16 +349,17 @@ lemma minibatch_rate_le {A G p lam α β L c c' : ℝ} {N b : ℕ} (hN : 0 < N) 
   set k := α * lam / 2 with hk
   have hk0 : 0 ≤ k := by positivity
   have hH1_0 : 0 ≤ H1 := Finset.sum_nonneg fun j _ =>
-    responseKernel_nonneg hβ0.le hβ1.le hr0 j
-  have hH1_le : H1 ≤ (1 - r)⁻¹ := responseKernel_partial_le hβ0.le hβ1.le hr0 hr1 T
+    responseKernel_nonneg (fun t => (hβ0 t).le) (fun t => (hβ1 t).le) hr0 T j
+  have hH1_le : H1 ≤ (1 - r)⁻¹ := responseKernel_partial_le (fun t => (hβ0 t).le) (fun t => (hβ1 t).le) hr0 hr1 T
   have hkH1 : k * H1 ≤ 1 := by
     have h1r' : 0 < 1 - r := by linarith
     calc k * H1 ≤ (1 - r) * (1 - r)⁻¹ := mul_le_mul h1r hH1_le hH1_0 h1r'.le
       _ = 1 := mul_inv_cancel₀ h1r'.ne'
   have hH2_0 : 0 ≤ H2 := Finset.sum_nonneg fun j _ => sq_nonneg _
-  obtain ⟨hm1, -, hm2⟩ := response_mass_upper hβ0 hβ1 hr0 hr1 T
-  have hH2a : H2 ≤ 1 / (1 - r ^ 2) := hm1.trans (hm2.trans (min_le_left _ _))
-  have hH2b : H2 ≤ (1 - β) / (1 - r) ^ 2 := hm1.trans (hm2.trans (min_le_right _ _))
+  have hH2a : H2 ≤ 1 / (1 - r ^ 2) := by
+    refine (response_mass_horizon (fun t => (hβ0 t).le) (fun t => (hβ1 t).le) hr0 hr1 T).trans ?_
+    exact div_le_div_of_nonneg_right (by linarith [pow_nonneg hr0 (2 * T)]) (by nlinarith)
+  have hH2b := response_mass_weight_sq β hr0 hr1 T
   have hkH2a : k ^ 2 * H2 ≤ α * lam := by
     have hpos : 0 < 1 - r ^ 2 := by nlinarith
     calc k ^ 2 * H2 ≤ k ^ 2 * (1 / (1 - r ^ 2)) := mul_le_mul_of_nonneg_left hH2a (sq_nonneg k)
@@ -370,50 +367,39 @@ lemma minibatch_rate_le {A G p lam α β L c c' : ℝ} {N b : ℕ} (hN : 0 < N) 
         rw [mul_one_div, div_le_iff₀ hpos, hk]
         have hαl : 0 < α * lam := by positivity
         nlinarith [mul_le_mul_of_nonneg_left h1r2 hαl.le]
-  have hkH2b : k ^ 2 * H2 ≤ 1 - β := by
+  have hkH2b : k ^ 2 * H2 ≤ weightSqMass β T := by
     have hpos : 0 < (1 - r) ^ 2 := by have : 0 < 1 - r := by linarith
                                       positivity
-    calc k ^ 2 * H2 ≤ k ^ 2 * ((1 - β) / (1 - r) ^ 2) :=
+    calc k ^ 2 * H2 ≤ k ^ 2 * ((weightSqMass β T) / (1 - r) ^ 2) :=
           mul_le_mul_of_nonneg_left hH2b (sq_nonneg k)
-      _ = (1 - β) * (k ^ 2 / (1 - r) ^ 2) := by ring
-      _ ≤ (1 - β) * 1 := by
-          refine mul_le_mul_of_nonneg_left ?_ (by linarith)
+      _ = (weightSqMass β T) * (k ^ 2 / (1 - r) ^ 2) := by ring
+      _ ≤ (weightSqMass β T) * 1 := by
+          refine mul_le_mul_of_nonneg_left ?_ (weightSqMass_nonneg β T)
           rw [div_le_one hpos]
           exact pow_le_pow_left₀ hk0 h1r 2
-      _ = 1 - β := mul_one _
-  have hkH2 : k ^ 2 * H2 ≤ min (α * lam) (1 - β) := le_min hkH2a hkH2b
+      _ = weightSqMass β T := mul_one _
+  have hkH2 : k ^ 2 * H2 ≤ min (α * lam) (weightSqMass β T) := le_min hkH2a hkH2b
   have hX0 : 0 ≤ H1 ^ 2 / N ^ 2 + c ^ 2 * H2 / (N * b) := by positivity
   calc 168 * A * α * G * p * √(H1 ^ 2 / N ^ 2 + c ^ 2 * H2 / (N * b))
       = 336 * A * G * p / lam * (k * √(H1 ^ 2 / N ^ 2 + c ^ 2 * H2 / (N * b))) := by
         rw [hk]; field_simp; ring
     _ = 336 * A * G * p / lam * √(k ^ 2 * (H1 ^ 2 / N ^ 2 + c ^ 2 * H2 / (N * b))) := by
         rw [Real.sqrt_mul (sq_nonneg k), Real.sqrt_sq hk0]
-    _ ≤ 336 * A * G * p / lam * √(1 / N ^ 2 + min (α * lam) (1 - β) / (N * b) * c' ^ 2) := by
+    _ ≤ 336 * A * G * p / lam * √(1 / N ^ 2 + min (α * lam) (weightSqMass β T) / (N * b) * c' ^ 2) := by
         refine mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt ?_) (by positivity)
         have e : k ^ 2 * (H1 ^ 2 / N ^ 2 + c ^ 2 * H2 / (N * b))
             = (k * H1) ^ 2 / N ^ 2 + c ^ 2 * (k ^ 2 * H2) / (N * b) := by ring
         rw [e]
         have t1 : (k * H1) ^ 2 / N ^ 2 ≤ 1 / N ^ 2 :=
           div_le_div_of_nonneg_right (pow_le_one₀ (mul_nonneg hk0 hH1_0) hkH1) (by positivity)
-        have t2 : c ^ 2 * (k ^ 2 * H2) / (N * b) ≤ min (α * lam) (1 - β) / (N * b) * c' ^ 2 := by
-          rw [div_mul_eq_mul_div, mul_comm (min (α * lam) (1 - β))]
+        have t2 : c ^ 2 * (k ^ 2 * H2) / (N * b) ≤ min (α * lam) (weightSqMass β T) / (N * b) * c' ^ 2 := by
+          rw [div_mul_eq_mul_div, mul_comm (min (α * lam) (weightSqMass β T))]
           exact div_le_div_of_nonneg_right
             (mul_le_mul (pow_le_pow_left₀ hc0 hc 2) hkH2 (by positivity) (sq_nonneg _))
             (by positivity)
         linarith
 
-/-- **`thm:independent_exposure_bound`, minibatch specialization under the stability-concentration hypothesis**
-(`hcor`; see `StabilityConcentration`): the intermediate response-mass bound in the proof of D.7 (first conjunct,
-"the finite-horizon bound") and `eq:explicit_minibatch_rate` (second conjunct).
 
-Hypotheses (as in the theorem): `W` closed, convex, nonempty in a real Hilbert space; projected
-minibatch SGD (`psgd`, metric projection) with a data-independent initialization `w₀ θ ∈ W`,
-learning rate `α > 0`, batch size `b ≥ 1`; independent uniform sampling with replacement: the `T b`
-draws of the first `T` batches, in batch order, are i.i.d. uniform on `Fin N` under the seed law
-(`hunif`) and independent of the data under `Q ⊗ P^N`;
- `‖∇ℓ(w;z)‖ ≤ G`, `∇ℓ(·;z)` `L`-Lipschitz and `λ`-strongly monotone on `W`,
-`0 < λ ≤ L`, `0 < α ≤ λ/L²`; `0 ≤ ℓ ≤ B` and `ℓ(·;z)` `A`-Lipschitz on `W`; all maps measurable;
-`0 < β < 1`; `r = (1 - 2αλ + α²L²)^{1/2}`; `δ, η ∈ (0,1)`. -/
 theorem explicit_minibatch_rate_of_concentration [NeZero N] {Θ 𝒵 : Type*} [MeasurableSpace Θ]
     [MeasurableSpace 𝒵] {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     [CompleteSpace E] [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E]
@@ -421,8 +407,8 @@ theorem explicit_minibatch_rate_of_concentration [NeZero N] {Θ 𝒵 : Type*} [M
     (hcor : StabilityConcentration P N)
     {W : Set E} (hne : W.Nonempty) (hcl : IsClosed W) (hcv : Convex ℝ W)
     (grad : E → 𝒵 → E) (hgradm : Measurable fun q : E × 𝒵 => grad q.1 q.2)
-    {G L lam α β : ℝ} {b : ℕ} (hb : 0 < b) (hlam : 0 < lam) (hlamL : lam ≤ L) (hα : 0 < α)
-    (hαL : α ≤ lam / L ^ 2) (hβ0 : 0 < β) (hβ1 : β < 1)
+    {G L lam α : ℝ} {β : ℕ → ℝ} {b : ℕ} (hb : 0 < b) (hlam : 0 < lam) (hlamL : lam ≤ L) (hα : 0 < α)
+    (hαL : α ≤ lam / L ^ 2) (hβ0 : ∀ t, 0 < β t) (hβ1 : ∀ t, β t < 1)
     (hG : ∀ z, ∀ w ∈ W, ‖grad w z‖ ≤ G)
     (hLipg : ∀ z, ∀ w ∈ W, ∀ v ∈ W, ‖grad w z - grad v z‖ ≤ L * ‖w - v‖)
     (hmono : ∀ z, ∀ w ∈ W, ∀ v ∈ W, lam * ‖w - v‖ ^ 2 ≤ ⟪grad w z - grad v z, w - v⟫)
@@ -438,19 +424,19 @@ theorem explicit_minibatch_rate_of_concentration [NeZero N] {Θ 𝒵 : Type*} [M
             - empRisk ℓ p.2 (ema β (psgd W grad α (w₀ p.1) (sched p.1) p.2) T)|
         ≤ 168 * A * α * G * pDelta δ
             * √((∑ k ∈ range T,
-                  responseKernel β (√(1 - 2 * α * lam + α ^ 2 * L ^ 2)) k) ^ 2 / N ^ 2
+                  responseKernel β (√(1 - 2 * α * lam + α ^ 2 * L ^ 2)) T k) ^ 2 / N ^ 2
               + cEta N η ^ 2 * (∑ k ∈ range T,
-                  responseKernel β (√(1 - 2 * α * lam + α ^ 2 * L ^ 2)) k ^ 2) / (N * b))
+                  responseKernel β (√(1 - 2 * α * lam + α ^ 2 * L ^ 2)) T k ^ 2) / (N * b))
           + B * √(pDelta δ / N) + 2 * B * pDelta δ / N} ∧
     1 - δ - η ≤ (Q.prod (Measure.pi fun _ : Fin N => P)).real
       {p | |popRisk P ℓ (ema β (psgd W grad α (w₀ p.1) (sched p.1) p.2) T)
             - empRisk ℓ p.2 (ema β (psgd W grad α (w₀ p.1) (sched p.1) p.2) T)|
         ≤ 336 * A * G * pDelta δ / lam
-            * √(1 / N ^ 2 + min (α * lam) (1 - β) / (N * b) * (1 + √(Real.log (1 / η))) ^ 2)
+            * √(1 / N ^ 2 + min (α * lam) (weightSqMass β T) / (N * b) * (1 + √(Real.log (1 / η))) ^ 2)
           + B * √(pDelta δ / N) + 2 * B * pDelta δ / N} := by
   set r := √(1 - 2 * α * lam + α ^ 2 * L ^ 2) with hr
-  set H1 := ∑ k ∈ range T, responseKernel β r k with hH1
-  set H2 := ∑ k ∈ range T, responseKernel β r k ^ 2 with hH2
+  set H1 := ∑ k ∈ range T, responseKernel β r T k with hH1
+  set H2 := ∑ k ∈ range T, responseKernel β r T k ^ 2 with hH2
   set out : Θ → (Fin N → 𝒵) → E := fun θ S => ema β (psgd W grad α (w₀ θ) (sched θ) S) T
     with hout_def
   have hNpos : 0 < N := Nat.pos_of_ne_zero (NeZero.ne N)
@@ -467,16 +453,16 @@ theorem explicit_minibatch_rate_of_concentration [NeZero N] {Θ 𝒵 : Type*} [M
       exact zero_ne_one this
     exact (norm_nonneg _).trans (hG z w hw)
   have hr0 : 0 ≤ r := Real.sqrt_nonneg _
-  have hh : ∀ k, 0 ≤ responseKernel β r k := responseKernel_nonneg hβ0.le hβ1.le hr0
+  have hh : ∀ k, 0 ≤ responseKernel β r T k := responseKernel_nonneg (fun t => (hβ0 t).le) (fun t => (hβ1 t).le) hr0 T
   have hK : ∀ θ S, out θ S ∈ W := fun θ S =>
-    ema_mem_of_convex hβ0.le hβ1.le hcv fun t _ => psgd_mem hne hcl hcv (hw₀ θ) _ S t
+    ema_mem_of_convex (fun t => (hβ0 t).le) (fun t => (hβ1 t).le) hcv fun t _ => psgd_mem hne hcl hcv (hw₀ θ) _ S t
   have hout : Measurable (Function.uncurry out) := by
     show Measurable fun p : Θ × (Fin N → 𝒵) =>
       ema β (psgd W grad α (w₀ p.1) (sched p.1) p.2) T
     simp_rw [ema_eq_weighted]
     exact Finset.measurable_sum _ fun t _ =>
       (measurable_psgd hne hcl hcv hgradm α hw₀m hsched t).const_smul _
-  set a := batchWeight (T := T) (b := b) (responseKernel β r) α G with ha_def
+  set a := batchWeight (T := T) (b := b) (fun k => responseKernel β r T (T - 1 - k)) α G with ha_def
   have ha : ∀ s, 0 ≤ a s := fun s =>
     mul_nonneg (div_nonneg (by positivity) hbr.le) (hh _)
   have hJm : Measurable fun θ => batchOrder (T := T) (sched θ) :=
@@ -492,10 +478,15 @@ theorem explicit_minibatch_rate_of_concentration [NeZero N] {Θ 𝒵 : Type*} [M
     rw [hS', ha_def, exposureVec_batch]
     have h := psgd_exposure hne hcl hcv hb hα.le hβ0 hβ1 hG hLipg hmono (hw₀ θ) (sched θ) S i
       (S' i) T
-    exact h.1.trans h.2
+    refine (h.1.trans h.2).trans (le_of_eq ?_)
+    congr 1
+    refine sum_congr rfl fun s hs => ?_
+    rw [show T - 1 - (T - 1 - s) = s by have := mem_range.mp hs; omega]
   have hmain := exposure_joint_bound_of_concentration Q P hcor out hout ℓ hℓm hK hA hℓB hLip
     a ha (fun θ => batchOrder (T := T) (sched θ)) hJm hunif hstab hδ0 hδ1 hη0 hη1
-  rw [sum_batchWeight hb, sum_batchWeight_sq hb] at hmain
+  rw [sum_batchWeight hb, sum_batchWeight_sq hb,
+    sum_range_reflect (responseKernel β r T) T,
+    sum_range_reflect (fun k => responseKernel β r T k ^ 2) T] at hmain
   -- `84 A p [·]^{1/2} = 168 A α G p [·]^{1/2}`
   have hbound : 84 * A * pDelta δ * √((2 * α * G * H1) ^ 2 / N ^ 2
         + cEta N η ^ 2 / N * (4 * α ^ 2 * G ^ 2 / b * H2))

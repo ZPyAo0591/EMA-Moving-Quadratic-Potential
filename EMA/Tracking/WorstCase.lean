@@ -1,14 +1,7 @@
 /-
-Deterministic tracking bounds (appendix B, `thm:worst_case`) and claims from its proof.
-
-* `weight_partial_sum`  : `∑_{t=0}^{s} q_{T,t} = β^{T-s}` for `s ≤ T`.
-* `weight_sum_lt`       : `∑_{t=0}^{T-1} q_{T,t} = β` for `T ≥ 1`.
-* `lag_norm_le`         : `‖w̃_T - w_T‖ ≤ G ∑_{t<T} α_t β^{T-t}` (`eq:worst_case`).
-* `lag_norm_eq_of_const`: equality for constant aligned updates `u_t = G e`, `‖e‖ = 1`.
-* `lag_domain_bound`    : `eq:tracking_domain_bound` (both inequalities).
-* `worst_case`          : **`thm:worst_case`**.
-* `lag_norm_eq_iff`     : the equality characterisation in the proof (inner-product space).
-* `memory_restart`, `memory_age`, `memory_size`, `lag_const_closed_form`: further proof claims.
+Worst-case tracking lag, domain bound, sharpness, equality characterization, memory restart,
+and mean memory age for a general deterministic schedule `β : ℕ → ℝ`
+(appendix B, `lem:worst_case` / `thm:worst_case`).
 -/
 import EMA.Tracking.Expansion
 
@@ -18,73 +11,92 @@ open Finset
 
 noncomputable section
 
-/-- `∑_{t=0}^{s} q_{T,t} = β^{T-s}` for `s ≤ T`. -/
-theorem weight_partial_sum (β : ℝ) {T s : ℕ} (hs : s ≤ T) :
-    ∑ t ∈ range (s + 1), weight β T t = β ^ (T - s) := by
+/-- Partial weight sum: `∑_{t=0}^s q_{T,t} = β_{s:T}` for `s ≤ T`. -/
+theorem weight_partial_sum (β : ℕ → ℝ) {T s : ℕ} (hs : s ≤ T) :
+    ∑ t ∈ range (s + 1), weight β T t = retProd β s T := by
   induction s with
-  | zero => simp
+  | zero => simp [weight]
   | succ s ih =>
-    rw [sum_range_succ, ih (by omega), weight_of_pos (by omega : s + 1 ≠ 0),
-      show T - s = (T - (s + 1)) + 1 by omega, pow_succ]
-    ring
+    have hret : retProd β s T = β s * retProd β (s + 1) T :=
+      retProd_succ_left β (Nat.lt_of_succ_le hs)
+    have hw : weight β T (s + 1) = (1 - β s) * retProd β (s + 1) T := by
+      rw [weight_of_pos (β := β) (T := T) (t := s + 1) (by omega), show s + 1 - 1 = s by omega]
+    calc
+      ∑ t ∈ range (s + 1 + 1), weight β T t
+          = retProd β s T + weight β T (s + 1) := by
+            rw [sum_range_succ, ih (Nat.le_of_succ_le hs)]
+      _ = retProd β (s + 1) T := by rw [hret, hw]; ring
 
-/-- `∑_{t=0}^{T-1} q_{T,t} = β` for `T ≥ 1`. -/
-theorem weight_sum_lt (β : ℝ) {T : ℕ} (hT : 1 ≤ T) : ∑ t ∈ range T, weight β T t = β := by
+/-- `∑_{t=0}^{T-1} q_{T,t} = β_{T-1}` for `T ≥ 1`. -/
+theorem weight_sum_lt (β : ℕ → ℝ) {T : ℕ} (hT : 1 ≤ T) :
+    ∑ t ∈ range T, weight β T t = β (T - 1) := by
   obtain ⟨S, rfl⟩ : ∃ S, T = S + 1 := ⟨T - 1, by omega⟩
-  rw [weight_partial_sum β (by omega : S ≤ S + 1), show S + 1 - S = 1 by omega, pow_one]
+  rw [weight_partial_sum β (by omega : S ≤ S + 1), retProd_step]
+  simp
 
 section Normed
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-/-- `w_t - w_T = ∑_{s=t}^{T-1} α_s u_s` for `t ≤ T`. -/
 lemma online_sub_online (w₀ : E) (α : ℕ → ℝ) (u : ℕ → E) {t T : ℕ} (h : t ≤ T) :
     online w₀ α u t - online w₀ α u T = ∑ s ∈ Ico t T, α s • u s := by
   rw [online_eq, online_eq, ← sum_range_add_sum_Ico _ h]
   abel
 
-/-- `w̃_T - w_T = ∑_{t=0}^{T-1} q_{T,t} (w_t - w_T)`. -/
-lemma lag_eq_weighted_diff (β : ℝ) (w : ℕ → E) (T : ℕ) :
+lemma lag_eq_weighted_diff (β : ℕ → ℝ) (w : ℕ → E) (T : ℕ) :
     lag β w T = ∑ t ∈ range T, weight β T t • (w t - w T) := by
   have h1 : lag β w T = ∑ t ∈ range (T + 1), weight β T t • (w t - w T) := by
-    simp only [smul_sub, sum_sub_distrib, ← sum_smul, weight_sum, one_smul, lag,
-      ema_eq_weighted]
+    simp only [smul_sub, sum_sub_distrib, ← sum_smul, weight_sum, one_smul, lag, ema_eq_weighted]
   rw [h1, sum_range_succ, sub_self, smul_zero, add_zero]
 
-/-- `eq:worst_case`: under `‖u_t‖ ≤ G` (`t < T`), `α_t ≥ 0`, `β ≥ 0`:
-`‖w̃_T - w_T‖ ≤ G ∑_{t=0}^{T-1} α_t β^{T-t}`. -/
-theorem lag_norm_le {β : ℝ} (hβ : 0 ≤ β) {G : ℝ} (w₀ : E) {α : ℕ → ℝ} (hα : ∀ t, 0 ≤ α t)
-    (u : ℕ → E) (T : ℕ) (hu : ∀ t < T, ‖u t‖ ≤ G) :
-    ‖lag β (online w₀ α u) T‖ ≤ G * ∑ t ∈ range T, α t * β ^ (T - t) := by
+/-- Worst-case lag upper bound: `‖w̃_T - w_T‖ ≤ G ∑_{t<T} α_t β_{t:T}`. -/
+theorem lag_norm_le {β : ℕ → ℝ} (hβ : ∀ k, 0 ≤ β k) {G : ℝ} (w₀ : E)
+    {α : ℕ → ℝ} (hα : ∀ t, 0 ≤ α t) {u : ℕ → E} (T : ℕ) (hu : ∀ t < T, ‖u t‖ ≤ G) :
+    ‖lag β (online w₀ α u) T‖ ≤ G * ∑ t ∈ range T, α t * retProd β t T := by
   rw [lag_online_eq, mul_sum]
   refine (norm_sum_le _ _).trans (sum_le_sum fun t ht => ?_)
-  have hc : 0 ≤ α t * β ^ (T - t) := mul_nonneg (hα t) (pow_nonneg hβ _)
+  have hc : 0 ≤ α t * retProd β t T := mul_nonneg (hα t) (retProd_nonneg hβ t T)
   rw [norm_smul, Real.norm_of_nonneg hc, mul_comm G]
   exact mul_le_mul_of_nonneg_left (hu t (mem_range.mp ht)) hc
 
-/-- Sharpness of `eq:worst_case`: constant aligned updates `u_t = G e` with `‖e‖ = 1`
-attain the bound. -/
-theorem lag_norm_eq_of_const {β : ℝ} (hβ : 0 ≤ β) {G : ℝ} (hG : 0 ≤ G) (w₀ : E)
+/-- Exact attainment for constant-direction updates `u_t = G e`. -/
+theorem lag_norm_eq_of_const {β : ℕ → ℝ} (hβ : ∀ t, 0 ≤ β t) {G : ℝ} (hG : 0 ≤ G) (w₀ : E)
     {α : ℕ → ℝ} (hα : ∀ t, 0 ≤ α t) {e : E} (he : ‖e‖ = 1) (T : ℕ) :
-    ‖lag β (online w₀ α (fun _ => G • e)) T‖ = G * ∑ t ∈ range T, α t * β ^ (T - t) := by
+    ‖lag β (online w₀ α (fun _ => G • e)) T‖ = G * ∑ t ∈ range T, α t * retProd β t T := by
   rw [lag_online_eq]
   simp_rw [smul_smul, ← sum_smul]
   rw [norm_smul, he, mul_one, Real.norm_of_nonneg]
   · rw [mul_sum]; exact sum_congr rfl fun t _ => by ring
-  · exact sum_nonneg fun t _ => mul_nonneg (mul_nonneg (hα t) (pow_nonneg hβ _)) hG
+  · exact sum_nonneg fun t _ => mul_nonneg (mul_nonneg (hα t) (retProd_nonneg hβ t T)) hG
 
-/-- `eq:tracking_domain_bound`. Let `β ∈ [0,1]`, `α_t ≥ 0`, `‖u_t‖ ≤ G` (`t < T`), `T ≥ 1`, and
-let `W` be a set of diameter at most `D` containing `w_0, …, w_T`. Then
-`‖w̃_T - w_T‖ ≤ ∑_{t=0}^{T-1} q_{T,t} min{D, G ∑_{s=t}^{T-1} α_s}
-  ≤ min{β D, G ∑_{t=0}^{T-1} α_t β^{T-t}}`. -/
-theorem lag_domain_bound {β : ℝ} (hβ0 : 0 ≤ β) (hβ1 : β ≤ 1) {G D : ℝ} (w₀ : E)
-    {α : ℕ → ℝ} (hα : ∀ t, 0 ≤ α t) (u : ℕ → E) {T : ℕ} (hT : 1 ≤ T)
+/-- Sharpness witness for `lem:worst_case`. -/
+theorem lag_sharp [Nontrivial E] {β : ℕ → ℝ} (hβ : ∀ t, 0 ≤ β t)
+    {G : ℝ} (hG : 0 ≤ G) (w₀ : E) {α : ℕ → ℝ} (hα : ∀ t, 0 ≤ α t) (T : ℕ) :
+    ∃ u : ℕ → E, (∀ t, ‖u t‖ ≤ G) ∧
+      ‖lag β (online w₀ α u) T‖ = G * ∑ t ∈ range T, α t * retProd β t T := by
+  obtain ⟨e, he⟩ := exists_norm_eq E zero_le_one
+  refine ⟨fun _ => G • e, fun _ => ?_, lag_norm_eq_of_const hβ hG w₀ hα he T⟩
+  rw [norm_smul, he, mul_one, Real.norm_of_nonneg hG]
+
+/-- **`lem:worst_case`** (appendix B, general schedule `β_t ∈ (0, 1)`):
+upper bound and sharpness. -/
+theorem worst_case [Nontrivial E] {β : ℕ → ℝ} (hβ : ∀ t, 0 ≤ β t)
+    {G : ℝ} (hG : 0 ≤ G) (w₀ : E) {α : ℕ → ℝ} (hα : ∀ t, 0 ≤ α t) (T : ℕ) :
+    (∀ u : ℕ → E, (∀ t < T, ‖u t‖ ≤ G) →
+      ‖lag β (online w₀ α u) T‖ ≤ G * ∑ t ∈ range T, α t * retProd β t T) ∧
+    (∃ u : ℕ → E, (∀ t, ‖u t‖ ≤ G) ∧
+      ‖lag β (online w₀ α u) T‖ = G * ∑ t ∈ range T, α t * retProd β t T) :=
+  ⟨fun _ hu => lag_norm_le hβ w₀ hα T hu, lag_sharp hβ hG w₀ hα T⟩
+
+/-- Bounded-domain refinement `eq:tracking_domain_bound` for general `β_t ∈ [0, 1]`. -/
+theorem lag_domain_bound {β : ℕ → ℝ} (hβ0 : ∀ t, 0 ≤ β t) (hβ1 : ∀ t, β t ≤ 1) {G D : ℝ}
+    (w₀ : E) {α : ℕ → ℝ} (hα : ∀ t, 0 ≤ α t) (u : ℕ → E) {T : ℕ} (hT : 1 ≤ T)
     (hu : ∀ t < T, ‖u t‖ ≤ G) (W : Set E) (hW : ∀ x ∈ W, ∀ y ∈ W, ‖x - y‖ ≤ D)
     (hw : ∀ t ≤ T, online w₀ α u t ∈ W) :
     ‖lag β (online w₀ α u) T‖
         ≤ ∑ t ∈ range T, weight β T t * min D (G * ∑ s ∈ Ico t T, α s) ∧
     ∑ t ∈ range T, weight β T t * min D (G * ∑ s ∈ Ico t T, α s)
-        ≤ min (β * D) (G * ∑ t ∈ range T, α t * β ^ (T - t)) := by
+        ≤ min (β (T - 1) * D) (G * ∑ t ∈ range T, α t * retProd β t T) := by
   have hq : ∀ t, 0 ≤ weight β T t := weight_nonneg hβ0 hβ1 T
   constructor
   · rw [lag_eq_weighted_diff]
@@ -100,7 +112,7 @@ theorem lag_domain_bound {β : ℝ} (hβ0 : 0 ≤ β) (hβ1 : β ≤ 1) {G D : �
     · calc ∑ t ∈ range T, weight β T t * min D (G * ∑ s ∈ Ico t T, α s)
           ≤ ∑ t ∈ range T, weight β T t * D :=
             sum_le_sum fun t _ => mul_le_mul_of_nonneg_left (min_le_left _ _) (hq t)
-        _ = β * D := by rw [← sum_mul, weight_sum_lt β hT]
+        _ = β (T - 1) * D := by rw [← sum_mul, weight_sum_lt β hT]
     · calc ∑ t ∈ range T, weight β T t * min D (G * ∑ s ∈ Ico t T, α s)
           ≤ ∑ t ∈ range T, weight β T t * (G * ∑ s ∈ Ico t T, α s) :=
             sum_le_sum fun t _ => mul_le_mul_of_nonneg_left (min_le_right _ _) (hq t)
@@ -112,68 +124,27 @@ theorem lag_domain_bound {β : ℝ} (hβ0 : 0 ≤ β) (hβ1 : β ≤ 1) {G D : �
             refine sum_comm' fun t s => ?_
             simp only [mem_range, mem_Ico]
             omega
-        _ = G * ∑ s ∈ range T, α s * β ^ (T - s) := by
+        _ = G * ∑ s ∈ range T, α s * retProd β s T := by
             congr 1; refine sum_congr rfl fun s hs => ?_
             rw [← sum_mul, weight_partial_sum β (mem_range.mp hs).le, mul_comm]
 
-/-- **`thm:worst_case`** (appendix B). Let `β ∈ (0,1)`, `α_t > 0`, `‖u_t‖ ≤ G` for all `t`
-(`ass:bounded_updates`) and `T ≥ 1`.
-(1) `‖w̃_T - w_T‖ ≤ G ∑_{t=0}^{T-1} α_t β^{T-t}`;
-(2) the bound is sharp without a diameter constraint: in any nontrivial space there are
-admissible updates (`‖u'_t‖ ≤ G` for all `t`) attaining it;
-(3) if moreover the iterates lie in a set `W` of diameter at most `D`
-(`ass:bounded_domain`), then `eq:tracking_domain_bound` holds. -/
-theorem worst_case [Nontrivial E] {β : ℝ} (hβ0 : 0 < β) (hβ1 : β < 1) {G : ℝ} (w₀ : E)
-    {α : ℕ → ℝ} (hα : ∀ t, 0 < α t) (u : ℕ → E) (hu : ∀ t, ‖u t‖ ≤ G) {T : ℕ} (hT : 1 ≤ T) :
-    ‖lag β (online w₀ α u) T‖ ≤ G * ∑ t ∈ range T, α t * β ^ (T - t) ∧
-    (∃ u' : ℕ → E, (∀ t, ‖u' t‖ ≤ G) ∧
-      ‖lag β (online w₀ α u') T‖ = G * ∑ t ∈ range T, α t * β ^ (T - t)) ∧
-    ∀ (W : Set E) (D : ℝ), (∀ x ∈ W, ∀ y ∈ W, ‖x - y‖ ≤ D) →
-      (∀ t, online w₀ α u t ∈ W) →
-      ‖lag β (online w₀ α u) T‖
-          ≤ ∑ t ∈ range T, weight β T t * min D (G * ∑ s ∈ Ico t T, α s) ∧
-      ∑ t ∈ range T, weight β T t * min D (G * ∑ s ∈ Ico t T, α s)
-          ≤ min (β * D) (G * ∑ t ∈ range T, α t * β ^ (T - t)) := by
-  have hα' : ∀ t, 0 ≤ α t := fun t => (hα t).le
-  have hG : 0 ≤ G := (norm_nonneg _).trans (hu 0)
-  refine ⟨lag_norm_le hβ0.le w₀ hα' u T (fun t _ => hu t), ?_, fun W D hW hw =>
-    lag_domain_bound hβ0.le hβ1.le w₀ hα' u hT (fun t _ => hu t) W hW (fun t _ => hw t)⟩
-  obtain ⟨e, he⟩ := exists_norm_eq E zero_le_one
-  refine ⟨fun _ => G • e, fun t => ?_, lag_norm_eq_of_const hβ0.le hG w₀ hα' he T⟩
-  rw [norm_smul, he, mul_one, Real.norm_of_nonneg hG]
-
-/-- `eq:memory_restart`: `w̃_T = β^{T-T₀} w̃_{T₀} + (1-β) ∑_{t=T₀+1}^{T} β^{T-t} w_t`. -/
-theorem memory_restart (β : ℝ) (w : ℕ → E) (T₀ k : ℕ) :
-    ema β w (T₀ + k) = β ^ k • ema β w T₀
-      + (1 - β) • ∑ t ∈ Ico (T₀ + 1) (T₀ + k + 1), β ^ (T₀ + k - t) • w t := by
+/-- Memory restart identity from `T₀`. -/
+theorem memory_restart (β : ℕ → ℝ) (w : ℕ → E) (T₀ k : ℕ) :
+    ema β w (T₀ + k)
+      = retProd β T₀ (T₀ + k) • ema β w T₀
+        + ∑ t ∈ Ico (T₀ + 1) (T₀ + k + 1), weight β (T₀ + k) t • w t := by
   induction k with
   | zero => simp
   | succ k ih =>
-    have hS : ∑ t ∈ Ico (T₀ + 1) (T₀ + k + 1), β ^ (T₀ + k + 1 - t) • w t
-        = β • ∑ t ∈ Ico (T₀ + 1) (T₀ + k + 1), β ^ (T₀ + k - t) • w t := by
-      rw [smul_sum]
+    rw [show T₀ + (k + 1) = (T₀ + k) + 1 by omega, ema_succ, ih,
+      smul_add, smul_smul, retProd_succ_right β (by omega : T₀ ≤ T₀ + k),
+      mul_comm (β (T₀ + k)), sum_Ico_succ_top (by omega : T₀ + 1 ≤ T₀ + k + 1),
+      weight_succ_self, smul_sum]
+    have hsum : ∑ t ∈ Ico (T₀ + 1) (T₀ + k + 1), weight β (T₀ + k + 1) t • w t
+        = ∑ t ∈ Ico (T₀ + 1) (T₀ + k + 1), β (T₀ + k) • (weight β (T₀ + k) t • w t) := by
       refine sum_congr rfl fun t ht => ?_
-      have := (mem_Ico.mp ht).2
-      rw [show T₀ + k + 1 - t = (T₀ + k - t) + 1 by omega, pow_succ, smul_smul, mul_comm]
-    rw [show T₀ + (k + 1) = T₀ + k + 1 by ring, ema_succ, ih,
-      sum_Ico_succ_top (by omega : T₀ + 1 ≤ T₀ + k + 1), hS,
-      show T₀ + k + 1 - (T₀ + k + 1) = 0 by omega, pow_zero, one_smul, pow_succ]
-    module
-
-/-- Constant learning rate closed form: `G ∑_{t<T} α β^{T-t} = α G β (1-β^T)/(1-β)`. -/
-theorem lag_const_closed_form {β : ℝ} (hβ1 : β ≠ 1) (α G : ℝ) (T : ℕ) :
-    G * ∑ t ∈ range T, α * β ^ (T - t) = α * G * β * (1 - β ^ T) / (1 - β) := by
-  have h1 : (1 - β) ≠ 0 := sub_ne_zero.mpr (Ne.symm hβ1)
-  have hs : ∑ t ∈ range T, β ^ (T - t) = β * (1 - β ^ T) / (1 - β) := by
-    induction T with
-    | zero => simp
-    | succ T ih =>
-      rw [sum_range_succ, show T + 1 - T = 1 by omega, pow_one]
-      have : ∑ t ∈ range T, β ^ (T + 1 - t) = β * ∑ t ∈ range T, β ^ (T - t) := by
-        rw [mul_sum]; refine sum_congr rfl fun t ht => ?_
-        rw [show T + 1 - t = (T - t) + 1 by have := mem_range.mp ht; omega, pow_succ, mul_comm]
-      rw [this, ih]; field_simp; ring
-  rw [← mul_sum, hs]; field_simp
+      rw [weight_succ_of_le β (Nat.le_of_lt_succ (mem_Ico.mp ht).2), mul_smul]
+    rw [hsum]; abel
 
 end Normed
 
@@ -181,15 +152,14 @@ section InnerProduct
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
-/-- Equality case of `eq:worst_case`: for `β > 0`, `α_t > 0`, `G > 0`, `T ≥ 1` and
-`‖u_t‖ ≤ G` (`t < T`), equality holds iff `u_t = G e` for all `t < T` and a common unit
-vector `e`. -/
-theorem lag_norm_eq_iff {β : ℝ} (hβ : 0 < β) {G : ℝ} (hG : 0 < G) (w₀ : E) {α : ℕ → ℝ}
-    (hα : ∀ t, 0 < α t) (u : ℕ → E) {T : ℕ} (hT : 1 ≤ T) (hu : ∀ t < T, ‖u t‖ ≤ G) :
-    ‖lag β (online w₀ α u) T‖ = G * ∑ t ∈ range T, α t * β ^ (T - t) ↔
+/-- Equality characterization in inner-product spaces: equality holds iff all `u_t = G e`. -/
+theorem lag_norm_eq_iff {β : ℕ → ℝ} (hβ : ∀ t, 0 < β t) {G : ℝ} (hG : 0 < G) (w₀ : E)
+    {α : ℕ → ℝ} (hα : ∀ t, 0 < α t) (u : ℕ → E) {T : ℕ} (hT : 1 ≤ T)
+    (hu : ∀ t < T, ‖u t‖ ≤ G) :
+    ‖lag β (online w₀ α u) T‖ = G * ∑ t ∈ range T, α t * retProd β t T ↔
       ∃ e : E, ‖e‖ = 1 ∧ ∀ t < T, u t = G • e := by
-  set c : ℕ → ℝ := fun t => α t * β ^ (T - t) with hc
-  have hcpos : ∀ t, 0 < c t := fun t => mul_pos (hα t) (pow_pos hβ _)
+  set c : ℕ → ℝ := fun t => α t * retProd β t T with hc
+  have hcpos : ∀ t, 0 < c t := fun t => mul_pos (hα t) (retProd_pos hβ t T)
   constructor
   · intro heq
     set L := lag β (online w₀ α u) T
@@ -200,7 +170,6 @@ theorem lag_norm_eq_iff {β : ℝ} (hβ : 0 < β) {G : ℝ} (hG : 0 < G) (w₀ :
     have he : ‖e‖ = 1 := by
       rw [norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ hLpos.ne']
     refine ⟨e, he, ?_⟩
-    -- ⟪e, L⟫ = ‖L‖ and L = ∑ c_t u_t
     have heL : inner ℝ e L = ‖L‖ := by
       rw [inner_smul_left, real_inner_self_eq_norm_sq, RCLike.conj_to_real]
       field_simp
@@ -240,52 +209,48 @@ theorem lag_norm_eq_iff {β : ℝ} (hβ : 0 < β) {G : ℝ} (hG : 0 < G) (w₀ :
     exact sub_eq_zero.mp (norm_eq_zero.mp this)
   · rintro ⟨e, he, hue⟩
     rw [lag_online_eq]
-    have : ∑ t ∈ range T, (α t * β ^ (T - t)) • u t
-        = ∑ t ∈ range T, (α t * β ^ (T - t)) • (G • e) :=
+    have : ∑ t ∈ range T, (α t * retProd β t T) • u t
+        = ∑ t ∈ range T, (α t * retProd β t T) • (G • e) :=
       sum_congr rfl fun t ht => by rw [hue t (mem_range.mp ht)]
     rw [this, ← lag_online_eq β w₀ α (fun _ => G • e) T]
-    exact lag_norm_eq_of_const hβ.le hG.le w₀ (fun t => (hα t).le) he T
+    exact lag_norm_eq_of_const (fun t => (hβ t).le) hG.le w₀ (fun t => (hα t).le) he T
 
 end InnerProduct
 
-/-- `eq:memory_age`: `∑_{t=0}^T q_{T,t}(T-t) = β(1-β^T)/(1-β)` (`β ≠ 1`). -/
-theorem memory_age {β : ℝ} (hβ1 : β ≠ 1) (T : ℕ) :
-    ∑ t ∈ range (T + 1), weight β T t * ((T : ℝ) - t) = β * (1 - β ^ T) / (1 - β) := by
-  have h1 : (1 - β) ≠ 0 := sub_ne_zero.mpr (Ne.symm hβ1)
+/-- Mean memory age identity: `∑_{t=0}^T q_{T,t} (T - t) = ∑_{k=1}^T β_{T-k:T}`. -/
+theorem memory_age (β : ℕ → ℝ) (T : ℕ) :
+    ∑ t ∈ range (T + 1), weight β T t * ((T - t : ℕ) : ℝ) = meanAge β T := by
+  unfold meanAge
   induction T with
   | zero => simp
   | succ T ih =>
-    rw [sum_range_succ (n := T + 1)]
-    have : ∑ t ∈ range (T + 1), weight β (T + 1) t * (((T + 1 : ℕ) : ℝ) - t)
-        = β * ∑ t ∈ range (T + 1), weight β T t * ((T : ℝ) - t)
-          + β * ∑ t ∈ range (T + 1), weight β T t := by
-      rw [mul_sum, mul_sum, ← sum_add_distrib]
+    rw [sum_range_succ, Nat.sub_self, Nat.cast_zero, mul_zero, add_zero]
+    have hstep : ∑ t ∈ range (T + 1), weight β (T + 1) t * ((T + 1 - t : ℕ) : ℝ)
+        = β T * (∑ t ∈ range (T + 1), weight β T t * ((T - t : ℕ) : ℝ)
+          + ∑ t ∈ range (T + 1), weight β T t) := by
+      rw [mul_add, mul_sum, mul_sum, ← sum_add_distrib]
       refine sum_congr rfl fun t ht => ?_
-      rw [weight_succ_of_le β (Nat.lt_succ_iff.mp (mem_range.mp ht))]
-      push_cast; ring
-    rw [this, ih, weight_sum]
-    push_cast
-    field_simp
-    ring
-
-/-- `eq:memory_size`: `(∑_{t=0}^T q_{T,t}²)⁻¹ = (1+β)/(1-β+2β^{2T+1})` for `β ∈ (0,1)`. -/
-theorem memory_size {β : ℝ} (hβ0 : 0 < β) (hβ1 : β < 1) (T : ℕ) :
-    (∑ t ∈ range (T + 1), weight β T t ^ 2)⁻¹ = (1 + β) / (1 - β + 2 * β ^ (2 * T + 1)) := by
-  have hsq : ∑ t ∈ range (T + 1), weight β T t ^ 2
-      = (1 - β + 2 * β ^ (2 * T + 1)) / (1 + β) := by
-    induction T with
-    | zero => simp; field_simp; ring
-    | succ T ih =>
-      rw [sum_range_succ (n := T + 1), weight_succ_self]
-      have : ∑ t ∈ range (T + 1), weight β (T + 1) t ^ 2
-          = β ^ 2 * ∑ t ∈ range (T + 1), weight β T t ^ 2 := by
-        rw [mul_sum]; refine sum_congr rfl fun t ht => ?_
-        rw [weight_succ_of_le β (Nat.lt_succ_iff.mp (mem_range.mp ht))]; ring
-      rw [this, ih]
-      have : (1 + β) ≠ 0 := by linarith
-      field_simp
+      have hle : t ≤ T := Nat.lt_succ_iff.mp (mem_range.mp ht)
+      rw [weight_succ_of_le β hle, show T + 1 - t = (T - t) + 1 by omega, Nat.cast_add,
+        Nat.cast_one]
       ring
-  rw [hsq, inv_div]
+    have hsplit : Icc 1 (T + 1) = insert 1 (Icc 2 (T + 1)) := by
+      ext k
+      simp only [mem_Icc, mem_insert]
+      omega
+    have hnot : 1 ∉ Icc 2 (T + 1) := by simp
+    rw [hstep, ih, weight_sum, mul_add, mul_one, mul_sum, hsplit, sum_insert hnot]
+    have h1 : retProd β (T + 1 - 1) (T + 1) = β T := by
+      rw [show T + 1 - 1 = T by omega, retProd_succ_right β le_rfl, retProd_self, one_mul]
+    rw [h1, add_comm (∑ k ∈ Icc 1 T, β T * retProd β (T - k) T) (β T)]
+    congr 1
+    refine sum_bij (fun k _ => k + 1) (fun k hk => ?_) (fun _ _ _ _ h => by omega)
+      (fun j hj => ⟨j - 1, ?_, by have := (mem_Icc.mp hj).1; omega⟩) (fun k hk => ?_)
+    · rcases mem_Icc.mp hk with ⟨h1k, hkT⟩; exact mem_Icc.mpr ⟨by omega, by omega⟩
+    · rcases mem_Icc.mp hj with ⟨h2j, hjT⟩; exact mem_Icc.mpr ⟨by omega, by omega⟩
+    · rcases mem_Icc.mp hk with ⟨h1k, hkT⟩
+      rw [show T + 1 - (k + 1) = T - k by omega, retProd_succ_right β (by omega : T - k ≤ T),
+        mul_comm]
 
 end
 

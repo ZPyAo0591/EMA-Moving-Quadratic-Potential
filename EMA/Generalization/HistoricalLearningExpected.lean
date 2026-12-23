@@ -1,14 +1,7 @@
 /-
-Corollary D.2, expected risk comparison (`eq:explicit_predictive_benefit`).
+Corollary D.2, expected risk comparison (`eq:explicit_predictive_benefit`) for general schedules
+`β : ℕ → ℝ`.
 
-The training randomness is a probability space `(Ω, m₀, μ)` with filtration `ℱ`, and the
-history is `w_t(ω) = online (w₀ ω) α (u · ω) t` as in `thm:explicit_history`. The measure `ν`,
-the loss, the model and the constants `a, M, μ, H, s̲, s̄` are deterministic ("`ν` and `m_ν`
-satisfy these conditions with deterministic constants"), and the two-sided comparison conditions
-hold for almost every realised history. `E p_T(ν)` is bounded by deterministic `p̲_T ≤ E p_T(ν) ≤ p̄_T`.
-
-* `expected_benefit_of_sandwich` : the generic step "take expectations in
-  `eq:predictive_benefit`, split `μs̲² - m_ν = (·)_+ - (·)_-` and insert bounds on `E c_T`".
 * `explicit_predictive_benefit` : `eq:explicit_predictive_benefit` under the hypotheses of
   `thm:explicit_history`.
 -/
@@ -25,18 +18,10 @@ variable {Ω E X Y F : Type*} {m₀ : MeasurableSpace Ω} {μ : Measure Ω}
   [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
   [MeasurableSpace X] [MeasurableSpace Y] [NormedAddCommGroup F] [InnerProductSpace ℝ F]
 
-/-- **Corollary D.2, `eq:explicit_predictive_benefit`.**
-
-Hypotheses: those of `thm:explicit_history` (`EMA.explicit_history`); a horizon
-`T ≥ 1` with the root `θ = θ_T`; deterministic `ν, ℓp, f, J, M ≥ 0, a, μ, H, s̲, s̄` such that the
-two-sided comparison conditions hold for almost every realised history (`hC`); integrability of
-`ω ↦ 𝓛_ν(w_T) - 𝓛_ν(w̃_T)` and of `ω ↦ p_T(ν)`; `p̲_T ≤ E p_T(ν) ≤ p̄_T`; and `ς_t² ≤
-E tr Cov(u_t | 𝓕_t)` for all `t` (the lower estimate of `eq:explicit_history`). Conclusion: both
-lines of `eq:explicit_predictive_benefit`, with `m_ν = ∫ a M dν`, `(x)_+ = max x 0`,
-`‖E[u_t|𝓕_t]‖_{L²} = (E‖E[u_t|𝓕_t]‖²)^{1/2}`, and `(K_T)_{ij} = histKernel β T i j`. -/
+/-- **Corollary D.2, `eq:explicit_predictive_benefit`** for general schedules `β_t ∈ (0, 1)`. -/
 theorem explicit_predictive_benefit [IsProbabilityMeasure μ] [FiniteDimensional ℝ E]
     [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E]
-    (ℱ : Filtration ℕ m₀) {β : ℝ} (hβ0 : 0 < β) (hβ1 : β < 1) {α : ℕ → ℝ}
+    (ℱ : Filtration ℕ m₀) {β : ℕ → ℝ} (hβ0 : ∀ t, 0 < β t) (hβ1 : ∀ t, β t < 1) {α : ℕ → ℝ}
     (hα : ∀ t, 0 < α t) (w₀ : Ω → E) {u g : ℕ → Ω → E}
     (hadapt : ∀ t, StronglyMeasurable[ℱ (t + 1)] (u t))
     (W : Set E) {D : ℝ} (hW : ∀ x ∈ W, ∀ y ∈ W, ‖x - y‖ ≤ D)
@@ -51,10 +36,7 @@ theorem explicit_predictive_benefit [IsProbabilityMeasure μ] [FiniteDimensional
     (hsens : ∀ t, ∀ᵐ ω ∂μ, ∀ x ∈ (condLaw (ℱ t) (g t) μ ω).support,
       ∀ y ∈ (condLaw (ℱ t) (g t) μ ω).support,
         ‖A t (s t ω, x) - A t (s t ω, y)‖ ≤ κ t * ‖x - y‖)
-    -- horizon and spectral root `θ_T`
-    {T : ℕ} (hT : 1 ≤ T) {θ : ℝ} (hθ : θ ∈ Set.Ioo (π / (2 * T + 1)) (π / (T + 1)))
-    (hroot : sin ((T + 1) * θ) - √β * sin (T * θ) = 0)
-    -- deterministic comparison data, valid for almost every realised history
+    {T : ℕ} (hT : 1 ≤ T)
     (ν : Measure (X × Y)) (ℓp : F → Y → ℝ) (gl : Y → F → F →L[ℝ] ℝ) (f : X → E → F)
     (J : X → E → E →L[ℝ] F) (M : X → ℝ) (hM : ∀ x, 0 ≤ M x) (a : X → Y → ℝ)
     {μc H sl su : ℝ}
@@ -70,11 +52,12 @@ theorem explicit_predictive_benefit [IsProbabilityMeasure μ] [FiniteDimensional
     (ς : ℕ → ℝ)
     (hς : ∀ t, ς t ^ 2 ≤ ∫ ω, μ[fun ω => ‖u t ω - μ[u t | ℱ t] ω‖ ^ 2 | ℱ t] ω ∂μ) :
     max (μc * sl ^ 2 - ∫ p, a p.1 p.2 * M p.1 ∂ν) 0
-          * ((1 - β) / 2 * ∑ t ∈ range T, α t ^ 2 * β ^ (T - t) * ς t ^ 2) - pu
-        - max (∫ p, a p.1 p.2 * M p.1 ∂ν - μc * sl ^ 2) 0 / 2
-          * min (min (β * D ^ 2 * (1 - β ^ (2 * T)) / (1 + β))
-            ((1 - β) * G ^ 2 / (1 + β - 2 * √β * cos θ) * ∑ t ∈ range T, α t ^ 2 * β ^ (T - t)))
-          ((√(∑ i ∈ range T, ∑ j ∈ range T, α i * α j * histKernel β T i j
+          * ((1 / 2 : ℝ) * ∑ t ∈ range T, α t ^ 2 * (1 - β t) * retProd β t T * ς t ^ 2) - pu
+        - max (∫ p, a p.1 p.2 * M p.1 ∂ν - μc * sl ^ 2) 0
+          * min (min ((D ^ 2 / 4) * (1 - ∑ t ∈ range (T + 1), weight β T t ^ 2))
+            ((specUpper β T hT * G ^ 2 / 2)
+              * ∑ t ∈ range T, α t ^ 2 * (1 - β t) * retProd β t T))
+          (1 / 2 * (√(∑ i ∈ range T, ∑ j ∈ range T, α i * α j * histKernel β T i j
               * √(∫ ω, ‖μ[u i | ℱ i] ω‖ ^ 2 ∂μ) * √(∫ ω, ‖μ[u j | ℱ j] ω‖ ^ 2 ∂μ))
             + √(∑ t ∈ range T, α t ^ 2 * histKernel β T t t
               * min (G ^ 2 - ∫ ω, ‖μ[u t | ℱ t] ω‖ ^ 2 ∂μ) (κ t ^ 2 * σ t ^ 2))) ^ 2)
@@ -82,10 +65,11 @@ theorem explicit_predictive_benefit [IsProbabilityMeasure μ] [FiniteDimensional
           - predRisk ν ℓp f (ema β (online (w₀ ω) α fun t => u t ω) T)) ∂μ ∧
     ∫ ω, (predRisk ν ℓp f (online (w₀ ω) α (fun t => u t ω) T)
           - predRisk ν ℓp f (ema β (online (w₀ ω) α fun t => u t ω) T)) ∂μ
-      ≤ (H * su ^ 2 + ∫ p, a p.1 p.2 * M p.1 ∂ν) / 2
-          * min (min (β * D ^ 2 * (1 - β ^ (2 * T)) / (1 + β))
-            ((1 - β) * G ^ 2 / (1 + β - 2 * √β * cos θ) * ∑ t ∈ range T, α t ^ 2 * β ^ (T - t)))
-          ((√(∑ i ∈ range T, ∑ j ∈ range T, α i * α j * histKernel β T i j
+      ≤ (H * su ^ 2 + ∫ p, a p.1 p.2 * M p.1 ∂ν)
+          * min (min ((D ^ 2 / 4) * (1 - ∑ t ∈ range (T + 1), weight β T t ^ 2))
+            ((specUpper β T hT * G ^ 2 / 2)
+              * ∑ t ∈ range T, α t ^ 2 * (1 - β t) * retProd β t T))
+          (1 / 2 * (√(∑ i ∈ range T, ∑ j ∈ range T, α i * α j * histKernel β T i j
               * √(∫ ω, ‖μ[u i | ℱ i] ω‖ ^ 2 ∂μ) * √(∫ ω, ‖μ[u j | ℱ j] ω‖ ^ 2 ∂μ))
             + √(∑ t ∈ range T, α t ^ 2 * histKernel β T t t
               * min (G ^ 2 - ∫ ω, ‖μ[u t | ℱ t] ω‖ ^ 2 ∂μ) (κ t ^ 2 * σ t ^ 2))) ^ 2)
@@ -93,30 +77,31 @@ theorem explicit_predictive_benefit [IsProbabilityMeasure μ] [FiniteDimensional
   have hEH := explicit_history (μ := μ) ℱ hβ0 hβ1 hα w₀ hadapt W hW hiter hG hg hgL σ hvar s hs
     A hA hupd κ hκ hsens
   have hu : ∀ t, MemLp (u t) 2 μ := memLp_of_bounded_updates ℱ hadapt hG
-  have hci := integrable_cT (μ := μ) hβ0.ne' w₀ α hu T
+  have hci := integrable_cT (μ := μ) (fun t => (hβ0 t).ne') w₀ α hu T
   obtain ⟨ω₀, hω₀⟩ := hC.exists
   set m := ∫ p, a p.1 p.2 * M p.1 ∂ν with hm
   have hm0 : 0 ≤ m := integral_nonneg fun p => mul_nonneg (hω₀.ha _ _) (hM _)
   have hH0 : 0 ≤ H := hω₀.hH
   have hb : 0 ≤ H * su ^ 2 + m := by positivity
-  set B := min (min (β * D ^ 2 * (1 - β ^ (2 * T)) / (1 + β))
-            ((1 - β) * G ^ 2 / (1 + β - 2 * √β * cos θ) * ∑ t ∈ range T, α t ^ 2 * β ^ (T - t)))
-          ((√(∑ i ∈ range T, ∑ j ∈ range T, α i * α j * histKernel β T i j
+  set B := min (min ((D ^ 2 / 4) * (1 - ∑ t ∈ range (T + 1), weight β T t ^ 2))
+            ((specUpper β T hT * G ^ 2 / 2)
+              * ∑ t ∈ range T, α t ^ 2 * (1 - β t) * retProd β t T))
+          (1 / 2 * (√(∑ i ∈ range T, ∑ j ∈ range T, α i * α j * histKernel β T i j
               * √(∫ ω, ‖μ[u i | ℱ i] ω‖ ^ 2 ∂μ) * √(∫ ω, ‖μ[u j | ℱ j] ω‖ ^ 2 ∂μ))
             + √(∑ t ∈ range T, α t ^ 2 * histKernel β T t t
               * min (G ^ 2 - ∫ ω, ‖μ[u t | ℱ t] ω‖ ^ 2 ∂μ) (κ t ^ 2 * σ t ^ 2))) ^ 2) with hB
-  have hhi := hEH.1 T hT θ hθ hroot
+  have hhi := hEH.1 T hT
   have hlo := hEH.2.2.1 ς hς T
   have hsand := expected_benefit_of_sandwich hXint hci hpint hb
-    (a := μc * sl ^ 2 - m) (lo := (1 - β) / 2 * ∑ t ∈ range T, α t ^ 2 * β ^ (T - t) * ς t ^ 2)
-    (hi := 1 / 2 * B) (pl := pl) (pu := pu)
-    (hC.mono fun _ h => (predictive_benefit hβ0.le hβ1.le h).1)
-    (hC.mono fun _ h => (predictive_benefit hβ0.le hβ1.le h).2) hlo hhi hpl hpu
+    (a := μc * sl ^ 2 - m)
+    (lo := (1 / 2 : ℝ) * ∑ t ∈ range T, α t ^ 2 * (1 - β t) * retProd β t T * ς t ^ 2)
+    (hi := B) (pl := pl) (pu := pu)
+    (hC.mono fun _ h => (predictive_benefit (fun t => (hβ0 t).le) (fun t => (hβ1 t).le) h).1)
+    (hC.mono fun _ h => (predictive_benefit (fun t => (hβ0 t).le) (fun t => (hβ1 t).le) h).2)
+    hlo hhi hpl hpu
   have e1 : max (-(μc * sl ^ 2 - m)) 0 = max (m - μc * sl ^ 2) 0 := by ring_nf
   rw [e1] at hsand
-  constructor
-  · have := hsand.1; linarith
-  · have := hsand.2; linarith
+  exact hsand
 
 end
 

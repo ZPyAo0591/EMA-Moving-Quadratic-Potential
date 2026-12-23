@@ -1,5 +1,6 @@
 /-
-Sharpness of the second-moment bound of `thm:sample_propagation` ("with a sharp constant").
+Sharpness of the second-moment bound of `thm:sample_propagation` ("The second-moment bound is
+sharp") for general deterministic schedules `β : ℕ → ℝ`.
 
 The paper's witness: `B_t = r I`, `ζ_t = (ζ/N) u` with `‖u‖ = 1`, and independent centred `η_t` with
 `E‖η_t‖² = v/N`. Here `η_t = √(v/N) ε_t u` for `t < T` (and `0` afterwards), with i.i.d. standard
@@ -32,10 +33,9 @@ lemma indep_coord_past (T : ℕ) (k : Fin T) :
     Indep (⨆ i ∈ ({k} : Set (Fin T)),
         MeasurableSpace.comap (fun ω : Fin T → ℝ => ω i) inferInstance)
       (coordFiltration T k) (gaussProd T) := by
-  have hiid : iIndepFun (fun i (ω : Fin T → ℝ) => ω i) (gaussProd T) := by
-    have := iIndepFun_pi (μ := fun _ : Fin T => gaussianReal 0 1) (X := fun _ => id)
+  have hiid : iIndepFun (fun i (ω : Fin T → ℝ) => ω i) (gaussProd T) :=
+    iIndepFun_pi (μ := fun _ : Fin T => gaussianReal 0 1) (X := fun _ => id)
       (fun _ => aemeasurable_id)
-    exact this
   have hind := (iIndepFun_iff_iIndep (fun _ => inferInstance) _ _).mp hiid
   refine indep_iSup_of_disjoint (fun i => (measurable_pi_apply i).comap_le) hind ?_
   rw [Set.disjoint_singleton_left]
@@ -55,19 +55,20 @@ lemma propg_smul_id (r : ℝ) {s t : ℕ} (h : s < t) :
       Pi.smul_apply, ContinuousLinearMap.coe_id', id_eq, smul_smul]
     rw [show s + k + 1 + 1 - 1 - s = (s + k + 1 - 1 - s) + 1 by omega, pow_succ']
 
-lemma responseOp_smul_id (β r : ℝ) {T s : ℕ} (hs : s < T) :
+lemma responseOp_smul_id (β : ℕ → ℝ) (r : ℝ) (T s : ℕ) :
     responseOp β (fun _ => r • ContinuousLinearMap.id ℝ W) T s
-      = responseKernel β r (T - 1 - s) • ContinuousLinearMap.id ℝ W := by
-  rw [responseOp, ← responseKernel_eq_Ioc β r hs, sum_smul]
+      = responseKernel β r T s • ContinuousLinearMap.id ℝ W := by
+  rw [responseOp, ← responseKernel_eq_Ioc β r s T, sum_smul]
   refine sum_congr rfl fun t ht => ?_
   rw [propg_smul_id r (mem_Ioc.mp ht).1, smul_smul]
 
-/-- **Sharpness in `thm:sample_propagation`** ("with a sharp constant"). For every unit vector `u`,
-`0 ≤ β ≤ 1`, `0 ≤ r < 1`, `ζ, v ≥ 0`, `N` and `T`, the paper's witness (`B_t = rI`,
-`ζ_t = (ζ/N)u`, independent centred Gaussian `η_t = √(v/N) ε_t u`, natural filtration) satisfies
-all hypotheses of `EMA.temporal_stability` and attains its bound with equality. -/
-theorem temporal_stability_sharp {u : W} (hu : ‖u‖ = 1) {β r ζ v : ℝ} (_hβ0 : 0 ≤ β)
-    (_hβ1 : β ≤ 1) (hr0 : 0 ≤ r) (_hr1 : r < 1) (_hζ : 0 ≤ ζ) (hv : 0 ≤ v) (N T : ℕ) :
+/-- **Sharpness in `thm:sample_propagation`**. For every unit vector `u`, `0 ≤ β_t ≤ 1`,
+`0 ≤ r < 1`, `ζ, v ≥ 0`, `N` and `T`, the paper's witness (`B_t = rI`, `ζ_t = (ζ/N)u`, independent
+centred Gaussian `η_t = √(v/N) ε_t u`, natural filtration) satisfies all hypotheses of
+`EMA.temporal_stability` and attains its bound with equality. -/
+theorem temporal_stability_sharp {u : W} (hu : ‖u‖ = 1) {β : ℕ → ℝ} (_hβ0 : ∀ t, 0 ≤ β t)
+    (_hβ1 : ∀ t, β t ≤ 1) {r ζ v : ℝ} (hr0 : 0 ≤ r) (_hr1 : r < 1) (_hζ : 0 ≤ ζ) (hv : 0 ≤ v)
+    (N T : ℕ) :
     ∃ (𝒢 : Filtration ℕ (inferInstance : MeasurableSpace (Fin T → ℝ)))
       (B : ℕ → W →L[ℝ] W) (d ζv η : ℕ → (Fin T → ℝ) → W),
       (∀ t, ‖B t‖ ≤ r) ∧ (∀ ω, d 0 ω = 0) ∧
@@ -77,8 +78,8 @@ theorem temporal_stability_sharp {u : W} (hu : ‖u‖ = 1) {β r ζ v : ℝ} (_
       (∀ t, (gaussProd T)[η t | 𝒢 t] =ᵐ[gaussProd T] 0) ∧
       (∀ t, ∫ ω, ‖η t ω‖ ^ 2 ∂gaussProd T ≤ v / N) ∧
       ∫ ω, ‖ema β (fun t => d t ω) T‖ ^ 2 ∂gaussProd T
-        = ζ ^ 2 * (∑ k ∈ range T, responseKernel β r k) ^ 2 / N ^ 2
-          + v / N * ∑ k ∈ range T, responseKernel β r k ^ 2 := by
+        = ζ ^ 2 * (∑ s ∈ range T, responseKernel β r T s) ^ 2 / N ^ 2
+          + v / N * ∑ s ∈ range T, responseKernel β r T s ^ 2 := by
   set μ := gaussProd T
   set c := √(v / N) with hc
   have hvN : 0 ≤ v / N := div_nonneg hv (Nat.cast_nonneg N)
@@ -90,13 +91,11 @@ theorem temporal_stability_sharp {u : W} (hu : ‖u‖ = 1) {β r ζ v : ℝ} (_
     Nat.rec 0 (fun s ds => B s ds + ζv s ω + η s ω) t with hd
   have hd0 : ∀ ω, d 0 ω = 0 := fun ω => rfl
   have hdrec : ∀ t ω, d (t + 1) ω = B t (d t ω) + ζv t ω + η t ω := fun t ω => rfl
-  -- the noise as a continuous linear image of a coordinate
   have hηk : ∀ (k : Fin T), η k = fun ω => ContinuousLinearMap.toSpanSingleton ℝ u (c * ω k) := by
     intro k; funext ω
     simp [hη, k.isLt, ContinuousLinearMap.toSpanSingleton_apply]
   have hηbig : ∀ t, T ≤ t → η t = fun _ => 0 := by
     intro t ht; funext ω; simp [hη, not_lt.mpr ht]
-  -- strong measurability of `c ω_k` for the coordinate σ-algebra
   have hcoord : ∀ k : Fin T, StronglyMeasurable[MeasurableSpace.comap (fun ω : Fin T → ℝ => ω k)
       inferInstance] (fun ω : Fin T → ℝ => ContinuousLinearMap.toSpanSingleton ℝ u (c * ω k)) := by
     intro k
@@ -170,26 +169,25 @@ theorem temporal_stability_sharp {u : W} (hu : ‖u‖ = 1) {β r ζ v : ℝ} (_
   · simp only [hζv, norm_smul, hu, mul_one, Real.norm_eq_abs]
     exact le_of_eq (abs_of_nonneg (div_nonneg _hζ (Nat.cast_nonneg N)))
   -- the exact second moment
-  set a : Fin T → ℝ := fun k => responseKernel β r (T - 1 - k) with ha
-  set A0 := ζ / N * ∑ k ∈ range T, responseKernel β r k with hA0
+  set a : Fin T → ℝ := fun k => responseKernel β r T k with ha
+  set A0 := ζ / N * ∑ s ∈ range T, responseKernel β r T s with hA0
   have hpath : ∀ ω, ema β (fun t => d t ω) T = (A0 + c * gLin a ω) • u := by
     intro ω
     rw [ema_response_expansion β B (fun t => ζv t ω + η t ω) (fun t => d t ω) (hd0 ω)
       (fun t => by rw [hdrec, add_assoc]) T]
     have h1 : ∀ s ∈ range T, responseOp β B T s (ζv s ω + η s ω)
-        = responseKernel β r (T - 1 - s) • ((ζ / N) • u + η s ω) := by
-      intro s hs
-      rw [responseOp_smul_id β r (mem_range.mp hs)]
+        = responseKernel β r T s • ((ζ / N) • u + η s ω) := by
+      intro s _
+      rw [responseOp_smul_id β r T s]
       rfl
     rw [sum_congr rfl h1]
     simp only [smul_add, sum_add_distrib]
-    have h2 : ∑ s ∈ range T, responseKernel β r (T - 1 - s) • (ζ / N) • u = A0 • u := by
-      rw [← sum_smul, hA0, ← sum_range_reflect (fun k => responseKernel β r k) T, mul_sum,
-        smul_smul, sum_mul]
+    have h2 : ∑ s ∈ range T, responseKernel β r T s • (ζ / N) • u = A0 • u := by
+      rw [← sum_smul, hA0, mul_sum, smul_smul, sum_mul]
       congr 1
       exact sum_congr rfl fun s _ => by ring
-    have h3 : ∑ s ∈ range T, responseKernel β r (T - 1 - s) • η s ω = (c * gLin a ω) • u := by
-      rw [← Fin.sum_univ_eq_sum_range (fun s => responseKernel β r (T - 1 - s) • η s ω) T, gLin,
+    have h3 : ∑ s ∈ range T, responseKernel β r T s • η s ω = (c * gLin a ω) • u := by
+      rw [← Fin.sum_univ_eq_sum_range (fun s => responseKernel β r T s • η s ω) T, gLin,
         mul_sum, sum_smul]
       refine sum_congr rfl fun k _ => ?_
       rw [hηk k]
@@ -201,9 +199,8 @@ theorem temporal_stability_sharp {u : W} (hu : ‖u‖ = 1) {β r ζ v : ℝ} (_
     intro ω
     rw [hpath, norm_smul, hu, mul_one, Real.norm_eq_abs, sq_abs]; ring
   have hG1 : Integrable (gLin a) μ := (memLp_gLin a 1 (by simp)).integrable le_rfl
-  have hG2 : Integrable (fun ω => gLin a ω * gLin a ω) μ := by
-    have := (memLp_gLin a 2 (by simp)).integrable_mul (memLp_gLin a 2 (by simp))
-    exact this
+  have hG2 : Integrable (fun ω => gLin a ω * gLin a ω) μ :=
+    (memLp_gLin a 2 (by simp)).integrable_mul (memLp_gLin a 2 (by simp))
   have i1 : Integrable (fun ω => A0 ^ 2 + 2 * A0 * c * gLin a ω) μ :=
     (integrable_const _).add (hG1.const_mul _)
   have i2 : Integrable (fun ω => c ^ 2 * (gLin a ω * gLin a ω)) μ := hG2.const_mul _
@@ -211,9 +208,8 @@ theorem temporal_stability_sharp {u : W} (hu : ‖u‖ = 1) {β r ζ v : ℝ} (_
   rw [integral_add i1 i2, integral_add (integrable_const _) (hG1.const_mul _), integral_const,
     integral_const_mul, integral_const_mul, integral_gLin, integral_gLin_mul]
   simp only [probReal_univ, one_smul, mul_zero, add_zero]
-  have hsq : ∑ k : Fin T, a k * a k = ∑ k ∈ range T, responseKernel β r k ^ 2 := by
-    rw [Fin.sum_univ_eq_sum_range (fun s => responseKernel β r (T - 1 - s) * responseKernel β r (T - 1 - s)) T,
-      ← sum_range_reflect (fun k => responseKernel β r k ^ 2) T]
+  have hsq : ∑ k : Fin T, a k * a k = ∑ s ∈ range T, responseKernel β r T s ^ 2 := by
+    rw [Fin.sum_univ_eq_sum_range (fun s => responseKernel β r T s * responseKernel β r T s) T]
     exact sum_congr rfl fun s _ => by ring
   rw [hsq, hc, Real.sq_sqrt hvN, hA0]
   ring

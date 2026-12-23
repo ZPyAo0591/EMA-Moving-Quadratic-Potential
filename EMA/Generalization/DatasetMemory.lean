@@ -1,15 +1,16 @@
 /-
-`thm:dataset_memory` (appendix D, "Dataset variance and order-resolved perturbation memory").
+`thm:dataset_memory` (appendix D, "Dataset variance and order-resolved perturbation memory") for
+general deterministic schedules `β : ℕ → ℝ`.
 
 Fixed data-independent seed: the history is a deterministic map `S ↦ w_t(S)` on the data space
-`(𝒵^N, P^N)` (`dataLaw P N`), with values in a real Hilbert space `E` (paper `ℝ^d`; the paper
-notes the proof holds in any real Hilbert space). "Expectation conditional on `ω`" is the integral
-over `P^N` (and over `P^N ⊗ P^N` for the independent replacement copies `Z'`).
+`(𝒵^N, P^N)` (`dataLaw P N`), with values in a real Hilbert space `E` (paper `ℝ^d`). "Expectation
+conditional on `ω`" is the integral over `P^N` (and over `P^N ⊗ P^N` for the independent
+replacement copies `Z'`).
 
 Objects (all with the paper's indexing; `q_{T,t} = weight β T t`):
 * `meanHist P w t` = `w̄_t = E[w_t | ω]`; `histVar` = `V_t`; `emaVar` = `Ṽ_T`;
   `varReduction` = `∑_t q_{T,t} V_t - Ṽ_T`.
-* `psiSingle P β w T i` = `Ψ_{T,i}` of the singleton case of (D.72), with
+* `psiSingle P β w T i` = `Ψ_{T,i}` (singleton case of `eq:joint_perturbation_potential`), with
   `d_{t,i} = w_t(S) - w_t(S_i)`, `S_i = update S i Z'_i`.
 * `jointPert w I` = `d_{t,I} = ∑_{K ⊆ I} (-1)^{|K|} w_t(S^K)`; `jointPsi` = `Ψ_{T,I}` of
   `eq:joint_perturbation_potential` (factor `2^{1-|I|}`, integer exponent).
@@ -173,17 +174,18 @@ def histVar (P : Measure 𝒵) (w : ℕ → (Fin N → 𝒵) → E) (t : ℕ) : 
   ∫ S, ‖w t S - meanHist P w t‖ ^ 2 ∂(dataLaw P N)
 
 /-- `Ṽ_T = E[‖w̃_T - E[w̃_T | ω]‖² | ω]`. -/
-def emaVar (P : Measure 𝒵) (β : ℝ) (w : ℕ → (Fin N → 𝒵) → E) (T : ℕ) : ℝ :=
+def emaVar (P : Measure 𝒵) (β : ℕ → ℝ) (w : ℕ → (Fin N → 𝒵) → E) (T : ℕ) : ℝ :=
   ∫ S, ‖ema β (fun t => w t S) T - ∫ S', ema β (fun t => w t S') T ∂(dataLaw P N)‖ ^ 2
     ∂(dataLaw P N)
 
 /-- The historical reduction in conditional dataset variance `∑_t q_{T,t} V_t - Ṽ_T`. -/
-def varReduction (P : Measure 𝒵) (β : ℝ) (w : ℕ → (Fin N → 𝒵) → E) (T : ℕ) : ℝ :=
+def varReduction (P : Measure 𝒵) (β : ℕ → ℝ) (w : ℕ → (Fin N → 𝒵) → E) (T : ℕ) : ℝ :=
   ∑ t ∈ range (T + 1), weight β T t * histVar P w t - emaVar P β w T
 
-/-- `Ψ_{T,i}` (the singleton case of (D.72)): `d_{t,i} = w_t(S) - w_t(S_i)` on `P^N ⊗ P^N`. -/
-def psiSingle (P : Measure 𝒵) (β : ℝ) (w : ℕ → (Fin N → 𝒵) → E) (T : ℕ) (i : Fin N) : ℝ :=
-  (1 - β) * ∑ t ∈ range T, β ^ (T - t) *
+/-- `Ψ_{T,i}` (singleton case of `eq:joint_perturbation_potential`):
+`∑_{t<T} (1 - β_t) β_{t:T} E[ψ_{t,i}(d̃_{t,i}) | ω]`. -/
+def psiSingle (P : Measure 𝒵) (β : ℕ → ℝ) (w : ℕ → (Fin N → 𝒵) → E) (T : ℕ) (i : Fin N) : ℝ :=
+  ∑ t ∈ range T, (1 - β t) * retProd β t T *
     ∫ x, psiPot (fun s => w s x.1 - w s (Function.update x.1 i (x.2 i))) t
       (ema β (fun s => w s x.1 - w s (Function.update x.1 i (x.2 i))) t)
       ∂((dataLaw P N).prod (dataLaw P N))
@@ -193,27 +195,27 @@ def jointPert (w : ℕ → (Fin N → 𝒵) → E) (I : Finset (Fin N))
     (x : (Fin N → 𝒵) × (Fin N → 𝒵)) (t : ℕ) : E :=
   jointDiff I (w t) x
 
-/-- `Ψ_{T,I} = 2^{1-|I|}(1-β) ∑_{t<T} β^{T-t} E[ψ_{t,I}(d̃_{t,I}) | ω]`
+/-- `Ψ_{T,I} = 2^{1-|I|} ∑_{t<T} (1 - β_t) β_{t:T} E[ψ_{t,I}(d̃_{t,I}) | ω]`
 (`eq:joint_perturbation_potential`). -/
-def jointPsi (P : Measure 𝒵) (β : ℝ) (w : ℕ → (Fin N → 𝒵) → E) (T : ℕ)
+def jointPsi (P : Measure 𝒵) (β : ℕ → ℝ) (w : ℕ → (Fin N → 𝒵) → E) (T : ℕ)
     (I : Finset (Fin N)) : ℝ :=
-  (2 : ℝ) ^ ((1 : ℤ) - I.card) * ((1 - β) * ∑ t ∈ range T, β ^ (T - t) *
+  (2 : ℝ) ^ ((1 : ℤ) - I.card) * ∑ t ∈ range T, (1 - β t) * retProd β t T *
     ∫ x, psiPot (jointPert w I x) t (ema β (jointPert w I x) t)
-      ∂((dataLaw P N).prod (dataLaw P N)))
+      ∂((dataLaw P N).prod (dataLaw P N))
 
 /-- `D_J = ∑_t q_{T,t} E‖v_{t,J} - ṽ_{T,J}‖²` with `ṽ_{T,J} = ∑_t q_{T,t} v_{t,J}`. -/
-def interMass (P : Measure 𝒵) (β : ℝ) (w : ℕ → (Fin N → 𝒵) → E) (T : ℕ)
+def interMass (P : Measure 𝒵) (β : ℕ → ℝ) (w : ℕ → (Fin N → 𝒵) → E) (T : ℕ)
     (J : Finset (Fin N)) : ℝ :=
   ∑ t ∈ range (T + 1), weight β T t * ∫ S, ‖interaction P J (w t) S
     - ∑ s ∈ range (T + 1), weight β T s • interaction P J (w s) S‖ ^ 2 ∂(dataLaw P N)
 
 /-- Truncated alternating sum `∑_{1 ≤ |I| ≤ p} (-1)^{|I|+1} Ψ_{T,I}`. -/
-def truncatedPsi (P : Measure 𝒵) (β : ℝ) (w : ℕ → (Fin N → 𝒵) → E) (T p : ℕ) : ℝ :=
+def truncatedPsi (P : Measure 𝒵) (β : ℕ → ℝ) (w : ℕ → (Fin N → 𝒵) → E) (T p : ℕ) : ℝ :=
   ∑ I ∈ univ.filter (fun I : Finset (Fin N) => 1 ≤ I.card ∧ I.card ≤ p),
     (-1 : ℝ) ^ (I.card + 1) * jointPsi P β w T I
 
 /-- Bonferroni remainder `∑_{|J| > p} C(|J|-1,p) D_J`. -/
-def truncationRem (P : Measure 𝒵) (β : ℝ) (w : ℕ → (Fin N → 𝒵) → E) (T p : ℕ) : ℝ :=
+def truncationRem (P : Measure 𝒵) (β : ℕ → ℝ) (w : ℕ → (Fin N → 𝒵) → E) (T p : ℕ) : ℝ :=
   ∑ J ∈ univ.filter (fun J : Finset (Fin N) => p < J.card),
     ((J.card - 1).choose p : ℝ) * interMass P β w T J
 
@@ -224,10 +226,10 @@ section Pathwise
 variable {Ω : Type*}
 
 /-- `X_t = w_t - w̃_T` as a function of the data. -/
-def centred (β : ℝ) (w : ℕ → Ω → E) (T t : ℕ) (S : Ω) : E := w t S - ema β (fun s => w s S) T
+def centred (β : ℕ → ℝ) (w : ℕ → Ω → E) (T t : ℕ) (S : Ω) : E := w t S - ema β (fun s => w s S) T
 
 omit [CompleteSpace E] in
-lemma jointPert_sub_ema (β : ℝ) (w : ℕ → (Fin N → 𝒵) → E) (I : Finset (Fin N))
+lemma jointPert_sub_ema (β : ℕ → ℝ) (w : ℕ → (Fin N → 𝒵) → E) (I : Finset (Fin N))
     (x : (Fin N → 𝒵) × (Fin N → 𝒵)) (T t : ℕ) :
     jointPert w I x t - ema β (jointPert w I x) T = jointDiff I (centred β w T t) x := by
   simp only [jointPert, jointDiff, centred, ema_eq_weighted, smul_sum, smul_sub]
@@ -249,11 +251,11 @@ section Expect
 
 variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
 
-/-- `(1-β) ∑_{t<T} β^{T-t} E ψ_t(d̃_t) = ½ ∑_t q_{T,t} E‖d_t - d̃_T‖²` (`eq:compression_potential`
-in expectation). -/
-lemma integral_psi_sum (β : ℝ) (d : Ω → ℕ → E) (T : ℕ)
+/-- `∑_{t<T} (1 - β_t) β_{t:T} E ψ_t(d̃_t) = ½ ∑_t q_{T,t} E‖d_t - d̃_T‖²`
+(`eq:compression_potential` in expectation). -/
+lemma integral_psi_sum (β : ℕ → ℝ) (d : Ω → ℕ → E) (T : ℕ)
     (hd : ∀ t ≤ T, MemLp (fun ω => d ω t) 2 μ) :
-    (1 - β) * ∑ t ∈ range T, β ^ (T - t) * ∫ ω, psiPot (d ω) t (ema β (d ω) t) ∂μ
+    ∑ t ∈ range T, (1 - β t) * retProd β t T * ∫ ω, psiPot (d ω) t (ema β (d ω) t) ∂μ
       = (1 / 2) * ∑ t ∈ range (T + 1), weight β T t *
           ∫ ω, ‖d ω t - ema β (d ω) T‖ ^ 2 ∂μ := by
   have hψ : ∀ t ∈ range T, Integrable (fun ω => psiPot (d ω) t (ema β (d ω) t)) μ := by
@@ -267,9 +269,9 @@ lemma integral_psi_sum (β : ℝ) (d : Ω → ℕ → E) (T : ℕ)
     intro t ht
     exact integrable_norm_sq_of_memLp
       ((hd t (Nat.lt_succ_iff.mp (mem_range.mp ht))).sub (memLp_ema_fun β hd))
-  have e1 : ∫ ω, (1 - β) * ∑ t ∈ range T, β ^ (T - t) * psiPot (d ω) t (ema β (d ω) t) ∂μ
-      = (1 - β) * ∑ t ∈ range T, β ^ (T - t) * ∫ ω, psiPot (d ω) t (ema β (d ω) t) ∂μ := by
-    rw [integral_const_mul, integral_finsetSum _ fun t ht => (hψ t ht).const_mul _]
+  have e1 : ∫ ω, ∑ t ∈ range T, (1 - β t) * retProd β t T * psiPot (d ω) t (ema β (d ω) t) ∂μ
+      = ∑ t ∈ range T, (1 - β t) * retProd β t T * ∫ ω, psiPot (d ω) t (ema β (d ω) t) ∂μ := by
+    rw [integral_finsetSum _ fun t ht => (hψ t ht).const_mul _]
     simp_rw [integral_const_mul]
   have e2 : ∫ ω, (1 / 2) * ∑ t ∈ range (T + 1), weight β T t * ‖d ω t - ema β (d ω) T‖ ^ 2 ∂μ
       = (1 / 2) * ∑ t ∈ range (T + 1), weight β T t *
@@ -279,7 +281,10 @@ lemma integral_psi_sum (β : ℝ) (d : Ω → ℕ → E) (T : ℕ)
   rw [← e1, ← e2]
   refine integral_congr_ae (Filter.Eventually.of_forall fun ω => ?_)
   simp only
-  rw [← histMin_eq, histMin_closed_form]
+  rw [← histMin_eq]
+  have hcl := histPot_ema_closed_form β isSymmetric_id (d ω) T
+  change histMin β (d ω) T = _ at hcl
+  rw [hcl]
   simp_rw [psiPot_eq_phi]
 
 end Expect
@@ -288,24 +293,24 @@ variable (P : Measure 𝒵) [IsProbabilityMeasure P]
 
 section Main
 
-variable {β : ℝ} {w : ℕ → (Fin N → 𝒵) → E} {T : ℕ}
+variable {β : ℕ → ℝ} {w : ℕ → (Fin N → 𝒵) → E} {T : ℕ}
 
-lemma memLp_emaOut (β : ℝ) (hw : ∀ t ≤ T, MemLp (w t) 2 (dataLaw P N)) :
+lemma memLp_emaOut (β : ℕ → ℝ) (hw : ∀ t ≤ T, MemLp (w t) 2 (dataLaw P N)) :
     MemLp (fun S => ema β (fun t => w t S) T) 2 (dataLaw P N) :=
   memLp_ema_fun (d := fun S t => w t S) β hw
 
-lemma memLp_centred (β : ℝ) (hw : ∀ t ≤ T, MemLp (w t) 2 (dataLaw P N)) {t : ℕ} (ht : t ≤ T) :
+lemma memLp_centred (β : ℕ → ℝ) (hw : ∀ t ≤ T, MemLp (w t) 2 (dataLaw P N)) {t : ℕ} (ht : t ≤ T) :
     MemLp (centred β w T t) 2 (dataLaw P N) :=
   (hw t ht).sub (memLp_emaOut P β hw)
 
-lemma integral_emaOut (β : ℝ) (hw : ∀ t ≤ T, MemLp (w t) 2 (dataLaw P N)) :
+lemma integral_emaOut (β : ℕ → ℝ) (hw : ∀ t ≤ T, MemLp (w t) 2 (dataLaw P N)) :
     ∫ S, ema β (fun t => w t S) T ∂(dataLaw P N) = ema β (meanHist P w) T := by
   simp_rw [ema_eq_weighted]
   rw [integral_finsetSum (μ := dataLaw P N) (range (T + 1)) (f := fun t S => weight β T t • w t S)
     fun t ht => ((hw t (Nat.lt_succ_iff.mp (mem_range.mp ht))).integrable (by norm_num)).smul _]
   exact sum_congr rfl fun t _ => integral_smul _ _
 
-lemma integral_centred (β : ℝ) (hw : ∀ t ≤ T, MemLp (w t) 2 (dataLaw P N)) {t : ℕ} (ht : t ≤ T) :
+lemma integral_centred (β : ℕ → ℝ) (hw : ∀ t ≤ T, MemLp (w t) 2 (dataLaw P N)) {t : ℕ} (ht : t ≤ T) :
     ∫ S, centred β w T t S ∂(dataLaw P N) = meanHist P w t - ema β (meanHist P w) T := by
   simp only [centred]
   rw [integral_sub ((hw t ht).integrable (by norm_num))
@@ -313,7 +318,7 @@ lemma integral_centred (β : ℝ) (hw : ∀ t ≤ T, MemLp (w t) 2 (dataLaw P N)
   rfl
 
 /-- `v_J(X_t) = v_{t,J} - ṽ_{T,J}` a.e. -/
-lemma interaction_centred_ae (β : ℝ) (hw : ∀ t ≤ T, MemLp (w t) 2 (dataLaw P N))
+lemma interaction_centred_ae (β : ℕ → ℝ) (hw : ∀ t ≤ T, MemLp (w t) 2 (dataLaw P N))
     (J : Finset (Fin N)) {t : ℕ} (ht : t ≤ T) :
     interaction P J (centred β w T t) =ᵐ[dataLaw P N] fun S => interaction P J (w t) S
       - ∑ s ∈ range (T + 1), weight β T s • interaction P J (w s) S := by
@@ -329,7 +334,7 @@ lemma interaction_centred_ae (β : ℝ) (hw : ∀ t ≤ T, MemLp (w t) 2 (dataLa
     interaction_finsum_ae P (range (T + 1)) (weight β T) hint J] with S h1 h2
   rw [h1, h2]
 
-lemma interMass_eq (β : ℝ) (hw : ∀ t ≤ T, MemLp (w t) 2 (dataLaw P N)) (J : Finset (Fin N)) :
+lemma interMass_eq (β : ℕ → ℝ) (hw : ∀ t ≤ T, MemLp (w t) 2 (dataLaw P N)) (J : Finset (Fin N)) :
     interMass P β w T J = ∑ t ∈ range (T + 1), weight β T t *
       ∫ S, ‖interaction P J (centred β w T t) S‖ ^ 2 ∂(dataLaw P N) := by
   refine sum_congr rfl fun t ht => ?_
@@ -338,14 +343,14 @@ lemma interMass_eq (β : ℝ) (hw : ∀ t ≤ T, MemLp (w t) 2 (dataLaw P N)) (J
   filter_upwards [interaction_centred_ae P β hw J (Nat.lt_succ_iff.mp (mem_range.mp ht))] with S h
   rw [h]
 
-lemma interMass_nonneg (hβ0 : 0 ≤ β) (hβ1 : β ≤ 1) (J : Finset (Fin N)) :
+lemma interMass_nonneg (hβ0 : ∀ t, 0 ≤ β t) (hβ1 : ∀ t, β t ≤ 1) (J : Finset (Fin N)) :
     0 ≤ interMass P β w T J :=
   sum_nonneg fun t _ => mul_nonneg (weight_nonneg hβ0 hβ1 T t)
     (integral_nonneg fun _ => sq_nonneg _)
 
 /-- First line of `eq:joint_replacement_identity` (via `eq:compression_potential`):
 `Ψ_{T,I} = 2^{1-|I|} · ½ ∑_t q_{T,t} E‖Δ_I(w_t - w̃_T)‖²`. -/
-lemma jointPsi_eq_integral (β : ℝ) (hw : ∀ t ≤ T, MemLp (w t) 2 (dataLaw P N))
+lemma jointPsi_eq_integral (β : ℕ → ℝ) (hw : ∀ t ≤ T, MemLp (w t) 2 (dataLaw P N))
     (I : Finset (Fin N)) :
     jointPsi P β w T I = (2 : ℝ) ^ ((1 : ℤ) - I.card) * ((1 / 2) * ∑ t ∈ range (T + 1),
       weight β T t * ∫ x, ‖jointDiff I (centred β w T t) x‖ ^ 2
@@ -358,7 +363,7 @@ lemma jointPsi_eq_integral (β : ℝ) (hw : ∀ t ≤ T, MemLp (w t) 2 (dataLaw 
   simp_rw [jointPert_sub_ema]
 
 /-- `eq:joint_replacement_identity`: `Ψ_{T,I} = ∑_{J ⊇ I} D_J`. -/
-theorem jointPsi_eq (β : ℝ) (hw : ∀ t ≤ T, MemLp (w t) 2 (dataLaw P N)) (I : Finset (Fin N)) :
+theorem jointPsi_eq (β : ℕ → ℝ) (hw : ∀ t ≤ T, MemLp (w t) 2 (dataLaw P N)) (I : Finset (Fin N)) :
     jointPsi P β w T I = ∑ J ∈ univ.filter (fun J : Finset (Fin N) => I ⊆ J),
       interMass P β w T J := by
   have hd : ∀ t ≤ T, MemLp (fun x => jointPert w I x t) 2 ((dataLaw P N).prod (dataLaw P N)) :=
@@ -382,8 +387,8 @@ theorem jointPsi_eq (β : ℝ) (hw : ∀ t ≤ T, MemLp (w t) 2 (dataLaw P N)) (
   field_simp
 
 omit [CompleteSpace E] in
-/-- The singleton case of (D.72) agrees with the replace-one perturbation potential. -/
-lemma psiSingle_eq_jointPsi (β : ℝ) (i : Fin N) :
+/-- The singleton case of `eq:joint_perturbation_potential` agrees with `psiSingle`. -/
+lemma psiSingle_eq_jointPsi (β : ℕ → ℝ) (i : Fin N) :
     psiSingle P β w T i = jointPsi P β w T {i} := by
   have hd : ∀ x : (Fin N → 𝒵) × (Fin N → 𝒵), jointPert w {i} x
       = fun s => w s x.1 - w s (Function.update x.1 i (x.2 i)) := by
@@ -478,7 +483,6 @@ lemma varReduction_eq (hw : ∀ t ≤ T, MemLp (w t) 2 (dataLaw P N)) :
   have hC : ∀ t ∈ range (T + 1), MemLp (fun S => centred β w T t S
       - ∫ S', centred β w T t S' ∂(dataLaw P N)) 2 (dataLaw P N) := fun t ht =>
     (memLp_centred P β hw (hmem t ht)).sub (memLp_const _)
-  -- pathwise identity
   have hpt : ∀ S, ∑ t ∈ range (T + 1), weight β T t * ‖w t S - meanHist P w t‖ ^ 2
       - ‖ema β (fun t => w t S) T - ema β (meanHist P w) T‖ ^ 2
       = ∑ t ∈ range (T + 1), weight β T t *
@@ -516,19 +520,9 @@ lemma varReduction_eq_sum (hw : ∀ t ≤ T, MemLp (w t) 2 (dataLaw P N)) :
   exact sum_congr rfl fun t _ => mul_sub _ _ _
 
 /-- **`thm:dataset_memory`** (all clauses except the optimality examples, which are in
-`EMA.Generalization.DatasetSharpness`, and the order-`k` improvement `dataset_memory_order`).
-
-Fixed data-independent seed; data `S ∼ P^N` with independent coordinates; history
-`w : ℕ → 𝒵^N → E` square integrable for `t ≤ T`; `0 ≤ β ≤ 1` (paper `0 < β < 1`).
-1. `eq:dataset_memory`: `N⁻¹ ∑_i Ψ_{T,i} ≤ ∑_t q_{T,t} V_t - Ṽ_T = 2(E[c_T|ω] - c_T(w̄)) ≤ ∑_i Ψ_{T,i}`.
-2. `D_J ≥ 0` and `Ψ_{T,I} = ∑_{J ⊇ I} D_J` for every `I` (paper: `I ≠ ∅`).
-3. `eq:interaction_inversion`: `∑_{|J|=j} D_J = ∑_{|I| ≥ j} (-1)^{|I|-j} C(|I|,j) Ψ_{T,I}` (every
-   `j`, paper `1 ≤ j ≤ N`) and `∑_t q_{T,t} V_t - Ṽ_T = ∑_{I ≠ ∅} (-1)^{|I|+1} Ψ_{T,I}`.
-4. Truncations (every `p`, paper `1 ≤ p ≤ N`): `∑_{1≤|I|≤p} (-1)^{|I|+1} Ψ_{T,I}
-   = (∑_t q V_t - Ṽ_T) - (-1)^p R_p` with `R_p = ∑_{|J|>p} C(|J|-1,p) D_J ≥ 0`; hence the absolute
-   remainder is `R_p`, the truncation is an upper bound for odd `p` and a lower bound for even
-   `p`, and equality holds iff `D_J = 0` for every `|J| > p`. -/
-theorem dataset_memory (hβ0 : 0 ≤ β) (hβ1 : β ≤ 1) (hw : ∀ t ≤ T, MemLp (w t) 2 (dataLaw P N)) :
+`EMA.Generalization.DatasetSharpness`, and the order-`k` improvement `dataset_memory_order`). -/
+theorem dataset_memory (hβ0 : ∀ t, 0 ≤ β t) (hβ1 : ∀ t, β t ≤ 1)
+    (hw : ∀ t ≤ T, MemLp (w t) 2 (dataLaw P N)) :
     ((N : ℝ)⁻¹ * ∑ i, psiSingle P β w T i ≤ varReduction P β w T ∧
       varReduction P β w T
         = 2 * (∫ S, histMin β (fun t => w t S) T ∂(dataLaw P N) - histMin β (meanHist P w) T) ∧
@@ -563,7 +557,6 @@ theorem dataset_memory (hβ0 : 0 ≤ β) (hβ1 : β ≤ 1) (hw : ∀ t ≤ T, Me
   have hVR0 : 0 ≤ varReduction P β w T := by
     rw [hVR, ← sum_erase_add _ _ (mem_univ (∅ : Finset (Fin N))), add_sub_cancel_right]
     exact sum_nonneg fun J _ => hD J
-  -- truncation identity
   have htrunc : ∀ p, truncatedPsi P β w T p
       = varReduction P β w T - (-1) ^ p * truncationRem P β w T p := by
     intro p
@@ -627,7 +620,7 @@ theorem dataset_memory (hβ0 : 0 ≤ β) (hβ1 : β ≤ 1) (hw : ∀ t ≤ T, Me
 /-- Order-`k` improvement of `eq:dataset_memory`: if every iterate `w_t`, `t ≤ T`, is a sum of
 square-integrable functions each depending on at most `k` data coordinates (`1 ≤ k`), then
 `k⁻¹ ∑_i Ψ_{T,i} ≤ ∑_t q_{T,t} V_t - Ṽ_T`. -/
-theorem dataset_memory_order (hβ0 : 0 ≤ β) (hβ1 : β ≤ 1)
+theorem dataset_memory_order (hβ0 : ∀ t, 0 ≤ β t) (hβ1 : ∀ t, β t ≤ 1)
     (hw : ∀ t ≤ T, MemLp (w t) 2 (dataLaw P N)) {k : ℕ} (hk : 1 ≤ k)
     (hrep : ∀ t ≤ T, ∃ f : Finset (Fin N) → (Fin N → 𝒵) → E,
       (∀ A, MemLp (f A) 2 (dataLaw P N)) ∧

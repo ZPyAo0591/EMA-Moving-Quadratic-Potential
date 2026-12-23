@@ -42,46 +42,33 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteS
 conditional variance `E‖u_t - E[u_t|𝓕_t]‖²`:
 `E c_T ≤ α²β/2 (U√F₁/(1-β) + (F₂ min{G², v})^{1/2})²`. -/
 theorem history_constant_of_variance [IsProbabilityMeasure μ]
-    (ℱ : Filtration ℕ m₀) {β : ℝ} (hβ0 : 0 < β) (hβ1 : β < 1) {α : ℝ} (hα : 0 ≤ α)
+    (ℱ : Filtration ℕ m₀) {β : ℕ → ℝ} (hβ0 : ∀ t, 0 < β t) (hβ1 : ∀ t, β t < 1) {α : ℝ} (hα : 0 ≤ α)
     (w₀ : Ω → E) {u : ℕ → Ω → E}
     (hadapt : ∀ t, StronglyMeasurable[ℱ (t + 1)] (u t))
     {G : ℝ} (hG : ∀ t, ∀ᵐ ω ∂μ, ‖u t ω‖ ≤ G) {v : ℝ}
     (hv : ∀ t, ∫ ω, ‖u t ω - μ[u t | ℱ t] ω‖ ^ 2 ∂μ ≤ v)
     {U : ℝ} (hU : ∀ t, √(∫ ω, ‖μ[u t | ℱ t] ω‖ ^ 2 ∂μ) ≤ U) (T : ℕ) :
     ∫ ω, histMin β (online (w₀ ω) (fun _ => α) fun t => u t ω) T ∂μ
-      ≤ α ^ 2 * β / 2 * (U * √((1 - β ^ T) * (1 + β ^ (T + 1)) - 2 * T * (1 - β) * β ^ T)
-          / (1 - β)
-        + √((1 - β ^ T) * (1 - β ^ (T + 1)) / (1 - β ^ 2) * min (G ^ 2) v)) ^ 2 := by
+      ≤ α ^ 2 / 2 * (U * √(∑ i ∈ range T, ∑ j ∈ range T, histKernel β T i j)
+        + √((∑ t ∈ range T, histKernel β T t t) * min (G ^ 2) v)) ^ 2 := by
   have hu : ∀ t, MemLp (u t) 2 μ := memLp_of_bounded_updates ℱ hadapt hG
   have hmn := history_mean_noise_of_variance ℱ hβ0 hβ1 w₀ (α := fun _ => α) (fun _ => hα)
     hadapt hu hG (fun _ => v) hv T
   have hv0 : 0 ≤ v := (integral_nonneg fun _ => sq_nonneg _).trans (hv 0)
-  have hβ2 : β ^ 2 ≠ 1 := by nlinarith
-  have h1β : 0 < 1 - β := by linarith
-  set F1 := (1 - β ^ T) * (1 + β ^ (T + 1)) - 2 * T * (1 - β) * β ^ T with hF1
-  set F2 := (1 - β ^ T) * (1 - β ^ (T + 1)) / (1 - β ^ 2) with hF2
+  set Ksum := ∑ i ∈ range T, ∑ j ∈ range T, histKernel β T i j with hKsum
+  set Ktr := ∑ t ∈ range T, histKernel β T t t with hKtr
   set mm := min (G ^ 2) v with hmm
-  have hK : ∀ i j, 0 ≤ histKernel β T i j := histKernel_nonneg hβ0.le hβ1.le T
-  have hKsum := kernel_sum_eq hβ0.ne' hβ1.ne T
-  have hKtr := kernel_trace_eq hβ2 T
-  have hKtr0 : 0 ≤ ∑ t ∈ range T, histKernel β T t t := sum_nonneg fun t _ => hK t t
-  have hF1_0 : 0 ≤ F1 := by
-    have e : F1 = (1 - β) ^ 2 / β * ∑ i ∈ range T, ∑ j ∈ range T, histKernel β T i j := by
-      rw [hKsum]; field_simp; rw [hF1]; ring
-    rw [e]
-    exact mul_nonneg (by positivity) (sum_nonneg fun i _ => sum_nonneg fun j _ => hK i j)
-  have hF2_eq : ∑ t ∈ range T, histKernel β T t t = β * F2 := by
-    rw [hKtr, hF2]; ring
-  have hF2_0 : 0 ≤ F2 := by
-    have : 0 ≤ β * F2 := hF2_eq ▸ hKtr0
-    exact (mul_nonneg_iff_of_pos_left hβ0).1 this
+  have hK : ∀ i j, 0 ≤ histKernel β T i j :=
+    histKernel_nonneg (fun t => (hβ0 t).le) (fun t => (hβ1 t).le) T
+  have hKsum0 : 0 ≤ Ksum := sum_nonneg fun i _ => sum_nonneg fun j _ => hK i j
+  have hKtr0 : 0 ≤ Ktr := sum_nonneg fun t _ => hK t t
   have hmm0 : 0 ≤ mm := le_min (sq_nonneg _) hv0
   have hU0 : 0 ≤ U := (Real.sqrt_nonneg _).trans (hU 0)
   set M := ∑ i ∈ range T, ∑ j ∈ range T, α * α * histKernel β T i j
     * √(∫ ω, ‖μ[u i | ℱ i] ω‖ ^ 2 ∂μ) * √(∫ ω, ‖μ[u j | ℱ j] ω‖ ^ 2 ∂μ) with hM
-  have hMle : M ≤ (α * √β * U * √F1 / (1 - β)) ^ 2 := by
-    have h1 : M ≤ α ^ 2 * U ^ 2 * ∑ i ∈ range T, ∑ j ∈ range T, histKernel β T i j := by
-      rw [mul_sum]
+  have hMle : M ≤ (α * U * √Ksum) ^ 2 := by
+    have h1 : M ≤ α ^ 2 * U ^ 2 * Ksum := by
+      rw [hKsum, mul_sum]
       refine sum_le_sum fun i _ => ?_
       rw [mul_sum]
       refine sum_le_sum fun j _ => ?_
@@ -89,17 +76,14 @@ theorem history_constant_of_variance [IsProbabilityMeasure μ]
       have := mul_le_mul (hU i) (hU j) (Real.sqrt_nonneg _) hU0
       have := mul_le_mul_of_nonneg_left this h0
       nlinarith
-    have e : (α * √β * U * √F1 / (1 - β)) ^ 2
-        = α ^ 2 * U ^ 2 * ∑ i ∈ range T, ∑ j ∈ range T, histKernel β T i j := by
-      rw [hKsum, div_pow, mul_pow, mul_pow, mul_pow, Real.sq_sqrt hβ0.le, Real.sq_sqrt hF1_0]
-      field_simp
-      rw [hF1]; ring
+    have e : (α * U * √Ksum) ^ 2 = α ^ 2 * U ^ 2 * Ksum := by
+      rw [mul_pow, mul_pow, Real.sq_sqrt hKsum0]
     rw [e]; exact h1
   set Nn := ∑ t ∈ range T, α ^ 2 * histKernel β T t t
     * min (G ^ 2 - ∫ ω, ‖μ[u t | ℱ t] ω‖ ^ 2 ∂μ) v with hNn
-  have hNle : Nn ≤ (α * √β * √(F2 * mm)) ^ 2 := by
-    have h1 : Nn ≤ α ^ 2 * mm * ∑ t ∈ range T, histKernel β T t t := by
-      rw [mul_sum]
+  have hNle : Nn ≤ (α * √(Ktr * mm)) ^ 2 := by
+    have h1 : Nn ≤ α ^ 2 * mm * Ktr := by
+      rw [hKtr, mul_sum]
       refine sum_le_sum fun t _ => ?_
       have hx : 0 ≤ ∫ ω, ‖μ[u t | ℱ t] ω‖ ^ 2 ∂μ := integral_nonneg fun _ => sq_nonneg _
       have hmin : min (G ^ 2 - ∫ ω, ‖μ[u t | ℱ t] ω‖ ^ 2 ∂μ) v ≤ mm :=
@@ -107,22 +91,19 @@ theorem history_constant_of_variance [IsProbabilityMeasure μ]
       have h0 : 0 ≤ α ^ 2 * histKernel β T t t := mul_nonneg (sq_nonneg _) (hK t t)
       have := mul_le_mul_of_nonneg_left hmin h0
       nlinarith
-    have e : (α * √β * √(F2 * mm)) ^ 2 = α ^ 2 * mm * ∑ t ∈ range T, histKernel β T t t := by
-      rw [hF2_eq, mul_pow, mul_pow, Real.sq_sqrt hβ0.le, Real.sq_sqrt (mul_nonneg hF2_0 hmm0)]
-      ring
+    have e : (α * √(Ktr * mm)) ^ 2 = α ^ 2 * mm * Ktr := by
+      rw [mul_pow, Real.sq_sqrt (mul_nonneg hKtr0 hmm0)]; ring
     rw [e]; exact h1
   refine hmn.trans ?_
-  have hsM : √M ≤ α * √β * U * √F1 / (1 - β) := by
+  have hsM : √M ≤ α * U * √Ksum := by
     rw [Real.sqrt_le_left (by positivity)]; exact hMle
-  have hsN : √Nn ≤ α * √β * √(F2 * mm) := by
+  have hsN : √Nn ≤ α * √(Ktr * mm) := by
     rw [Real.sqrt_le_left (by positivity)]; exact hNle
   have hsum := add_le_add hsM hsN
   have hsq := pow_le_pow_left₀ (by positivity) hsum 2
-  have e : (α * √β * U * √F1 / (1 - β) + α * √β * √(F2 * mm)) ^ 2
-      = α ^ 2 * β * (U * √F1 / (1 - β) + √(F2 * mm)) ^ 2 := by
-    rw [show α * √β * U * √F1 / (1 - β) + α * √β * √(F2 * mm)
-        = (α * √β) * (U * √F1 / (1 - β) + √(F2 * mm)) by ring, mul_pow, mul_pow,
-      Real.sq_sqrt hβ0.le]
+  have e : (α * U * √Ksum + α * √(Ktr * mm)) ^ 2
+      = α ^ 2 * (U * √Ksum + √(Ktr * mm)) ^ 2 := by
+    rw [show α * U * √Ksum + α * √(Ktr * mm) = α * (U * √Ksum + √(Ktr * mm)) by ring, mul_pow]
   rw [e] at hsq
   simp only [hM, hNn] at hsq
   linarith
@@ -659,7 +640,7 @@ lemma psgd_condMean_le [NeZero N] (μ : Measure (Θ × D)) [IsProbabilityMeasure
 theorem psgd_history_le [NeZero N] (Q : Measure Θ) [IsProbabilityMeasure Q]
     (ρ : Measure D) [IsProbabilityMeasure ρ] (hne : W.Nonempty) (hcl : IsClosed W)
     (hcv : Convex ℝ W) {grad : E → 𝒵 → E} (hgrad : Measurable fun q : E × 𝒵 => grad q.1 q.2)
-    {G α β σ U Dm : ℝ} (hb : 0 < b) (hα : 0 < α) (hβ0 : 0 < β) (hβ1 : β < 1)
+    {G α σ U Dm : ℝ} {β : ℕ → ℝ} (hb : 0 < b) (hα : 0 < α) (hβ0 : ∀ t, 0 < β t) (hβ1 : ∀ t, β t < 1)
     (hG : ∀ z, ∀ w ∈ W, ‖grad w z‖ ≤ G) (hDm : ∀ x ∈ W, ∀ y ∈ W, ‖x - y‖ ≤ Dm)
     {w₀ : Θ → E} (hw₀m : Measurable w₀) (hw₀ : ∀ θ, w₀ θ ∈ W)
     {sched : Θ → ℕ → Fin b → Fin N} (hsched : ∀ t l, Measurable fun θ => sched θ t l)
@@ -670,19 +651,18 @@ theorem psgd_history_le [NeZero N] (Q : Measure Θ) [IsProbabilityMeasure Q]
     (hU : ∀ t, √(∫ ω, ‖(Q.prod ρ)[psgdUpd W grad α w₀ sched ds t |
         schedFiltration (D := D) w₀ sched hw₀m hsched t] ω‖ ^ 2 ∂(Q.prod ρ)) ≤ U) (T : ℕ) :
     ∫ ω, histMin β (psgdHist W grad α w₀ sched ds ω) T ∂(Q.prod ρ)
-      ≤ min (β * Dm ^ 2 * (1 - β ^ (2 * T)) / (2 * (1 + β)))
-          (α ^ 2 * β / 2 * (U * √((1 - β ^ T) * (1 + β ^ (T + 1)) - 2 * T * (1 - β) * β ^ T)
-              / (1 - β)
-            + √((1 - β ^ T) * (1 - β ^ (T + 1)) / (1 - β ^ 2) * min (G ^ 2) (σ ^ 2 / b))) ^ 2) := by
+      ≤ min ((Dm ^ 2 / 4) * (1 - ∑ t ∈ range (T + 1), weight β T t ^ 2))
+          (α ^ 2 / 2 * (U * √(∑ i ∈ range T, ∑ j ∈ range T, histKernel β T i j)
+            + √((∑ t ∈ range T, histKernel β T t t) * min (G ^ 2) (σ ^ 2 / b))) ^ 2) := by
   set ℱ := schedFiltration (D := D) w₀ sched hw₀m hsched
   have hon : ∀ ω, psgdHist W grad α w₀ sched ds ω
       = online (w₀ ω.1) (fun _ => α) (fun t => psgdUpd W grad α w₀ sched ds t ω) := fun ω =>
     (online_psgdUpd hα.ne' (psgdHist W grad α w₀ sched ds ω)).symm
   refine le_min ?_ ?_
   · have := integral_mono_of_nonneg
-      (ae_of_all _ fun ω => histMin_nonneg hβ0.le hβ1.le (psgdHist W grad α w₀ sched ds ω) T)
-      (integrable_const (β * Dm ^ 2 * (1 - β ^ (2 * T)) / (2 * (1 + β))) (μ := Q.prod ρ))
-      (ae_of_all _ fun ω => histMin_le_domain hβ0.le hβ1.le _ T fun i _ j _ =>
+      (ae_of_all _ fun ω => histMin_nonneg (fun t => (hβ0 t).le) (fun t => (hβ1 t).le) (psgdHist W grad α w₀ sched ds ω) T)
+      (integrable_const ((Dm ^ 2 / 4) * (1 - ∑ t ∈ range (T + 1), weight β T t ^ 2)) (μ := Q.prod ρ))
+      (ae_of_all _ fun ω => histMin_le_domain (fun t => (hβ0 t).le) (fun t => (hβ1 t).le) _ T fun i _ j _ =>
         hDm _ (psgd_mem hne hcl hcv (hw₀ ω.1) _ _ i) _ (psgd_mem hne hcl hcv (hw₀ ω.1) _ _ j))
     simpa using this
   · simp_rw [hon]
@@ -724,7 +704,7 @@ theorem signed_gap_history [NeZero N] (Q : Measure Θ) [IsProbabilityMeasure Q]
     (P : Measure 𝒵) [IsProbabilityMeasure P]
     {W : Set E} (hne : W.Nonempty) (hcl : IsClosed W) (hcv : Convex ℝ W)
     (grad : E → 𝒵 → E) (hgradm : Measurable fun q : E × 𝒵 => grad q.1 q.2)
-    {G α β D σ U : ℝ} (hb : 0 < b) (hα : 0 < α) (hβ0 : 0 < β) (hβ1 : β < 1)
+    {G α D σ U : ℝ} {β : ℕ → ℝ} (hb : 0 < b) (hα : 0 < α) (hβ0 : ∀ t, 0 < β t) (hβ1 : ∀ t, β t < 1)
     (hG : ∀ z, ∀ w ∈ W, ‖grad w z‖ ≤ G) (hD : ∀ x ∈ W, ∀ y ∈ W, ‖x - y‖ ≤ D)
     (w₀ : Θ → E) (hw₀m : Measurable w₀) (hw₀ : ∀ θ, w₀ θ ∈ W)
     (sched : Θ → ℕ → Fin b → Fin N) (hsched : ∀ t l, Measurable fun θ => sched θ t l)
@@ -746,10 +726,9 @@ theorem signed_gap_history [NeZero N] (Q : Measure Θ) [IsProbabilityMeasure Q]
     (T : ℕ) (i : Fin N) :
     max (∫ ω, histMin β (psgd W grad α (w₀ ω.1) (sched ω.1) ω.2.1) T ∂(coupled Q P N))
         (∫ ω, histMin β (psgd W grad α (w₀ ω.1) (sched ω.1) (replaced i ω)) T ∂(coupled Q P N))
-      ≤ min (β * D ^ 2 * (1 - β ^ (2 * T)) / (2 * (1 + β)))
-          (α ^ 2 * β / 2 * (U * √((1 - β ^ T) * (1 + β ^ (T + 1)) - 2 * T * (1 - β) * β ^ T)
-              / (1 - β)
-            + √((1 - β ^ T) * (1 - β ^ (T + 1)) / (1 - β ^ 2) * min (G ^ 2) (σ ^ 2 / b))) ^ 2) :=
+      ≤ min ((D ^ 2 / 4) * (1 - ∑ t ∈ range (T + 1), weight β T t ^ 2))
+          (α ^ 2 / 2 * (U * √(∑ i ∈ range T, ∑ j ∈ range T, histKernel β T i j)
+            + √((∑ t ∈ range T, histKernel β T t t) * min (G ^ 2) (σ ^ 2 / b))) ^ 2) :=
   max_le
     (psgd_history_le Q _ hne hcl hcv hgradm hb hα hβ0 hβ1 hG hD hw₀m hw₀ hsched hlaw
       measurable_fst hσ hU T)

@@ -1,6 +1,6 @@
 /-
-Declaration registry for the 48-page manuscript, ordered by Appendix A through E.
-See propositionmap.pdf for the correspondence and the scope of the C.2 statements.
+Declaration registry for the 49-page manuscript, ordered by Appendix A through E.
+All results are formalized for general deterministic schedules `β : ℕ → ℝ`.
 -/
 import EMA
 
@@ -24,8 +24,6 @@ import EMA
 #check @EMA.ema_increment
 #check @EMA.ema_increment_mem_span
 #check @EMA.norm_ema_increment
-#check @EMA.sum_lag_eq
-#check @EMA.ema_second_order
 #check @EMA.phi_shift
 #check @EMA.gradient_phi_shift
 #check @EMA.gradient_phi_ema_succ
@@ -73,18 +71,8 @@ import EMA
 #check @EMA.lag_norm_eq_iff
 #check @EMA.memory_restart
 #check @EMA.memory_age
-#check @EMA.memory_size
 #check @EMA.weight_partial_sum
-#check @EMA.lag_const_closed_form
 -- asymptotic and sharpness remarks
-#check @EMA.half_life
-#check @EMA.retained_weight
-#check @EMA.lag_limsup_le
-#check @EMA.update_limsup_le
-#check @EMA.lag_limsup_const
-#check @EMA.update_limsup_alternating
-#check @EMA.lag_tendsto_zero_iff
-#check @EMA.domain_bound_sharp
 
 -- Proposition B.2 (prop:potential_evolution)
 #check @EMA.potential_evolution
@@ -124,15 +112,6 @@ import EMA
 
 -- Theorem C.1 (thm:geometry_energy)
 #check @EMA.geometry_energy
-#check @EMA.spectral_root_existsUnique
-#check @EMA.spectral_root'_existsUnique
-#check @EMA.geometry_spectral_upper
-#check @EMA.geometry_spectral_lower
-#check @EMA.spectral_attained
-#check @EMA.spectral_upper_optimal
-#check @EMA.spectral_lower_optimal
-#check @EMA.geometry_energy_bounds
-#check @EMA.geometry_energy_bounds_optimal
 -- matrix form on ℝ^d with Matrix.PosSemidef
 #check @EMA.geometry_energy_matrix
 #check @EMA.histCovMat
@@ -154,40 +133,25 @@ import EMA
 #check @EMA.geometry_energy_trace
 #check @EMA.histMin_le_energy
 #check @EMA.geometry_worst
-#check @EMA.geometry_constant_exact_bound
-#check @EMA.constant_tracking_le
 #check @EMA.geometry_domain_trace
 #check @EMA.two_histMin_pairwise
-#check @EMA.weight_sq_sum
 -- eq:history_geometric_factors (text before thm:explicit_history)
-#check @EMA.kernel_sum
-#check @EMA.kernel_sum_eq
 #check @EMA.kernel_trace
-#check @EMA.kernel_trace_eq
-#check @EMA.dispersion_profile
 -- boundary cases
 #check @EMA.geometry_T_one
 #check @EMA.histCov_eq_zero_of_updateEnergy_eq_zero
-#check @EMA.spectral_root_T_one
-#check @EMA.spectral_root'_T_one
-#check @EMA.spectral_roots_distinct
 -- additional pathwise covariance results
 #check @EMA.dispersion_energy
 #check @EMA.range_histCov
 #check @EMA.histCov_tendsto_zero_iff
-#check @EMA.geometry_constant_exact_attained
 -- eigenvalue form via Courant–Fischer
 #check @EMA.inner_apply_eq_sum_eigenvalues
 #check @EMA.eigenvalues_le_of_inner_le
 #check @EMA.eigenvalues_mono
 #check @EMA.eigenvalues_sandwich
 #check @EMA.geometry_eigenvalue_bounds
-#check @EMA.geometry_spectral_eigenvalues
 
 -- C.1 proof, directional energy from former Lemma E.14
-#check @EMA.directional_energy
-#check @EMA.directional_identity
-#check @EMA.sos_identity
 #check @EMA.chebS_pos
 #check @EMA.chebS_cos_mul_sin
 #check @EMA.chebS_neg
@@ -195,17 +159,12 @@ import EMA
 -- C.2, pathwise inputs
 #check @EMA.histKernel_nonneg
 #check @EMA.kernel_quadratic_vec
-#check @EMA.kernel_form_eq_weighted
 #check @EMA.kernel_form_nonneg
 #check @EMA.kernel_minkowski
-#check @EMA.centered_profile_reindex
-#check @EMA.centered_profile_eq
-#check @EMA.centered_profile_tendsto
 #check @EMA.ma_lag
 #check @EMA.ma_lag_cancel
 #check @EMA.ma_update_norm_le
 #check @EMA.ma_histCov
-#check @EMA.ma_weight_sum
 #check @EMA.histMin_le_domain
 #check @EMA.histMin_sq_le
 #check @EMA.histMin_spectral_le
@@ -266,7 +225,6 @@ import EMA
 #check @EMA.trace_comp_histCov_comp_adjoint
 #check @EMA.affine_diversity_eq
 #check @EMA.affine_diversity_kernel
-#check @EMA.prediction_constant_step
 
 /-! ## Appendix D -/
 
@@ -499,19 +457,9 @@ import EMA
 #check @EMA.scalar_response
 
 -- Lemma E.7 (lem:temporal_correlation_kernel)
-#check @EMA.temporal_correlation_kernel
-#check @EMA.chiT_closed_form
-#check @EMA.chiT_tendsto
-#check @EMA.chiT_separated_diagonal
 -- double-series representation
-#check @EMA.chiT_eq_sum_square
-#check @EMA.chi_double_hasSum
-#check @EMA.chi_double_series
 
 -- Related correlation identities for D.3 and E.8
-#check @EMA.weighted_chiT
-#check @EMA.chiStar_eq
-#check @EMA.chiStar_tendsto
 
 -- Lemma E.8 (thm:correlation_stability)
 #check @EMA.retained_conditional_moment
@@ -525,20 +473,11 @@ import EMA
 #check @EMA.integral_gLin_mul
 
 -- Lemma E.9 (lem:response_mass)
-#check @EMA.response_mass
-#check @EMA.response_mass_tsum
 -- supporting identities and lemmas
-#check @EMA.responseKernel_succ
-#check @EMA.responseKernel_eq_of_ne
-#check @EMA.responseKernel_self
 #check @EMA.response_first_mass
 #check @EMA.response_first_mass_mul
 #check @EMA.response_first_mass_middle
-#check @EMA.rhoT_eq_of_ne
-#check @EMA.rhoT_self
 #check @EMA.response_mass_finite
-#check @EMA.response_mass_finite_self
-#check @EMA.finite_response_comparison
 #check @EMA.response_mass_upper
 
 -- Lemma E.10 (lem:bounded_differences)
@@ -574,3 +513,59 @@ import EMA
 #check @EMA.reshuffleDev_boundedDiff
 #check @EMA.integral_unifPerm_apply
 #check @EMA.sum_perm_apply
+
+
+/-! ## General time-varying schedule (`β : ℕ → ℝ`) core & kernel declarations -/
+#check @EMA.retProd
+#check @EMA.retProd_step
+#check @EMA.retProd_le_one
+#check @EMA.retProd_telescope
+#check @EMA.weight
+#check @EMA.weight_sum
+#check @EMA.weight_pos
+#check @EMA.meanAge
+#check @EMA.weightSqMass
+#check @EMA.weightSqMass_nonneg
+#check @EMA.ema
+#check @EMA.lag
+#check @EMA.ema_add
+#check @EMA.ema_mem_of_convex
+#check @EMA.weight_sum_lt
+#check @EMA.lag_eq_weighted_diff
+#check @EMA.lag_sharp
+#check @EMA.varrho
+#check @EMA.varrho_succ_eq
+#check @EMA.lowerFactor
+#check @EMA.lowerFactorMat
+#check @EMA.normKernel
+#check @EMA.normKernelMat
+#check @EMA.normKernelMat_gram
+#check @EMA.normKernelLin
+#check @EMA.specUpper
+#check @EMA.specLower
+#check @EMA.specUpper_T_one
+#check @EMA.specLower_T_one
+#check @EMA.geometry_spectral_bounds
+#check @EMA.geometry_spectral_optimal
+#check @EMA.kernel_entry_sum
+#check @EMA.geometry_aligned_bound
+#check @EMA.responseKernel
+#check @EMA.responseKernel_nonneg
+#check @EMA.responseKernel_partial_le
+#check @EMA.rhoT
+#check @EMA.rhoT_nonneg
+#check @EMA.rhoT_le_one
+#check @EMA.rhoT_tendsto_zero
+#check @EMA.chiT
+#check @EMA.chiT_nonneg
+#check @EMA.chiT_le_one_sub_weight_zero_sq
+#check @EMA.chiT_le_weightSqMass_mul
+#check @EMA.chiStar
+#check @EMA.chiStar_split
+#check @EMA.chiStar_tendsto_of_chiT_tendsto
+#check @EMA.chiT_lag_expansion
+#check @EMA.response_second_mass_mul
+#check @EMA.response_mass_weight_sq
+#check @EMA.response_mass_horizon
+#check @EMA.response_first_mass_tendsto
+#check @EMA.response_mass_tendsto

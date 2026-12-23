@@ -1,16 +1,12 @@
 /-
-Pathwise identities for `Σ_T` (appendices B–C) used in `thm:explicit_history`.
+Pathwise identities for `Σ_T` (appendices B–C) under a general deterministic schedule
+`β : ℕ → ℝ`:
 
-* `geometry_work`       : `eq:geometry_work` (operator identity, every `T₀ ≤ T`, any `β`).
-* `dispersion_energy`   : the trace of (B.18) at T₀ = 0,
-  `tr Σ_T = ∑_{t<T} β^{T-t}(1-β^{T-t})(2α_t⟪ℓ_t,u_t⟫ + α_t²‖u_t‖²)`.
-* `range_histCov`       : `range Σ_T = span{u_0,…,u_{T-1}}` (`0<β<1`, `α_t ≠ 0` for `t<T`,
-  finite-dimensional `E`).
-* `histCov_tendsto_zero_iff` : `Σ_T → 0 ⇔ α_t u_t → 0` (operator norm, `0<β<1`).
-* `geometry_constant_exact_attained` : constant aligned updates attain
-  `eq:geometry_constant_exact_bound` with equality.
-
-Here `ℓ_t = w̃_t - w_t = lag β w t`, and `x yᵀ` is `InnerProductSpace.rankOne ℝ x y`.
+* `geometry_work` : `eq:geometry_work` (operator identity, every `T₀ ≤ T`).
+* `dispersion_energy` : trace of `eq:geometry_work` at `T₀ = 0`.
+* `range_histCov` : `range Σ_T = span{u_0, …, u_{T-1}}` (`β_t ∈ (0, 1)`, `α_t ≠ 0`).
+* `histCov_tendsto_zero_iff` : `Σ_T → 0 ⇔ α_t u_t → 0` under uniform bounds `0 < βmin ≤ β_t ≤ βmax < 1`.
+* `geometry_aligned_attained` : aligned updates `u_t = G e` attain `eq:geometry_aligned_bound`.
 -/
 import EMA.Geometry.Dispersion
 import EMA.Geometry.KernelFactors
@@ -23,13 +19,13 @@ noncomputable section
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
-/-- The work operator `α_t(ℓ_t u_tᵀ + u_t ℓ_tᵀ) + α_t² u_t u_tᵀ` of `eq:geometry_work`. -/
-def workOp (β : ℝ) (w₀ : E) (α : ℕ → ℝ) (u : ℕ → E) (t : ℕ) : E →L[ℝ] E :=
+/-- The work operator `α_t(e_t u_tᵀ + u_t e_tᵀ) + α_t² u_t u_tᵀ` of `eq:geometry_work`. -/
+def workOp (β : ℕ → ℝ) (w₀ : E) (α : ℕ → ℝ) (u : ℕ → E) (t : ℕ) : E →L[ℝ] E :=
   α t • (InnerProductSpace.rankOne ℝ (lag β (online w₀ α u) t) (u t)
       + InnerProductSpace.rankOne ℝ (u t) (lag β (online w₀ α u) t))
     + (α t ^ 2) • outer (u t)
 
-lemma inner_workOp_apply (β : ℝ) (w₀ : E) (α : ℕ → ℝ) (u : ℕ → E) (t : ℕ) (v : E) :
+lemma inner_workOp_apply (β : ℕ → ℝ) (w₀ : E) (α : ℕ → ℝ) (u : ℕ → E) (t : ℕ) (v : E) :
     inner ℝ v (workOp β w₀ α u t v)
       = 2 * α t * inner ℝ v (lag β (online w₀ α u) t) * inner ℝ v (u t)
         + α t ^ 2 * inner ℝ v (u t) ^ 2 := by
@@ -38,7 +34,7 @@ lemma inner_workOp_apply (β : ℝ) (w₀ : E) (α : ℕ → ℝ) (u : ℕ → E
   rw [real_inner_comm (u t) v, real_inner_comm (lag β (online w₀ α u) t) v]
   ring
 
-lemma isSymm_workOp (β : ℝ) (w₀ : E) (α : ℕ → ℝ) (u : ℕ → E) (t : ℕ) :
+lemma isSymm_workOp (β : ℕ → ℝ) (w₀ : E) (α : ℕ → ℝ) (u : ℕ → E) (t : ℕ) :
     IsSymm (workOp β w₀ α u t) := by
   intro x y
   simp only [ContinuousLinearMap.coe_coe, workOp, _root_.add_apply,
@@ -49,23 +45,23 @@ lemma isSymm_workOp (β : ℝ) (w₀ : E) (α : ℕ → ℝ) (u : ℕ → E) (t 
   ring
 
 /-- `vᵀ Σ_T v = 2 Q_T(w̃_T; v vᵀ)`. -/
-lemma inner_histCov_eq_histPot (β : ℝ) (w : ℕ → E) (T : ℕ) (v : E) :
+lemma inner_histCov_eq_histPot (β : ℕ → ℝ) (w : ℕ → E) (T : ℕ) (v : E) :
     inner ℝ v (histCov β w T v) = 2 * histPot β (outer v) w T (ema β w T) := by
   rw [inner_histCov_apply, histPot, mul_sum]
   refine sum_congr rfl fun t _ => ?_
   rw [quadPot_comm, quadPot, inner_outer_self, real_inner_comm]; ring
 
-/-- **`eq:geometry_work`**: for every `T₀ ≤ T` and every real `β`,
-`Σ_T = β^{T-T₀}(Σ_{T₀} + (1-β^{T-T₀}) ℓ_{T₀}ℓ_{T₀}ᵀ)
-  + ∑_{t=T₀}^{T-1} β^{T-t}(1-β^{T-t}) [α_t(ℓ_t u_tᵀ + u_t ℓ_tᵀ) + α_t² u_t u_tᵀ]`. -/
-theorem geometry_work (β : ℝ) (w₀ : E) (α : ℕ → ℝ) (u : ℕ → E) {T₀ T : ℕ} (hT : T₀ ≤ T) :
+/-- **`eq:geometry_work`**: for every `T₀ ≤ T` and any schedule `β : ℕ → ℝ`,
+`Σ_T = β_{T₀:T}(Σ_{T₀} + (1 - β_{T₀:T}) e_{T₀} e_{T₀}ᵀ)
+  + ∑_{t=T₀}^{T-1} β_{t:T}(1 - β_{t:T}) [α_t(e_t u_tᵀ + u_t e_tᵀ) + α_t² u_t u_tᵀ]`. -/
+theorem geometry_work (β : ℕ → ℝ) (w₀ : E) (α : ℕ → ℝ) (u : ℕ → E) {T₀ T : ℕ} (hT : T₀ ≤ T) :
     histCov β (online w₀ α u) T
-      = β ^ (T - T₀) • (histCov β (online w₀ α u) T₀
-          + (1 - β ^ (T - T₀)) • outer (lag β (online w₀ α u) T₀))
-        + ∑ t ∈ Ico T₀ T, (β ^ (T - t) * (1 - β ^ (T - t))) • workOp β w₀ α u t := by
+      = retProd β T₀ T • (histCov β (online w₀ α u) T₀
+          + (1 - retProd β T₀ T) • outer (lag β (online w₀ α u) T₀))
+        + ∑ t ∈ Ico T₀ T, (retProd β t T * (1 - retProd β t T)) • workOp β w₀ α u t := by
   set w := online w₀ α u with hw
-  have hR : IsSymm (β ^ (T - T₀) • (histCov β w T₀ + (1 - β ^ (T - T₀)) • outer (lag β w T₀))
-      + ∑ t ∈ Ico T₀ T, (β ^ (T - t) * (1 - β ^ (T - t))) • workOp β w₀ α u t) :=
+  have hR : IsSymm (retProd β T₀ T • (histCov β w T₀ + (1 - retProd β T₀ T) • outer (lag β w T₀))
+      + ∑ t ∈ Ico T₀ T, (retProd β t T * (1 - retProd β t T)) • workOp β w₀ α u t) :=
     isSymm_add (isSymm_smul _ (isSymm_add (isSymm_histCov _ _ _) (isSymm_smul _ (isSymm_outer _))))
       (isSymm_sum _ _ fun t _ => isSymm_smul _ (isSymm_workOp _ _ _ _ _))
   have hS := isSymm_sub (isSymm_histCov β w T) hR
@@ -74,7 +70,6 @@ theorem geometry_work (β : ℝ) (w₀ : E) (α : ℕ → ℝ) (u : ℕ → E) {
     simp only [ContinuousLinearMap.coe_coe, _root_.sub_apply, inner_sub_left]
     rw [sub_eq_zero, real_inner_comm v (histCov β w T v)]
     conv_rhs => rw [real_inner_comm]
-    -- left side through `eq:energy_dispersion` with `H = v vᵀ`
     rw [inner_histCov_eq_histPot, energy_dispersion β (isSymm_outer v) w hT]
     have hq : quadPot (outer v) (w T₀) (ema β w T₀) = (1 / 2) * inner ℝ v (lag β w T₀) ^ 2 := by
       rw [quadPot, inner_outer_self, real_inner_comm]; rfl
@@ -98,18 +93,17 @@ theorem geometry_work (β : ℝ) (w₀ : E) (α : ℕ → ℝ) (u : ℕ → E) {
   rw [← sub_eq_zero]
   exact ContinuousLinearMap.coe_injective (by simpa using h0)
 
-/-- **Trace of (B.18) at T₀ = 0**: `tr Σ_T = ∑_{t<T} β^{T-t}(1-β^{T-t})(2α_t⟪ℓ_t,u_t⟫ + α_t²‖u_t‖²)`
-(finite-dimensional `E`, any real `β`, every `T`; this is the trace of `eq:geometry_work` at
-`T₀ = 0`). -/
-theorem dispersion_energy [FiniteDimensional ℝ E] (β : ℝ) (w₀ : E) (α : ℕ → ℝ) (u : ℕ → E)
+/-- Trace of `eq:geometry_work` at `T₀ = 0`:
+`tr Σ_T = ∑_{t<T} β_{t:T}(1 - β_{t:T}) (2 α_t ⟪e_t, u_t⟫ + α_t² ‖u_t‖²)`. -/
+theorem dispersion_energy [FiniteDimensional ℝ E] (β : ℕ → ℝ) (w₀ : E) (α : ℕ → ℝ) (u : ℕ → E)
     (T : ℕ) :
     LinearMap.trace ℝ E (histCov β (online w₀ α u) T : E →ₗ[ℝ] E)
-      = ∑ t ∈ range T, β ^ (T - t) * (1 - β ^ (T - t))
+      = ∑ t ∈ range T, retProd β t T * (1 - retProd β t T)
           * (2 * α t * inner ℝ (lag β (online w₀ α u) t) (u t) + α t ^ 2 * ‖u t‖ ^ 2) := by
   rw [trace_histCov, histMin,
     energy_dispersion β (isSymmetric_id (E := E)) (online w₀ α u) (Nat.zero_le T)]
-  simp only [Nat.sub_zero, histPot, zero_add, range_one, sum_singleton, weight_zero_right,
-    pow_zero, ema_zero, quadPot_self, mul_zero, Nat.Ico_zero_eq_range]
+  simp only [histPot, zero_add, range_one, sum_singleton, weight_zero_right,
+    ema_zero, quadPot_self, mul_zero, add_zero, zero_add, Nat.Ico_zero_eq_range]
   rw [mul_sum]
   refine sum_congr rfl fun t _ => ?_
   have hc := potential_work (isSymmetric_id (E := E)) β w₀ α u t
@@ -118,17 +112,15 @@ theorem dispersion_energy [FiniteDimensional ℝ E] (β : ℝ) (w₀ : E) (α : 
   simp only [ContinuousLinearMap.id_apply, real_inner_self_eq_norm_sq]
   ring
 
-/-- `range Σ_T = span{u_0, …, u_{T-1}}` for `0 < β < 1` and nonzero learning rates (the paper's
-`α_t > 0`); finite-dimensional `E`. Without `α_t ≠ 0` the correct statement is
-`range Σ_T = span{α_t u_t}` (a zero step removes `u_t`). -/
-theorem range_histCov [FiniteDimensional ℝ E] {β : ℝ} (hβ0 : 0 < β) (hβ1 : β < 1) (w₀ : E)
-    {α : ℕ → ℝ} (u : ℕ → E) (T : ℕ) (hα : ∀ t < T, α t ≠ 0) :
+/-- `range Σ_T = span{u_0, …, u_{T-1}}` for `β_t ∈ (0, 1)` and `α_t ≠ 0` (`t < T`). -/
+theorem range_histCov [FiniteDimensional ℝ E] {β : ℕ → ℝ} (hβ0 : ∀ t, 0 < β t)
+    (hβ1 : ∀ t, β t < 1) (w₀ : E) {α : ℕ → ℝ} (u : ℕ → E) (T : ℕ) (hα : ∀ t < T, α t ≠ 0) :
     LinearMap.range (histCov β (online w₀ α u) T : E →ₗ[ℝ] E)
       = Submodule.span ℝ (u '' Set.Iio T) := by
   set R := LinearMap.range (histCov β (online w₀ α u) T : E →ₗ[ℝ] E)
   apply le_antisymm
   · rintro _ ⟨x, rfl⟩
-    rw [ContinuousLinearMap.coe_coe, geometry_kernel hβ0.ne']
+    rw [ContinuousLinearMap.coe_coe, geometry_kernel (fun t => (hβ0 t).ne')]
     simp only [kernelOp, sum_apply, _root_.smul_apply, InnerProductSpace.rankOne_apply]
     refine Submodule.sum_mem _ fun i hi => Submodule.sum_mem _ fun j _ => ?_
     refine Submodule.smul_mem _ _ (Submodule.smul_mem _ _ (Submodule.subset_span ?_))
@@ -140,10 +132,9 @@ theorem range_histCov [FiniteDimensional ℝ E] {β : ℝ} (hβ0 : 0 < β) (hβ1
     rw [Submodule.mem_orthogonal] at hv
     have h0 : inner ℝ v (histCov β (online w₀ α u) T v) = 0 := by
       rw [real_inner_comm]; exact hv _ ⟨v, rfl⟩
-    rw [inner_histCov_kernel hβ0.ne'] at h0
+    rw [inner_histCov_kernel (fun t => (hβ0 t).ne')] at h0
     have hk := (kernel_posDef hβ0 hβ1 (fun i => α i * inner ℝ v (u i)) T).2
-      (by rw [← h0]) i
-      (Set.mem_Iio.mp hi)
+      (by rw [← h0]) i (Set.mem_Iio.mp hi)
     exact (mul_eq_zero.mp hk).resolve_left (hα i (Set.mem_Iio.mp hi))
 
 /-- A nonnegative sequence with `a_{n+1} ≤ c a_n + b_n`, `0 ≤ c < 1`, `b_n → 0` tends to `0`. -/
@@ -152,8 +143,9 @@ lemma tendsto_zero_of_contraction {a b : ℕ → ℝ} {c : ℝ} (hc0 : 0 ≤ c) 
     (hb : Tendsto b atTop (𝓝 0)) : Tendsto a atTop (𝓝 0) := by
   rw [Metric.tendsto_atTop]
   intro ε hε
-  have hε' : 0 < ε * (1 - c) / 2 := by have : 0 < 1 - c := by linarith
-                                       positivity
+  have hε' : 0 < ε * (1 - c) / 2 := by
+    have : 0 < 1 - c := by linarith
+    positivity
   obtain ⟨N₀, hN₀⟩ := Metric.tendsto_atTop.mp hb _ hε'
   have hbnd : ∀ k, a (N₀ + k) ≤ c ^ k * a N₀ + ε / 2 := by
     intro k
@@ -183,97 +175,120 @@ lemma tendsto_zero_of_contraction {a b : ℕ → ℝ} {c : ℝ} (hc0 : 0 ≤ c) 
 lemma norm_outer_le (x : E) : ‖outer x‖ ≤ ‖x‖ ^ 2 := by
   unfold outer; rw [InnerProductSpace.norm_rankOne, sq]
 
-/-- `‖ℓ_T‖² ≤ β/(1-β) ‖Σ_T‖` (from `eq:geometry_terminal`). -/
-lemma lag_sq_le_norm_histCov {β : ℝ} (hβ0 : 0 < β) (hβ1 : β < 1) (w : ℕ → E) (T : ℕ) :
-    ‖lag β w T‖ ^ 2 ≤ β / (1 - β) * ‖histCov β w T‖ := by
+/-- `‖e_T‖² ≤ (β_{T-1} / (1 - β_{T-1})) ‖Σ_T‖` for `T ≥ 1` (from `eq:geometry_terminal`). -/
+lemma lag_sq_le_norm_histCov {β : ℕ → ℝ} (hβ0 : ∀ t, 0 < β t) (hβ1 : ∀ t, β t < 1)
+    (w : ℕ → E) {T : ℕ} (hT : 1 ≤ T) :
+    ‖lag β w T‖ ^ 2 ≤ β (T - 1) / (1 - β (T - 1)) * ‖histCov β w T‖ := by
   set l := lag β w T
   have h := (loewner_le_iff (isSymm_outer _) (isSymm_smul _ (isSymm_histCov _ _ _))).mp
-    (geometry_terminal hβ0 hβ1 w T) l
+    (geometry_terminal hβ0 hβ1 w hT) l
   rw [inner_outer_self, _root_.smul_apply, inner_smul_right, real_inner_self_eq_norm_sq] at h
-  have hc : 0 ≤ β / (1 - β) := div_nonneg hβ0.le (by linarith)
+  have hc : 0 ≤ β (T - 1) / (1 - β (T - 1)) :=
+    div_nonneg (hβ0 _).le (sub_nonneg.mpr (hβ1 _).le)
   have h2 : inner ℝ l (histCov β w T l) ≤ ‖histCov β w T‖ * ‖l‖ ^ 2 := by
     calc inner ℝ l (histCov β w T l) ≤ ‖l‖ * ‖histCov β w T l‖ := real_inner_le_norm _ _
       _ ≤ ‖l‖ * (‖histCov β w T‖ * ‖l‖) :=
           mul_le_mul_of_nonneg_left (ContinuousLinearMap.le_opNorm _ _) (norm_nonneg _)
       _ = ‖histCov β w T‖ * ‖l‖ ^ 2 := by ring
-  have h3 : (‖l‖ ^ 2) ^ 2 ≤ (β / (1 - β) * ‖histCov β w T‖) * ‖l‖ ^ 2 := by
-    calc (‖l‖ ^ 2) ^ 2 ≤ β / (1 - β) * inner ℝ l (histCov β w T l) := h
-      _ ≤ β / (1 - β) * (‖histCov β w T‖ * ‖l‖ ^ 2) := mul_le_mul_of_nonneg_left h2 hc
+  have h3 : (‖l‖ ^ 2) ^ 2 ≤ (β (T - 1) / (1 - β (T - 1)) * ‖histCov β w T‖) * ‖l‖ ^ 2 := by
+    calc (‖l‖ ^ 2) ^ 2 ≤ β (T - 1) / (1 - β (T - 1)) * inner ℝ l (histCov β w T l) := h
+      _ ≤ β (T - 1) / (1 - β (T - 1)) * (‖histCov β w T‖ * ‖l‖ ^ 2) :=
+          mul_le_mul_of_nonneg_left h2 hc
       _ = _ := by ring
   rcases (sq_nonneg ‖l‖).lt_or_eq with hpos | hzero
   · nlinarith
   · rw [← hzero]; exact mul_nonneg hc (norm_nonneg _)
 
-/-- `Σ_T → 0 ⇔ α_t u_t → 0` in norm, for fixed `β ∈ (0,1)` (end of the proof of
-`thm:geometry_energy`). -/
-theorem histCov_tendsto_zero_iff {β : ℝ} (hβ0 : 0 < β) (hβ1 : β < 1) (w₀ : E) (α : ℕ → ℝ)
-    (u : ℕ → E) :
+/-- `Σ_T → 0 ⇔ α_t u_t → 0` in norm under uniform schedule bounds `0 < βmin ≤ β_t ≤ βmax < 1`
+(end of the proof of `thm:geometry_energy`). -/
+theorem histCov_tendsto_zero_iff {β : ℕ → ℝ} {βmin βmax : ℝ} (hmin : 0 < βmin) (hmax : βmax < 1)
+    (hlo : ∀ t, βmin ≤ β t) (hhi : ∀ t, β t ≤ βmax) (w₀ : E) (α : ℕ → ℝ) (u : ℕ → E) :
     Tendsto (fun T => histCov β (online w₀ α u) T) atTop (𝓝 0)
       ↔ Tendsto (fun t => α t • u t) atTop (𝓝 0) := by
+  have hβ0 : ∀ t, 0 < β t := fun t => lt_of_lt_of_le hmin (hlo t)
+  have hβ1 : ∀ t, β t < 1 := fun t => lt_of_le_of_lt (hhi t) hmax
   set w := online w₀ α u with hw
   constructor
   · intro h
-    have hn : Tendsto (fun T => ‖histCov β w T‖) atTop (𝓝 0) := by
-      simpa using h.norm
-    -- `‖ℓ_T‖² → 0`, hence `ℓ_T → 0`
-    have hl2 : Tendsto (fun T => ‖lag β w T‖ ^ 2) atTop (𝓝 0) := by
-      refine squeeze_zero (fun _ => sq_nonneg _) (fun T => lag_sq_le_norm_histCov hβ0 hβ1 w T) ?_
-      simpa using hn.const_mul (β / (1 - β))
-    have hl : Tendsto (fun T => lag β w T) atTop (𝓝 0) := by
-      rw [tendsto_zero_iff_norm_tendsto_zero]
+    have hn : Tendsto (fun T => ‖histCov β w T‖) atTop (𝓝 0) := by simpa using h.norm
+    have h1max : 0 < 1 - βmax := sub_pos.mpr hmax
+    have hl2 : Tendsto (fun T => ‖lag β w (T + 1)‖ ^ 2) atTop (𝓝 0) := by
+      refine squeeze_zero (fun _ => sq_nonneg _) (fun T => ?_)
+        (by simpa using (hn.comp (tendsto_add_atTop_nat 1)).const_mul (βmax / (1 - βmax)))
+      have h1 := lag_sq_le_norm_histCov hβ0 hβ1 w (by omega : 1 ≤ T + 1)
+      simp only [Nat.add_sub_cancel] at h1
+      have hfrac : β T / (1 - β T) ≤ βmax / (1 - βmax) := by
+        rw [div_le_div_iff₀ (sub_pos.mpr (hβ1 T)) h1max]
+        have := hhi T
+        nlinarith
+      exact h1.trans (mul_le_mul_of_nonneg_right hfrac (norm_nonneg _))
+    have hl' : Tendsto (fun T => ‖lag β w (T + 1)‖) atTop (𝓝 0) := by
       have := hl2.sqrt
       simpa [Real.sqrt_sq (norm_nonneg _)] using this
-    have hl' : Tendsto (fun T => lag β w (T + 1)) atTop (𝓝 0) :=
-      hl.comp (tendsto_add_atTop_nat 1)
-    have := (hl'.const_smul β⁻¹).sub hl
-    simp only [smul_zero, sub_zero] at this
-    refine this.congr fun t => ?_
-    exact (tracking_inverse hβ0.ne' w₀ α u t).symm
+    have hl : Tendsto (fun T => ‖lag β w T‖) atTop (𝓝 0) := by
+      rw [← tendsto_add_atTop_iff_nat 1]
+      exact hl'
+    rw [tendsto_zero_iff_norm_tendsto_zero]
+    refine squeeze_zero (fun _ => norm_nonneg _) (fun t => ?_)
+      (by simpa using (hl'.const_mul βmin⁻¹).add hl)
+    rw [tracking_inverse (fun k => (hβ0 k).ne') w₀ α u t]
+    refine (norm_sub_le _ _).trans (add_le_add ?_ le_rfl)
+    rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr (hβ0 t).le)]
+    exact mul_le_mul_of_nonneg_right (inv_anti₀ hmin (hlo t)) (norm_nonneg _)
   · intro h
-    have hb : Tendsto (fun t => β * ‖α t • u t‖) atTop (𝓝 0) := by
-      simpa using (h.norm).const_mul β
-    -- `‖ℓ_{t+1}‖ ≤ β‖ℓ_t‖ + β‖α_t u_t‖`
+    have hmax0 : 0 ≤ βmax := le_trans hmin.le (le_trans (hlo 0) (hhi 0))
+    have hb : Tendsto (fun t => βmax * ‖α t • u t‖) atTop (𝓝 0) := by
+      simpa using (h.norm).const_mul βmax
     have hl : Tendsto (fun t => ‖lag β w t‖) atTop (𝓝 0) := by
-      refine tendsto_zero_of_contraction hβ0.le hβ1 (fun _ => norm_nonneg _) (fun t => ?_) hb
-      rw [hw, lag_online_succ, norm_smul, Real.norm_of_nonneg hβ0.le, ← mul_add]
-      exact mul_le_mul_of_nonneg_left (norm_add_le _ _) hβ0.le
-    have hl2 : Tendsto (fun t => (1 - β) / β * ‖lag β w (t + 1)‖ ^ 2) atTop (𝓝 0) := by
-      have := ((hl.comp (tendsto_add_atTop_nat 1)).pow 2).const_mul ((1 - β) / β)
-      simpa using this
-    -- `‖Σ_{T+1}‖ ≤ β‖Σ_T‖ + (1-β)/β ‖ℓ_{T+1}‖²`
+      refine tendsto_zero_of_contraction hmax0 hmax (fun _ => norm_nonneg _) (fun t => ?_) hb
+      rw [hw, lag_online_succ, norm_smul, Real.norm_of_nonneg (hβ0 t).le]
+      calc β t * (‖lag β (online w₀ α u) t + α t • u t‖)
+          ≤ β t * (‖lag β (online w₀ α u) t‖ + ‖α t • u t‖) :=
+            mul_le_mul_of_nonneg_left (norm_add_le _ _) (hβ0 t).le
+        _ ≤ βmax * (‖lag β (online w₀ α u) t‖ + ‖α t • u t‖) :=
+            mul_le_mul_of_nonneg_right (hhi t) (by positivity)
+        _ = βmax * ‖lag β (online w₀ α u) t‖ + βmax * ‖α t • u t‖ := by ring
+    have hl2 : Tendsto (fun t => (1 - βmin) / βmin * ‖lag β w (t + 1)‖ ^ 2) atTop (𝓝 0) := by
+      simpa using ((hl.comp (tendsto_add_atTop_nat 1)).pow 2).const_mul ((1 - βmin) / βmin)
     have hS : Tendsto (fun T => ‖histCov β w T‖) atTop (𝓝 0) := by
-      refine tendsto_zero_of_contraction hβ0.le hβ1 (fun _ => norm_nonneg _) (fun T => ?_) hl2
-      rw [geometry_recursion hβ0.ne']
+      refine tendsto_zero_of_contraction hmax0 hmax (fun _ => norm_nonneg _) (fun T => ?_) hl2
+      rw [geometry_recursion (fun k => (hβ0 k).ne')]
       refine (norm_add_le _ _).trans ?_
-      rw [norm_smul, norm_smul, Real.norm_of_nonneg hβ0.le,
-        Real.norm_of_nonneg (div_nonneg (by linarith) hβ0.le)]
-      exact add_le_add le_rfl
-        (mul_le_mul_of_nonneg_left (norm_outer_le _) (div_nonneg (by linarith) hβ0.le))
+      rw [norm_smul, norm_smul, Real.norm_of_nonneg (hβ0 T).le,
+        Real.norm_of_nonneg (div_nonneg (sub_nonneg.mpr (hβ1 T).le) (hβ0 T).le)]
+      have hfrac : (1 - β T) / β T ≤ (1 - βmin) / βmin := by
+        rw [div_le_div_iff₀ (hβ0 T) hmin]
+        have := hlo T
+        nlinarith
+      refine add_le_add (mul_le_mul_of_nonneg_right (hhi T) (norm_nonneg _)) ?_
+      exact (mul_le_mul_of_nonneg_left (norm_outer_le _)
+        (div_nonneg (sub_nonneg.mpr (hβ1 T).le) (hβ0 T).le)).trans
+        (mul_le_mul_of_nonneg_right hfrac (sq_nonneg _))
     exact tendsto_zero_iff_norm_tendsto_zero.mpr hS
 
-/-- Constant aligned updates `u_t = G e` (`‖e‖ = 1`, `α_t = α ≥ 0`, `G ≥ 0`) attain
-`eq:geometry_constant_exact_bound` with equality:
-`2c_T = tr Σ_T = α²βG²/(1-β)² ((1-β^T)(1+β^{T+1}) - 2T(1-β)β^T)`. -/
-theorem geometry_constant_exact_attained {β : ℝ} (hβ0 : 0 < β) (hβ1 : β < 1) {G α : ℝ}
-    (hG : 0 ≤ G) (hα : 0 ≤ α) (w₀ : E) {e : E} (he : ‖e‖ = 1) (T : ℕ) :
-    2 * histMin β (online w₀ (fun _ => α) (fun _ => G • e)) T
-      = α ^ 2 * β * G ^ 2 / (1 - β) ^ 2
-          * ((1 - β ^ T) * (1 + β ^ (T + 1)) - 2 * T * (1 - β) * β ^ T) := by
-  have h1β : (1 - β) ≠ 0 := by linarith
-  have hcp := compression_potential hβ0.ne' (online w₀ (fun _ => α) (fun _ => G • e)) T
-  rw [← sum_Icc_one_eq_sum_range (M := ℝ)
-    (fun t => β ^ (T - t) * ‖lag β (online w₀ (fun _ => α) (fun _ => G • e)) t‖ ^ 2) T] at hcp
-  rw [hcp]
-  simp_rw [lag_norm_eq_of_const hβ0.le hG w₀ (fun _ => hα) he]
-  have hs : ∀ s : ℕ, (∑ i ∈ range s, α * β ^ (s - i)) = α * β * (1 - β ^ s) / (1 - β) := by
-    intro s
-    rw [← mul_sum, eq_div_iff h1β, mul_assoc, mul_comm (∑ i ∈ range s, β ^ (s - i)),
-      geom_sum_shift]; ring
-  have hterm : ∀ s : ℕ, β ^ (T - s) * (G * ∑ i ∈ range s, α * β ^ (s - i)) ^ 2
-      = (G * α * β / (1 - β)) ^ 2 * (β ^ (T - s) * (1 - β ^ s) ^ 2) := by
-    intro s; rw [hs]; ring
-  rw [sum_congr rfl fun s _ => hterm s, ← mul_sum, ← dispersion_profile]
-  field_simp
+/-- Aligned updates `u_t = G e` (`‖e‖ = 1`, `α_t ≥ 0`, `G ≥ 0`) attain
+`eq:geometry_aligned_bound` with equality. -/
+theorem geometry_aligned_attained {β : ℕ → ℝ} (hβ0 : ∀ t, 0 < β t) {G : ℝ} (hG : 0 ≤ G)
+    (w₀ : E) {α : ℕ → ℝ} (hα : ∀ t, 0 ≤ α t) {e : E} (he : ‖e‖ = 1) (T : ℕ) :
+    2 * histMin β (online w₀ α (fun _ => G • e)) T
+      = G ^ 2 * ∑ i ∈ range T, ∑ j ∈ range T, α i * α j * histKernel β T i j := by
+  have hcp := compression_potential (fun t => (hβ0 t).ne') (online w₀ α (fun _ => G • e)) T
+  rw [hcp, mul_sum]
+  have hlag : ∀ t, 2 * ((1 - β t) / (2 * β t) * retProd β (t + 1) T
+        * ‖lag β (online w₀ α (fun _ => G • e)) (t + 1)‖ ^ 2)
+      = G ^ 2 * (lagWeight β T t * (∑ i ∈ range (t + 1), retProd β i (t + 1) * α i) ^ 2) := by
+    intro t
+    rw [lag_norm_eq_of_const (fun k => (hβ0 k).le) hG w₀ hα he (t + 1)]
+    have hsum : ∑ i ∈ range (t + 1), α i * retProd β i (t + 1)
+        = ∑ i ∈ range (t + 1), retProd β i (t + 1) * α i :=
+      sum_congr rfl fun i _ => mul_comm _ _
+    rw [hsum]
+    unfold lagWeight
+    ring
+  rw [sum_congr rfl fun t _ => hlag t, ← mul_sum,
+    ← kernel_quadratic (fun t => (hβ0 t).ne') α T]
+  congr 1
+  refine sum_congr rfl fun i _ => sum_congr rfl fun j _ => by ring
 
 end
 

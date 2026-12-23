@@ -1,17 +1,11 @@
 /-
-Deterministic core of `thm:potential_stability` (appendix D).
+Deterministic core of `thm:potential_stability` (appendix D) for general schedules `β : ℕ → ℝ`.
 
-For two histories `w` (trained on `S`) and `v` (trained on `S_i`) in a real inner product space
-`W`, with `d_t = w_t - v_t` and `d̃_t = w̃_t - ṽ_t = ema β d t`:
-
-* `perturbation_potential` : the perturbation specialization of (A.3) and (A.13),
-  `d̃_{t+1} = β d̃_t + (1-β) d_{t+1} = d̃_t - (1-β) ∇ψ_t(d̃_t)` with `ψ_t(z) = ‖z - d_{t+1}‖²/2`.
+* `perturbation_potential` : `d̃_{t+1} = β_t d̃_t + (1 - β_t) d_{t+1} = d̃_t - (1 - β_t) ∇ψ_t(d̃_t)`.
 * `perturbation_energy` : `eq:perturbation_energy` (all three forms).
-* `weighted_cs` : weighted Cauchy–Schwarz `∑ q a b ≤ √(∑ q a²) √(∑ q b²)`.
-* `representation_defect_le` : the pathwise estimate behind `eq:generalization_memory`,
-  `|F(1) - F(0)| ≤ L/√2 (√c_T + √c_{T,i}) (∑_t q ‖d_t‖²)^{1/2}` with
-  `F(s) = ℓ(ṽ_T + s d̃_T) - ∑_t q ℓ(v_t + s d_t)`, for any convex set containing both histories on
-  which `ℓ` has an `L`-Lipschitz derivative (in particular the convex hull of the two histories).
+* `weighted_cs` : weighted Cauchy–Schwarz.
+* `ema_mem_of_convex` : EMA lies in any convex set containing the history.
+* `representation_defect_le` : pathwise estimate behind `eq:generalization_memory`.
 -/
 import EMA.Generalization.CorrelatedHistory
 import EMA.Geometry.PredictionDiversity
@@ -37,40 +31,36 @@ lemma hasGradientAt_psiPot [CompleteSpace W] (d : ℕ → W) (t : ℕ) (z : W) :
   · funext y; simp only [psiPot, Function.comp, id]
   · ext y; simp
 
-/-- the perturbation specialization of (A.3) and (A.13): `d̃_{t+1} = β d̃_t + (1-β) d_{t+1}` and
-`d̃_{t+1} = d̃_t - (1-β) ∇ψ_t(d̃_t)` (Mathlib gradient). -/
-theorem perturbation_potential [CompleteSpace W] (β : ℝ) (w v : ℕ → W) (t : ℕ) :
+/-- Perturbation specialization of EMA dynamics and gradient step for general `β : ℕ → ℝ`. -/
+theorem perturbation_potential [CompleteSpace W] (β : ℕ → ℝ) (w v : ℕ → W) (t : ℕ) :
     ema β w (t + 1) - ema β v (t + 1)
-        = β • (ema β w t - ema β v t) + (1 - β) • (w (t + 1) - v (t + 1)) ∧
+        = β t • (ema β w t - ema β v t) + (1 - β t) • (w (t + 1) - v (t + 1)) ∧
     ema β w (t + 1) - ema β v (t + 1)
         = (ema β w t - ema β v t)
-          - (1 - β) • gradient (psiPot (fun s => w s - v s) t) (ema β w t - ema β v t) := by
+          - (1 - β t) • gradient (psiPot (fun s => w s - v s) t) (ema β w t - ema β v t) := by
   have h1 : ema β w (t + 1) - ema β v (t + 1)
-      = β • (ema β w t - ema β v t) + (1 - β) • (w (t + 1) - v (t + 1)) := by
+      = β t • (ema β w t - ema β v t) + (1 - β t) • (w (t + 1) - v (t + 1)) := by
     rw [ema_succ, ema_succ, smul_sub, smul_sub]; abel
   refine ⟨h1, ?_⟩
   rw [(hasGradientAt_psiPot (fun s => w s - v s) t _).gradient, h1]
   module
 
-/-- `eq:perturbation_energy`: `‖d̃_T‖² = ∑ q ‖d_t‖² - ∑ q ‖d_t - d̃_T‖²
-= ∑ q ‖d_t‖² - ½ ∑_{s,t} q_s q_t ‖d_s - d_t‖² = ∑ q ‖d_t‖² - 2(1-β) ∑_{t<T} β^{T-t} ψ_t(d̃_t)`. -/
-theorem perturbation_energy (β : ℝ) (d : ℕ → W) (T : ℕ) :
+/-- `eq:perturbation_energy` (all three forms) for any schedule `β : ℕ → ℝ`. -/
+theorem perturbation_energy (β : ℕ → ℝ) (d : ℕ → W) (T : ℕ) :
     ‖ema β d T‖ ^ 2 = ∑ t ∈ range (T + 1), weight β T t * ‖d t‖ ^ 2
         - ∑ t ∈ range (T + 1), weight β T t * ‖d t - ema β d T‖ ^ 2 ∧
     ‖ema β d T‖ ^ 2 = ∑ t ∈ range (T + 1), weight β T t * ‖d t‖ ^ 2
         - (1 / 2) * ∑ s ∈ range (T + 1), ∑ t ∈ range (T + 1),
             weight β T s * weight β T t * ‖d s - d t‖ ^ 2 ∧
     ‖ema β d T‖ ^ 2 = ∑ t ∈ range (T + 1), weight β T t * ‖d t‖ ^ 2
-        - 2 * (1 - β) * ∑ t ∈ range T, β ^ (T - t) * psiPot d t (ema β d t) := by
+        - 2 * ∑ t ∈ range T, (1 - β t) * retProd β t T * psiPot d t (ema β d t) := by
   have hE := two_histMin_endpoint β d T
   have hM := histMin_eq β d T
   have hP := two_histMin_pairwise β d T
-  have hC := histMin_closed_form β d T
-  have hpsi : ∑ t ∈ range T, β ^ (T - t) * phi (ContinuousLinearMap.id ℝ W) d t (ema β d t)
-      = ∑ t ∈ range T, β ^ (T - t) * psiPot d t (ema β d t) := by
+  have hC : histMin β d T = ∑ t ∈ range T, (1 - β t) * retProd β t T * psiPot d t (ema β d t) := by
+    rw [histMin, histPot_ema_closed_form β isSymmetric_id d T]
     refine sum_congr rfl fun t _ => ?_
     rw [phi, quadPot_id, psiPot]
-  rw [hpsi] at hC
   refine ⟨by linarith, by linarith, by linarith⟩
 
 /-- Weighted Cauchy–Schwarz with nonnegative weights. -/
@@ -85,8 +75,8 @@ lemma weighted_cs {ι : Type*} (s : Finset ι) (q a b : ι → ℝ) (hq : ∀ i 
     sum_congr rfl fun i hi => by rw [mul_pow, Real.sq_sqrt (hq i hi)]
   rwa [e1, e2, e2] at h
 
-lemma ema_mem_of_convex {β : ℝ} (hβ0 : 0 ≤ β) (hβ1 : β ≤ 1) {S : Set W} (hS : Convex ℝ S)
-    {w : ℕ → W} {T : ℕ} (hw : ∀ t ≤ T, w t ∈ S) : ema β w T ∈ S := by
+lemma ema_mem_of_convex {β : ℕ → ℝ} (hβ0 : ∀ t, 0 ≤ β t) (hβ1 : ∀ t, β t ≤ 1) {S : Set W}
+    (hS : Convex ℝ S) {w : ℕ → W} {T : ℕ} (hw : ∀ t ≤ T, w t ∈ S) : ema β w T ∈ S := by
   rw [ema_eq_weighted]
   exact hS.sum_mem (fun t _ => weight_nonneg hβ0 hβ1 T t) (weight_sum β T)
     fun t ht => hw t (Nat.lt_succ_iff.mp (mem_range.mp ht))
@@ -115,13 +105,10 @@ lemma fence_linear {G G' : ℝ → ℝ} {K a b : ℝ}
   calc |G 1| ≤ B 1 := h
     _ = K * (a + b) / 2 := by simp only [hB]; ring
 
-/-- Pathwise representation-defect estimate (`eq:representation_defect_derivative` integrated
-over `s ∈ [0,1]`). `S` is any convex set containing both histories on which `g = ℓ(·; z)` has
-derivative `Jg` with `‖Jg a - Jg b‖ ≤ L ‖a - b‖`, `L ≥ 0` (e.g. the convex hull of the two
-histories). -/
-theorem representation_defect_le {β : ℝ} (hβ0 : 0 ≤ β) (hβ1 : β ≤ 1) (w v : ℕ → W) (T : ℕ)
-    {g : W → ℝ} {Jg : W → W →L[ℝ] ℝ} {L : ℝ} (hL : 0 ≤ L) {S : Set W} (hS : Convex ℝ S)
-    (hw : ∀ t ≤ T, w t ∈ S) (hv : ∀ t ≤ T, v t ∈ S)
+/-- Pathwise representation-defect estimate for general `β_t ∈ [0, 1]`. -/
+theorem representation_defect_le {β : ℕ → ℝ} (hβ0 : ∀ t, 0 ≤ β t) (hβ1 : ∀ t, β t ≤ 1)
+    (w v : ℕ → W) (T : ℕ) {g : W → ℝ} {Jg : W → W →L[ℝ] ℝ} {L : ℝ} (hL : 0 ≤ L)
+    {S : Set W} (hS : Convex ℝ S) (hw : ∀ t ≤ T, w t ∈ S) (hv : ∀ t ≤ T, v t ∈ S)
     (hg : ∀ z ∈ S, HasFDerivWithinAt g (Jg z) S z)
     (hJ : ∀ a ∈ S, ∀ b ∈ S, ‖Jg a - Jg b‖ ≤ L * ‖a - b‖) :
     |(g (ema β w T) - ∑ t ∈ range (T + 1), weight β T t * g (w t))
@@ -141,7 +128,6 @@ theorem representation_defect_le {β : ℝ} (hβ0 : 0 ≤ β) (hβ1 : β ≤ 1) 
     intro x y s
     have := ((hasDerivAt_id s).smul_const (x - y)).const_add y
     simpa using this
-  -- the representation defect along the interpolation
   obtain ⟨F, hF⟩ : ∃ F : ℝ → ℝ, F = fun s => g (ema β v T + s • (ema β w T - ema β v T))
       - ∑ t ∈ range (T + 1), weight β T t * g (v t + s • (w t - v t)) := ⟨_, rfl⟩
   obtain ⟨F', hF'⟩ : ∃ F' : ℝ → ℝ, F' = fun s =>
@@ -152,9 +138,8 @@ theorem representation_defect_le {β : ℝ} (hβ0 : 0 ≤ β) (hβ1 : β ≤ 1) 
         (Icc 0 1) s := by
     intro x y hx hy s hs
     have hm : y + s • (x - y) ∈ S := hS.add_smul_sub_mem hy hx hs
-    have h := (hg (y + s • (x - y)) hm).comp_hasDerivWithinAt s (hline x y s).hasDerivWithinAt
+    exact (hg (y + s • (x - y)) hm).comp_hasDerivWithinAt s (hline x y s).hasDerivWithinAt
       (hpath hx hy)
-    exact h
   have hFd : ∀ s ∈ Icc (0 : ℝ) 1, HasDerivWithinAt F (F' s) (Icc 0 1) s := by
     intro s hs
     have h1 := hcomp (ema β w T) (ema β v T) hwt hvt s hs
@@ -165,7 +150,6 @@ theorem representation_defect_le {β : ℝ} (hβ0 : 0 ≤ β) (hβ1 : β ≤ 1) 
     have h3 := h1.sub (HasDerivWithinAt.fun_sum h2)
     rw [hF, hF']
     exact h3
-  -- weighted squared norms
   have hcw : ∑ t ∈ range (T + 1), weight β T t * ‖ema β w T - w t‖ ^ 2 = 2 * histMin β w T := by
     rw [histMin_eq, mul_sum, mul_sum]
     refine sum_congr rfl fun t _ => ?_
@@ -174,7 +158,6 @@ theorem representation_defect_le {β : ℝ} (hβ0 : 0 ≤ β) (hβ1 : β ≤ 1) 
     rw [histMin_eq, mul_sum, mul_sum]
     refine sum_congr rfl fun t _ => ?_
     rw [norm_sub_rev]; ring
-  -- derivative bound
   have hsc : ∀ (c : ℝ) (x : ℕ → W), 0 ≤ c →
       √(∑ t ∈ range (T + 1), weight β T t * ‖c • x t‖ ^ 2)
         = c * √(∑ t ∈ range (T + 1), weight β T t * ‖x t‖ ^ 2) := by
@@ -237,7 +220,6 @@ theorem representation_defect_le {β : ℝ} (hβ0 : 0 ≤ β) (hβ1 : β ≤ 1) 
             * √(∑ t ∈ range (T + 1), weight β T t * ‖w t - v t‖ ^ 2)) :=
           mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hMk (Real.sqrt_nonneg _)) hL
       _ = _ := by ring
-  -- fencing
   have hfence := fence_linear (G := fun s => F s - F 0) (G' := F')
     (fun s hs => (hFd s hs).sub_const (F 0)) (by simp) hF'b
   have hF0 : F 0 = g (ema β v T) - ∑ t ∈ range (T + 1), weight β T t * g (v t) := by

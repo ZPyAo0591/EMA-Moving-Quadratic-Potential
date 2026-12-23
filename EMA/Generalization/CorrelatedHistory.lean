@@ -1,11 +1,12 @@
 /-
 Expected historical potential of a correlated history (proof of
-`thm:correlated_predictive_benefit`, `eq:correlated_history_potential`).
+`thm:correlated_predictive_benefit`, `eq:correlated_history_potential`) for general schedules
+`β : ℕ → ℝ`.
 
-* `two_histMin_endpoint` : `2 c_T = ∑_t q_{T,t} ‖w_t‖² - ‖w̃_T‖²` (any real `β`, any sequence).
+* `two_histMin_endpoint` : `2 c_T = ∑_t q_{T,t} ‖w_t‖² - ‖w̃_T‖²`.
 * `two_histMin_add` : pathwise expansion of `2 c_T(w̄ + a)`.
 * `expected_two_histMin_correlated` : for a deterministic mean `w̄` and centred square-integrable
-  `a_t` with `E⟨a_i, a_j⟩ = V r^{|i-j|}`, `2 E c_T = 2 c_T(w̄) + V (1 - χ*_T(β, r))`.
+  `a_t` with `E⟨a_i, a_j⟩ = V r^{|i-j|}`, `2 E c_T = 2 c_T(w̄) + V (1 - χ*_T(r))`.
 * `online_telescope` : every sequence is the online trajectory with `α_t = 1`,
   `u_t = w_t - w_{t+1}`.
 * `norm_sub_le_of_steps` : `‖w̄_t - w̄_T‖ ≤ υ (T - t)` from `‖w̄_{s+1} - w̄_s‖ ≤ υ`.
@@ -26,8 +27,8 @@ section Pathwise
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
-/-- Endpoint identity `2 c_T = ∑_t q_{T,t} ‖w_t‖² - ‖w̃_T‖²` (for every real `β`). -/
-theorem two_histMin_endpoint (β : ℝ) (w : ℕ → E) (T : ℕ) :
+/-- Endpoint identity `2 c_T = ∑_t q_{T,t} ‖w_t‖² - ‖w̃_T‖²` for any schedule `β : ℕ → ℝ`. -/
+theorem two_histMin_endpoint (β : ℕ → ℝ) (w : ℕ → E) (T : ℕ) :
     2 * histMin β w T
       = ∑ t ∈ range (T + 1), weight β T t * ‖w t‖ ^ 2 - ‖ema β w T‖ ^ 2 := by
   have h := weighted_quadPot_shift (range (T + 1)) (weight β T) w (weight_sum β T)
@@ -44,12 +45,8 @@ theorem two_histMin_endpoint (β : ℝ) (w : ℕ → E) (T : ℕ) :
   rw [e1, e2] at h
   linarith
 
-lemma ema_add (β : ℝ) (w a : ℕ → E) (T : ℕ) :
-    ema β (fun t => w t + a t) T = ema β w T + ema β a T := by
-  simp only [ema_eq_weighted, smul_add, sum_add_distrib]
-
 /-- Pathwise expansion of `2 c_T(w̄ + a)`. -/
-theorem two_histMin_add (β : ℝ) (w a : ℕ → E) (T : ℕ) :
+theorem two_histMin_add (β : ℕ → ℝ) (w a : ℕ → E) (T : ℕ) :
     2 * histMin β (fun t => w t + a t) T
       = 2 * histMin β w T
         + 2 * (∑ t ∈ range (T + 1), weight β T t * ⟪w t, a t⟫ - ⟪ema β w T, ema β a T⟫)
@@ -93,15 +90,14 @@ section Expectation
 variable {Ω E : Type*} {m₀ : MeasurableSpace Ω} {μ : Measure Ω}
   [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
 
-lemma memLp_ema [IsFiniteMeasure μ] (β : ℝ) {a : ℕ → Ω → E} {T : ℕ}
+lemma memLp_ema [IsFiniteMeasure μ] (β : ℕ → ℝ) {a : ℕ → Ω → E} {T : ℕ}
     (ha : ∀ t ≤ T, MemLp (a t) 2 μ) : MemLp (fun ω => ema β (fun t => a t ω) T) 2 μ := by
   simp_rw [ema_eq_weighted]
   exact memLp_finsetSum _ fun t ht => (ha t (Nat.lt_succ_iff.mp (mem_range.mp ht))).const_smul _
 
-/-- `eq:correlated_history_potential`: `2 E c_T = 2 c_T(w̄) + V (1 - χ*_T(β, r))` for a
-deterministic mean `w̄`, centred square-integrable `a_t` (`t ≤ T`) with
-`E⟨a_i, a_j⟩ = V r^{|i-j|}` for `i, j ≤ T`. Valid for every real `β`. -/
-theorem expected_two_histMin_correlated [IsProbabilityMeasure μ] (β : ℝ) (wbar : ℕ → E)
+/-- `eq:correlated_history_potential`: `2 E c_T = 2 c_T(w̄) + V (1 - χ*_T(r))` for any schedule
+`β : ℕ → ℝ`. -/
+theorem expected_two_histMin_correlated [IsProbabilityMeasure μ] (β : ℕ → ℝ) (wbar : ℕ → E)
     {a : ℕ → Ω → E} {T : ℕ} (ha : ∀ t ≤ T, MemLp (a t) 2 μ)
     (hcent : ∀ t ≤ T, ∫ ω, a t ω ∂μ = 0) {V r : ℝ}
     (hcov : ∀ i ≤ T, ∀ j ≤ T, ∫ ω, ⟪a i ω, a j ω⟫ ∂μ = V * r ^ (Int.natAbs ((i : ℤ) - j))) :
@@ -119,7 +115,6 @@ theorem expected_two_histMin_correlated [IsProbabilityMeasure μ] (β : ℝ) (wb
     rw [integral_finsetSum _ hsi]
     refine sum_eq_zero fun t ht => ?_
     rw [integral_smul, hcent t (hmem t ht), smul_zero]
-  -- the first random term
   have hX1a : ∀ t ∈ range (T + 1), Integrable (fun ω => weight β T t * ⟪wbar t, a t ω⟫) μ :=
     fun t ht => ((hai t (hmem t ht)).const_inner _).const_mul _
   have hX1b : Integrable (fun ω => ⟪ema β wbar T, ema β (fun t => a t ω) T⟫) μ :=

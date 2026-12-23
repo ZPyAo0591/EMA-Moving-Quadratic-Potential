@@ -15,6 +15,8 @@ the proof of `thm:potential_stability` (`eq:history_point_radius`,
 * `explicit_signed_gap_first` : `eq:explicit_signed_gap_first`.
 -/
 import EMA.Generalization.ExposureExpectation
+import EMA.Geometry.Kernel
+import EMA.Tracking.WorstCase
 
 namespace EMA
 
@@ -28,7 +30,7 @@ section Pathwise
 variable {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℝ W]
 
 /-- First-moment version of `representation_defect_le`. -/
-theorem representation_defect_le_first {β : ℝ} (hβ0 : 0 ≤ β) (hβ1 : β ≤ 1) (w v : ℕ → W)
+theorem representation_defect_le_first {β : ℕ → ℝ} (hβ0 : ∀ t, 0 ≤ β t) (hβ1 : ∀ t, β t ≤ 1) (w v : ℕ → W)
     (T : ℕ) {g : W → ℝ} {Jg : W → W →L[ℝ] ℝ} {L : ℝ} (hL : 0 ≤ L) {S : Set W}
     (hS : Convex ℝ S) (hw : ∀ t ≤ T, w t ∈ S) (hv : ∀ t ≤ T, v t ∈ S)
     (hg : ∀ z ∈ S, HasFDerivWithinAt g (Jg z) S z)
@@ -138,7 +140,7 @@ variable {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℝ W]
 /-- `|γ̃_T - ∑_t q_{T,t} γ_t| ≤ N⁻¹ ∑_i E Φ_i` whenever `Φ_i` bounds the difference of the
 representation defects of the two coupled runs pathwise. -/
 lemma gap_diff_le_of_pathwise [NeZero N] (Q : Measure Θ) [IsProbabilityMeasure Q]
-    (P : Measure 𝒵) [IsProbabilityMeasure P] (β : ℝ)
+    (P : Measure 𝒵) [IsProbabilityMeasure P] (β : ℕ → ℝ)
     (traj : Θ → (Fin N → 𝒵) → ℕ → W) (ℓ : W → 𝒵 → ℝ) (T : ℕ)
     (hF : Integrable (fun p : (Θ × (Fin N → 𝒵)) × 𝒵 => ℓ (ema β (traj p.1.1 p.1.2) T) p.2)
       ((Q.prod (Measure.pi fun _ : Fin N => P)).prod P))
@@ -234,46 +236,45 @@ lemma sum_range_succ_sq (f : ℕ → ℕ → ℝ) (n : ℕ) :
     sum_range_succ]
   ring
 
-/-- `eq:history_radius_average`: `∑_{t,j ≤ T} q_{T,t} q_{T,j} |t - j| = 2β(1-β^T)(1-β^{T+1})/(1-β²)`. -/
-theorem abs_diff_weight_sum {β : ℝ} (hβ1 : β ≠ 1) (hβ2 : β ≠ -1) (T : ℕ) :
+/-- `eq:history_radius_average`: `∑_{t,j ≤ T} q_{T,t} q_{T,j} |t - j| = 2 tr(K_T)`. -/
+theorem abs_diff_weight_sum (β : ℕ → ℝ) (T : ℕ) :
     ∑ t ∈ range (T + 1), ∑ j ∈ range (T + 1), weight β T t * weight β T j * |(t : ℝ) - j|
-      = 2 * β * (1 - β ^ T) * (1 - β ^ (T + 1)) / (1 - β ^ 2) := by
-  have h1 : (1 - β) ≠ 0 := sub_ne_zero.mpr (Ne.symm hβ1)
-  have h2 : (1 - β ^ 2) ≠ 0 := by
-    have : (1 - β ^ 2) = (1 - β) * (1 + β) := by ring
-    rw [this]; exact mul_ne_zero h1 (by intro h; apply hβ2; linarith)
+      = 2 * ∑ k ∈ range T, histKernel β T k k := by
   induction T with
   | zero => simp
   | succ T ih =>
     rw [sum_range_succ_sq]
-    have hw : ∀ t ∈ range (T + 1), weight β (T + 1) t = β * weight β T t := fun t ht =>
+    have hw : ∀ t ∈ range (T + 1), weight β (T + 1) t = β T * weight β T t := fun t ht =>
       weight_succ_of_le β (Nat.lt_succ_iff.mp (mem_range.mp ht))
     have e1 : ∑ t ∈ range (T + 1), ∑ j ∈ range (T + 1),
         weight β (T + 1) t * weight β (T + 1) j * |(t : ℝ) - j|
-        = β ^ 2 * (2 * β * (1 - β ^ T) * (1 - β ^ (T + 1)) / (1 - β ^ 2)) := by
+        = β T ^ 2 * (2 * ∑ k ∈ range T, histKernel β T k k) := by
       rw [← ih, mul_sum]
       refine sum_congr rfl fun t ht => ?_
       rw [mul_sum]
       refine sum_congr rfl fun j hj => ?_
       rw [hw t ht, hw j hj]; ring
     have hage : ∑ t ∈ range (T + 1), weight β T t * ((T + 1 : ℕ) - (t : ℝ))
-        = (1 - β ^ (T + 1)) / (1 - β) := by
-      have hm := memory_age hβ1 T
+        = meanAge β T + 1 := by
+      have hm := memory_age β T
       have hs := weight_sum β T
+      have hcast : ∑ t ∈ range (T + 1), weight β T t * ((T : ℝ) - t) = meanAge β T := by
+        rw [← hm]
+        refine sum_congr rfl fun t ht => ?_
+        rw [Nat.cast_sub (Nat.lt_succ_iff.mp (mem_range.mp ht))]
       have : ∑ t ∈ range (T + 1), weight β T t * ((T + 1 : ℕ) - (t : ℝ))
           = ∑ t ∈ range (T + 1), weight β T t * ((T : ℝ) - t) + ∑ t ∈ range (T + 1), weight β T t := by
         rw [← sum_add_distrib]; refine sum_congr rfl fun t _ => ?_; push_cast; ring
-      rw [this, hm, hs]
-      field_simp; ring
+      rw [this, hcast, hs]
     have e2 : ∑ t ∈ range (T + 1), weight β (T + 1) t * weight β (T + 1) (T + 1)
-        * |(t : ℝ) - (T + 1 : ℕ)| = β * (1 - β) * ((1 - β ^ (T + 1)) / (1 - β)) := by
+        * |(t : ℝ) - (T + 1 : ℕ)| = β T * (1 - β T) * (meanAge β T + 1) := by
       rw [← hage, mul_sum]
       refine sum_congr rfl fun t ht => ?_
       have htT : (t : ℝ) ≤ (T + 1 : ℕ) := by
         have := mem_range.mp ht; exact_mod_cast (by omega : t ≤ T + 1)
       rw [hw t ht, weight_succ_self, abs_of_nonpos (by linarith)]; ring
     have e3 : ∑ j ∈ range (T + 1), weight β (T + 1) (T + 1) * weight β (T + 1) j
-        * |((T + 1 : ℕ) : ℝ) - j| = β * (1 - β) * ((1 - β ^ (T + 1)) / (1 - β)) := by
+        * |((T + 1 : ℕ) : ℝ) - j| = β T * (1 - β T) * (meanAge β T + 1) := by
       rw [← hage, mul_sum]
       refine sum_congr rfl fun j hj => ?_
       have hjT : (j : ℝ) ≤ (T + 1 : ℕ) := by
@@ -281,8 +282,31 @@ theorem abs_diff_weight_sum {β : ℝ} (hβ1 : β ≠ 1) (hβ2 : β ≠ -1) (T :
       rw [hw j hj, weight_succ_self, abs_of_nonneg (by linarith)]; ring
     rw [e1, e2, e3]
     simp only [sub_self, abs_zero, mul_zero, add_zero]
-    field_simp
-    ring
+    rw [sum_range_succ, histKernel, min_self, max_self, retProd_step]
+    have hage_eq : meanAge β T = ∑ k ∈ range T, retProd β k T := by
+      unfold meanAge
+      refine Finset.sum_bij (fun k _ => T - k) ?_ ?_ ?_ ?_
+      · intro k hk; rw [Finset.mem_Icc] at hk; rw [Finset.mem_range]; omega
+      · intro k₁ hk₁ k₂ hk₂ h; rw [Finset.mem_Icc] at hk₁ hk₂; omega
+      · intro j hj; rw [Finset.mem_range] at hj
+        exact ⟨T - j, Finset.mem_Icc.mpr ⟨by omega, by omega⟩, by omega⟩
+      · intro k _; rfl
+    have hcomb : β T ^ 2 * (2 * ∑ k ∈ range T, histKernel β T k k)
+        + 2 * (β T * (1 - β T) * ∑ k ∈ range T, retProd β k T)
+        = 2 * ∑ k ∈ range T, histKernel β (T + 1) k k := by
+      calc β T ^ 2 * (2 * ∑ k ∈ range T, histKernel β T k k)
+            + 2 * (β T * (1 - β T) * ∑ k ∈ range T, retProd β k T)
+          = 2 * (∑ k ∈ range T, β T ^ 2 * histKernel β T k k
+              + ∑ k ∈ range T, β T * (1 - β T) * retProd β k T) := by
+            rw [← mul_sum, ← mul_sum]; ring
+        _ = 2 * ∑ k ∈ range T, (β T ^ 2 * histKernel β T k k + β T * (1 - β T) * retProd β k T) := by
+            rw [← sum_add_distrib]
+        _ = 2 * ∑ k ∈ range T, histKernel β (T + 1) k k := by
+            congr 1; refine sum_congr rfl fun k hk => ?_
+            have hkT : k ≤ T := (mem_range.mp hk).le
+            simp only [histKernel, min_self, max_self, retProd_succ_right β hkT]; ring
+    rw [hage_eq]
+    linarith
 
 /-! ### Projected SGD: radius and averaged pair differences -/
 
@@ -316,8 +340,8 @@ lemma psgd_step_le (hne : W.Nonempty) (hcl : IsClosed W) (hcv : Convex ℝ W)
 /-- `eq:history_point_radius` for projected minibatch SGD with constant learning rate on a
 region of diameter `D`: `‖w̃_T - w_t‖ ≤ ∑_j q_{T,j} min{D, αG|t - j|}`. -/
 theorem psgd_radius (hne : W.Nonempty) (hcl : IsClosed W) (hcv : Convex ℝ W)
-    {grad : E → 𝒵 → E} {G α β D : ℝ} (hG : ∀ z, ∀ w ∈ W, ‖grad w z‖ ≤ G) (hb : 0 < b)
-    (hα : 0 ≤ α) (hβ0 : 0 ≤ β) (hβ1 : β ≤ 1) (hD : ∀ x ∈ W, ∀ y ∈ W, ‖x - y‖ ≤ D)
+    {grad : E → 𝒵 → E} {G α D : ℝ} {β : ℕ → ℝ} (hG : ∀ z, ∀ w ∈ W, ‖grad w z‖ ≤ G) (hb : 0 < b)
+    (hα : 0 ≤ α) (hβ0 : ∀ t, 0 ≤ β t) (hβ1 : ∀ t, β t ≤ 1) (hD : ∀ x ∈ W, ∀ y ∈ W, ‖x - y‖ ≤ D)
     {w₀ : E} (hw₀ : w₀ ∈ W) (J : ℕ → Fin b → Fin N) (S : Fin N → 𝒵) (T t : ℕ) :
     ‖ema β (psgd W grad α w₀ J S) T - psgd W grad α w₀ J S t‖
       ≤ ∑ j ∈ range (T + 1), weight β T j * min D (α * G * |(t : ℝ) - j|) := by
@@ -412,8 +436,8 @@ theorem explicit_signed_gap_first [NeZero N] (Q : Measure Θ) [IsProbabilityMeas
     (P : Measure 𝒵) [IsProbabilityMeasure P]
     {W : Set E} (hne : W.Nonempty) (hcl : IsClosed W) (hcv : Convex ℝ W)
     (grad : E → 𝒵 → E) (hgradm : Measurable fun q : E × 𝒵 => grad q.1 q.2)
-    {G L lam α β D : ℝ} (hb : 0 < b) (hlam : 0 < lam) (hlamL : lam ≤ L) (hα : 0 < α)
-    (hαL : α ≤ lam / L ^ 2) (hβ0 : 0 < β) (hβ1 : β < 1)
+    {G L lam α D : ℝ} {β : ℕ → ℝ} (hb : 0 < b) (hlam : 0 < lam) (hlamL : lam ≤ L) (hα : 0 < α)
+    (hαL : α ≤ lam / L ^ 2) (hβ0 : ∀ t, 0 < β t) (hβ1 : ∀ t, β t < 1)
     (hG : ∀ z, ∀ w ∈ W, ‖grad w z‖ ≤ G)
     (hLipg : ∀ z, ∀ w ∈ W, ∀ v ∈ W, ‖grad w z - grad v z‖ ≤ L * ‖w - v‖)
     (hmono : ∀ z, ∀ w ∈ W, ∀ v ∈ W, lam * ‖w - v‖ ^ 2 ≤ ⟪grad w z - grad v z, w - v⟫)
@@ -429,7 +453,7 @@ theorem explicit_signed_gap_first [NeZero N] (Q : Measure Θ) [IsProbabilityMeas
       - ∑ t ∈ range (T + 1), weight β T t * ∫ ω, (popRisk P ℓ (psgd W grad α (w₀ ω.1) (sched ω.1) ω.2.1 t)
         - empRisk ℓ ω.2.1 (psgd W grad α (w₀ ω.1) (sched ω.1) ω.2.1 t)) ∂(coupled Q P N)|
       ≤ 2 * L * α * G / (N * (1 - √(1 - 2 * α * lam + α ^ 2 * L ^ 2)))
-          * min D (2 * α * G * β * (1 - β ^ T) * (1 - β ^ (T + 1)) / (1 - β ^ 2)) := by
+          * min D (2 * α * G * ∑ k ∈ range T, histKernel β T k k) := by
   set r := √(1 - 2 * α * lam + α ^ 2 * L ^ 2) with hr
   set traj : Θ → (Fin N → 𝒵) → ℕ → E := fun θ S => psgd W grad α (w₀ θ) (sched θ) S with htraj
   have hN : (0 : ℝ) < N := by exact_mod_cast Nat.pos_of_ne_zero (NeZero.ne N)
@@ -446,10 +470,10 @@ theorem explicit_signed_gap_first [NeZero N] (Q : Measure Θ) [IsProbabilityMeas
       rw [Set.univ_eq_empty_iff.mpr h, measure_empty] at this
       exact zero_ne_one this
     exact (norm_nonneg _).trans (hG z w hw)
-  have hq : ∀ t, 0 ≤ weight β T t := weight_nonneg hβ0.le hβ1.le T
+  have hq : ∀ t, 0 ≤ weight β T t := weight_nonneg (fun t => (hβ0 t).le) (fun t => (hβ1 t).le) T
   have hmemW : ∀ θ S t, traj θ S t ∈ W := fun θ S t => psgd_mem hne hcl hcv (hw₀ θ) _ S t
   have hK : ∀ θ S, ema β (traj θ S) T ∈ W := fun θ S =>
-    ema_mem_of_convex hβ0.le hβ1.le hcv fun t _ => hmemW θ S t
+    ema_mem_of_convex (fun t => (hβ0 t).le) (fun t => (hβ1 t).le) hcv fun t _ => hmemW θ S t
   have hmt : ∀ t, Measurable fun p : Θ × (Fin N → 𝒵) => traj p.1 p.2 t :=
     measurable_psgd hne hcl hcv hgradm α hw₀m hsched
   have hmT : Measurable fun p : Θ × (Fin N → 𝒵) => ema β (traj p.1 p.2) T := by
@@ -501,10 +525,10 @@ theorem explicit_signed_gap_first [NeZero N] (Q : Measure Θ) [IsProbabilityMeas
     have hJ : ∀ a ∈ W, ∀ c ∈ W, ‖innerSL ℝ (grad a (ω.2.1 i)) - innerSL ℝ (grad c (ω.2.1 i))‖
         ≤ L * ‖a - c‖ := fun a ha c hc => by
       rw [← map_sub, innerSL_apply_norm]; exact hLipg _ a ha c hc
-    exact representation_defect_le_first hβ0.le hβ1.le (traj ω.1 ω.2.1) (traj ω.1 (replaced i ω))
+    exact representation_defect_le_first (fun t => (hβ0 t).le) (fun t => (hβ1 t).le) (traj ω.1 ω.2.1) (traj ω.1 (replaced i ω))
       T hL hcv (fun t _ => hmemW _ _ t) (fun t _ => hmemW _ _ t) (hderiv (ω.2.1 i)) hJ R
-      (fun t _ => psgd_radius hne hcl hcv hG hb hα.le hβ0.le hβ1.le hD (hw₀ ω.1) _ _ T t)
-      (fun t _ => psgd_radius hne hcl hcv hG hb hα.le hβ0.le hβ1.le hD (hw₀ ω.1) _ _ T t)
+      (fun t _ => psgd_radius hne hcl hcv hG hb hα.le (fun t => (hβ0 t).le) (fun t => (hβ1 t).le) hD (hw₀ ω.1) _ _ T t)
+      (fun t _ => psgd_radius hne hcl hcv hG hb hα.le (fun t => (hβ0 t).le) (fun t => (hβ1 t).le) hD (hw₀ ω.1) _ _ T t)
   have hmain := gap_diff_le_of_pathwise Q P β traj ℓ T hFe.1 hFe.2 (fun t _ => (hFt t).1)
     (fun t _ => (hFt t).2) Φ hΦint hpt
   refine hmain.trans ?_
@@ -540,7 +564,7 @@ theorem explicit_signed_gap_first [NeZero N] (Q : Measure Θ) [IsProbabilityMeas
     rwa [integral_const, probReal_univ, one_smul] at this
   -- the radius average
   have hRsum : ∑ t ∈ range (T + 1), weight β T t * R t
-      ≤ min D (2 * α * G * β * (1 - β ^ T) * (1 - β ^ (T + 1)) / (1 - β ^ 2)) := by
+      ≤ min D (2 * α * G * ∑ k ∈ range T, histKernel β T k k) := by
     have hexp : ∑ t ∈ range (T + 1), weight β T t * R t = ∑ t ∈ range (T + 1),
         ∑ j ∈ range (T + 1), weight β T t * weight β T j * min D (α * G * |(t : ℝ) - j|) := by
       refine sum_congr rfl fun t _ => ?_
@@ -564,14 +588,14 @@ theorem explicit_signed_gap_first [NeZero N] (Q : Measure Θ) [IsProbabilityMeas
             rw [mul_sum]; refine sum_congr rfl fun t _ => ?_
             rw [mul_sum]; exact sum_congr rfl fun j _ => by ring
         _ = _ := by
-            rw [abs_diff_weight_sum hβ1.ne (by linarith) T]; ring
+            rw [abs_diff_weight_sum β T]; ring
   rw [← integral_finsetSum _ fun i _ => hΦint i]
   have h1r : 0 < 1 - r := by linarith
   calc (N : ℝ)⁻¹ * ∫ ω, ∑ i, Φ i ω ∂(coupled Q P N)
       ≤ (N : ℝ)⁻¹ * (L * (2 * α * G / (1 - r)) * ∑ t ∈ range (T + 1), weight β T t * R t) :=
         mul_le_mul_of_nonneg_left hint (inv_nonneg.mpr hN.le)
     _ ≤ (N : ℝ)⁻¹ * (L * (2 * α * G / (1 - r))
-          * min D (2 * α * G * β * (1 - β ^ T) * (1 - β ^ (T + 1)) / (1 - β ^ 2))) :=
+          * min D (2 * α * G * ∑ k ∈ range T, histKernel β T k k)) :=
         mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hRsum (by positivity))
           (inv_nonneg.mpr hN.le)
     _ = _ := by field_simp

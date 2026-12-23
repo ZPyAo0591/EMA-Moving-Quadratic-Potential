@@ -1,5 +1,6 @@
 /-
-Sharpness of both moment bounds of `thm:correlation_stability` ("Both moment bounds are sharp").
+Sharpness of both moment bounds of `thm:correlation_stability` ("Both moment bounds are sharp")
+for general schedules `β : ℕ → ℝ`.
 
 The witness is the paper's construction: on the Gaussian product space `gaussProd T`, with
 `𝒢 = ⊥` (so `E[·|𝒢]` is the expectation), `X_0 = 0` and, for `t ≥ 1`,
@@ -181,12 +182,9 @@ lemma cov_arX {e : E} (he : ‖e‖ = 1) (c V r : ℝ) (T : ℕ) {s t : ℕ} (hs
     real_inner_smul_right, real_inner_self_eq_norm_sq, he]
   ring
 
-/-- Sharpness of `eq:retained_conditional_moment`: for every unit vector `e`, every `β`,
-`v ≥ 0`, `0 ≤ r < 1`, `T` and every constant conditional mean level `c`, the witness
-`X = arX e c v r T` on `gaussProd T` with `𝒢 = ⊥` and `y = 0` satisfies all hypotheses of
-`retained_conditional_moment` (the covariance bound holds with equality) and attains equality. -/
-theorem retained_conditional_moment_sharp {e : E} (he : ‖e‖ = 1) (β : ℝ) {v r : ℝ} (hv : 0 ≤ v)
-    (hr0 : 0 ≤ r) (hr1 : r < 1) (T : ℕ) (c : ℝ) :
+/-- Sharpness of `eq:retained_conditional_moment` for any schedule `β : ℕ → ℝ`. -/
+theorem retained_conditional_moment_sharp {e : E} (he : ‖e‖ = 1) (β : ℕ → ℝ) {v r : ℝ}
+    (hv : 0 ≤ v) (hr0 : 0 ≤ r) (hr1 : r < 1) (T : ℕ) (c : ℝ) :
     (∀ t ≤ T, MemLp (arX e c v r T t) 2 (gaussProd T)) ∧
     arX e c v r T 0 =ᵐ[gaussProd T] (gaussProd T)[arX e c v r T 0 | ⊥] ∧
     (∀ s t, 1 ≤ s → s ≤ T → 1 ≤ t → t ≤ T →
@@ -210,12 +208,9 @@ theorem retained_conditional_moment_sharp {e : E} (he : ‖e‖ = 1) (β : ℝ) 
   · exact retained_conditional_moment_eq bot_le β v r T (fun t _ => memLp_arX e c v r T t) hX0
       hcov MemLp.zero stronglyMeasurable_const
 
-/-- Sharpness of `eq:correlation_stability`: for every unit vector `e`, `0 ≤ β ≤ 1`, `v ≥ 0`,
-`0 ≤ r < 1`, `ζ ≥ 0`, `N > 0` and `T`, the witness `X = arX e (ζ/N) (v/N) r T` on
-`gaussProd T` with `𝒢 = ⊥` satisfies all hypotheses of `correlation_stability_bound` and
-`E‖∑_t q_{T,t} X_t‖² = ζ²/N² (1-β^T)² + (v/N) χ_T(β,r)`. -/
-theorem correlation_stability_sharp {e : E} (he : ‖e‖ = 1) {β : ℝ} {v r ζ N : ℝ} (hv : 0 ≤ v)
-    (hr0 : 0 ≤ r) (hr1 : r < 1) (hζ : 0 ≤ ζ) (hN : 0 < N) (T : ℕ) :
+/-- Sharpness of `eq:correlation_stability` for any schedule `β : ℕ → ℝ`. -/
+theorem correlation_stability_sharp {e : E} (he : ‖e‖ = 1) (β : ℕ → ℝ) {v r ζ N : ℝ}
+    (hv : 0 ≤ v) (hr0 : 0 ≤ r) (hr1 : r < 1) (hζ : 0 ≤ ζ) (hN : 0 < N) (T : ℕ) :
     (∀ t ≤ T, MemLp (arX e (ζ / N) (v / N) r T t) 2 (gaussProd T)) ∧
     arX e (ζ / N) (v / N) r T 0 =ᵐ[gaussProd T] 0 ∧
     (∀ t, 1 ≤ t → t ≤ T →
@@ -226,7 +221,7 @@ theorem correlation_stability_sharp {e : E} (he : ‖e‖ = 1) {β : ℝ} {v r �
             - (gaussProd T)[arX e (ζ / N) (v / N) r T t | ⊥] ω⟫ ∂gaussProd T|
         = v * r ^ (Int.natAbs ((s : ℤ) - t)) / N) ∧
     ∫ ω, ‖∑ t ∈ range (T + 1), weight β T t • arX e (ζ / N) (v / N) r T t ω‖ ^ 2 ∂gaussProd T
-      = ζ ^ 2 / N ^ 2 * (1 - β ^ T) ^ 2 + v / N * chiT β r T := by
+      = ζ ^ 2 / N ^ 2 * (1 - retProd β 0 T) ^ 2 + v / N * chiT β r T := by
   have hvN : 0 ≤ v / N := div_nonneg hv hN.le
   obtain ⟨hmem, hX0, hcov, heq⟩ := retained_conditional_moment_sharp he β hvN hr0 hr1 T (ζ / N)
   refine ⟨hmem, Filter.Eventually.of_forall fun ω => by simp [arX], fun t ht _ => ?_,
@@ -242,7 +237,7 @@ theorem correlation_stability_sharp {e : E} (he : ‖e‖ = 1) {β : ℝ} {v r �
     simp only [condExp_arX]
     congr 1
     have hsum : ∑ t ∈ range (T + 1), weight β T t • (if t = 0 then (0 : E) else (ζ / N) • e)
-        = ((ζ / N) * (1 - β ^ T)) • e := by
+        = ((ζ / N) * (1 - retProd β 0 T)) • e := by
       rw [sum_range_succ', if_pos rfl, smul_zero, add_zero, ← sum_weight_succ, mul_sum, sum_smul]
       refine sum_congr rfl fun t _ => ?_
       rw [if_neg (Nat.succ_ne_zero t), smul_smul, mul_comm]

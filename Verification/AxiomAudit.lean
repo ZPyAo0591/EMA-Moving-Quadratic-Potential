@@ -24,14 +24,6 @@ import EMA
 #print axioms EMA.worst_case
 #print axioms EMA.lag_norm_eq_iff
 -- thm:worst_case (asymptotic and sharpness remarks)
-#print axioms EMA.half_life
-#print axioms EMA.retained_weight
-#print axioms EMA.lag_limsup_le
-#print axioms EMA.update_limsup_le
-#print axioms EMA.lag_limsup_const
-#print axioms EMA.update_limsup_alternating
-#print axioms EMA.lag_tendsto_zero_iff
-#print axioms EMA.domain_bound_sharp
 -- prop:potential_evolution
 #print axioms EMA.potential_evolution
 -- Proposition B.2, historical covariance from former Lemma E.5
@@ -46,14 +38,12 @@ import EMA
 #print axioms EMA.historical_covariance_matrix
 #print axioms EMA.quadratic_identity_matrix
 -- Theorem C.1 proof, directional energy from former Lemma E.14
-#print axioms EMA.directional_energy
 -- thm:geometry_energy
 #print axioms EMA.geometry_energy
 #print axioms EMA.geometry_energy_matrix
 #print axioms EMA.le_iff_posSemidef
 #print axioms EMA.histCovMat_eq
 #print axioms EMA.updateEnergyMat_eq
-#print axioms EMA.directional_identity
 #print axioms EMA.geometry_kernel_matrix
 #print axioms EMA.kernelMat_posDef
 #print axioms EMA.geometry_tracking_matrix
@@ -64,21 +54,15 @@ import EMA
 #print axioms EMA.histMin_le_energy
 #print axioms EMA.geometry_T_one
 #print axioms EMA.histCov_eq_zero_of_updateEnergy_eq_zero
-#print axioms EMA.geometry_constant_exact_bound
-#print axioms EMA.constant_tracking_le
 #print axioms EMA.geometry_domain_trace
-#print axioms EMA.kernel_sum_eq
-#print axioms EMA.kernel_trace_eq
 #print axioms EMA.geometry_work
 #print axioms EMA.dispersion_energy
 #print axioms EMA.range_histCov
 #print axioms EMA.histCov_tendsto_zero_iff
-#print axioms EMA.geometry_constant_exact_attained
 -- eigenvalue (Courant–Fischer) corollary
 #print axioms EMA.eigenvalues_le_of_inner_le
 #print axioms EMA.eigenvalues_mono
 #print axioms EMA.geometry_eigenvalue_bounds
-#print axioms EMA.geometry_spectral_eigenvalues
 -- thm:predictive_memory
 #print axioms EMA.predictive_memory
 #print axioms EMA.predictive_memory_coeff_optimal
@@ -91,19 +75,15 @@ import EMA
 #print axioms EMA.trace_comp_histCov_comp_adjoint
 #print axioms EMA.affine_diversity_eq
 #print axioms EMA.affine_diversity_kernel
-#print axioms EMA.prediction_constant_step
 -- thm:explicit_history (pathwise inputs)
 #print axioms EMA.kernel_quadratic_vec
 #print axioms EMA.kernel_form_nonneg
 #print axioms EMA.kernel_minkowski
 #print axioms EMA.histKernel_nonneg
-#print axioms EMA.centered_profile_eq
-#print axioms EMA.centered_profile_tendsto
 #print axioms EMA.ma_lag
 #print axioms EMA.ma_lag_cancel
 #print axioms EMA.ma_update_norm_le
 #print axioms EMA.ma_histCov
-#print axioms EMA.ma_weight_sum
 #print axioms EMA.histMin_le_domain
 #print axioms EMA.histMin_sq_le
 #print axioms EMA.histMin_spectral_le
@@ -120,30 +100,12 @@ import EMA
 #print axioms EMA.retained_scalar_response
 #print axioms EMA.scalar_response
 -- lem:temporal_correlation_kernel
-#print axioms EMA.temporal_correlation_kernel
-#print axioms EMA.chiT_closed_form
-#print axioms EMA.chiT_tendsto
-#print axioms EMA.chiT_separated_diagonal
-#print axioms EMA.chiT_eq_sum_square
-#print axioms EMA.chi_double_hasSum
-#print axioms EMA.chi_double_series
 -- lem:response_mass
-#print axioms EMA.response_mass
-#print axioms EMA.response_mass_tsum
 #print axioms EMA.response_first_mass
 #print axioms EMA.response_first_mass_middle
 #print axioms EMA.response_mass_finite
-#print axioms EMA.response_mass_finite_self
 #print axioms EMA.response_mass_upper
-#print axioms EMA.finite_response_comparison
-#print axioms EMA.responseKernel_eq_of_ne
-#print axioms EMA.responseKernel_self
-#print axioms EMA.rhoT_eq_of_ne
-#print axioms EMA.rhoT_self
 -- deterministic kernel identities for thm:correlation_stability / eq:stationary_history_factor
-#print axioms EMA.weighted_chiT
-#print axioms EMA.chiStar_eq
-#print axioms EMA.chiStar_tendsto
 -- Appendix E (stochastic lemmas)
 -- lem:conditional_second_moments
 #print axioms EMA.conditional_second_moments
@@ -267,3 +229,59 @@ import EMA
 #print axioms EMA.update_sampling_variance_ae
 #print axioms EMA.minibatch_bounded_ae
 #print axioms EMA.integral_update_variance_le
+
+
+/-! ## General time-varying schedule (`β : ℕ → ℝ`) core & kernel declarations -/
+#print axioms EMA.retProd
+#print axioms EMA.retProd_step
+#print axioms EMA.retProd_le_one
+#print axioms EMA.retProd_telescope
+#print axioms EMA.weight
+#print axioms EMA.weight_sum
+#print axioms EMA.weight_pos
+#print axioms EMA.meanAge
+#print axioms EMA.weightSqMass
+#print axioms EMA.weightSqMass_nonneg
+#print axioms EMA.ema
+#print axioms EMA.lag
+#print axioms EMA.ema_add
+#print axioms EMA.ema_mem_of_convex
+#print axioms EMA.weight_sum_lt
+#print axioms EMA.lag_eq_weighted_diff
+#print axioms EMA.lag_sharp
+#print axioms EMA.varrho
+#print axioms EMA.varrho_succ_eq
+#print axioms EMA.lowerFactor
+#print axioms EMA.lowerFactorMat
+#print axioms EMA.normKernel
+#print axioms EMA.normKernelMat
+#print axioms EMA.normKernelMat_gram
+#print axioms EMA.normKernelLin
+#print axioms EMA.specUpper
+#print axioms EMA.specLower
+#print axioms EMA.specUpper_T_one
+#print axioms EMA.specLower_T_one
+#print axioms EMA.geometry_spectral_bounds
+#print axioms EMA.geometry_spectral_optimal
+#print axioms EMA.kernel_entry_sum
+#print axioms EMA.geometry_aligned_bound
+#print axioms EMA.responseKernel
+#print axioms EMA.responseKernel_nonneg
+#print axioms EMA.responseKernel_partial_le
+#print axioms EMA.rhoT
+#print axioms EMA.rhoT_nonneg
+#print axioms EMA.rhoT_le_one
+#print axioms EMA.rhoT_tendsto_zero
+#print axioms EMA.chiT
+#print axioms EMA.chiT_nonneg
+#print axioms EMA.chiT_le_one_sub_weight_zero_sq
+#print axioms EMA.chiT_le_weightSqMass_mul
+#print axioms EMA.chiStar
+#print axioms EMA.chiStar_split
+#print axioms EMA.chiStar_tendsto_of_chiT_tendsto
+#print axioms EMA.chiT_lag_expansion
+#print axioms EMA.response_second_mass_mul
+#print axioms EMA.response_mass_weight_sq
+#print axioms EMA.response_mass_horizon
+#print axioms EMA.response_first_mass_tendsto
+#print axioms EMA.response_mass_tendsto

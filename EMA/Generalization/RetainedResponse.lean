@@ -40,9 +40,8 @@ theorem scalar_response (z k r : ℕ → ℝ) (hr : ∀ t, 0 ≤ r t) (hz0 : z 0
         gcongr
         exact hr t
 
-/-- `lem:retained_scalar_response`, under the paper's hypotheses (`β ∈ (0,1)` is the standing
-assumption on the EMA parameter). -/
-theorem retained_scalar_response {β : ℝ} (hβ0 : 0 < β) (hβ1 : β < 1)
+/-- `lem:retained_scalar_response` (`eq:retained_scalar_response`) for general `β_t ∈ (0, 1)`. -/
+theorem retained_scalar_response {β : ℕ → ℝ} (hβ0 : ∀ t, 0 < β t) (hβ1 : ∀ t, β t < 1)
     (z k r : ℕ → ℝ) (_hz : ∀ t, 0 ≤ z t) (_hk : ∀ t, 0 ≤ k t) (hr : ∀ t, 0 ≤ r t)
     (hz0 : z 0 = 0) (hrec : ∀ t, z (t + 1) ≤ r t * z t + k t) (T : ℕ) :
     ∑ t ∈ range (T + 1), weight β T t * z t
@@ -51,7 +50,7 @@ theorem retained_scalar_response {β : ℝ} (hβ0 : 0 < β) (hβ1 : β < 1)
       ≤ ∑ t ∈ range (T + 1), weight β T t * ∑ s ∈ range t, k s * ∏ j ∈ Ioo s t, r j := by
         refine sum_le_sum fun t _ => ?_
         exact mul_le_mul_of_nonneg_left (scalar_response z k r hr hz0 hrec t)
-          (weight_nonneg hβ0.le hβ1.le T t)
+          (weight_nonneg (fun t => (hβ0 t).le) (fun t => (hβ1 t).le) T t)
     _ = ∑ t ∈ range (T + 1), ∑ s ∈ range t, weight β T t * (k s * ∏ j ∈ Ioo s t, r j) := by
         simp_rw [mul_sum]
     _ = ∑ s ∈ range T, ∑ t ∈ Ioc s T, weight β T t * (k s * ∏ j ∈ Ioo s t, r j) := by

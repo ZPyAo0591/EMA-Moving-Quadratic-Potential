@@ -1,11 +1,5 @@
 /-
-`thm:correlated_predictive_benefit` (appendix D).
-
-Training randomness: a probability space `(Ω, m₀, μ)`. Parameters: a real Hilbert space `E`
-(paper `ℝ^d`) with its Borel σ-algebra, second countable (so that the support of a law is
-conull). The history is `w_t(ω) = w̄_t + a_t(ω)` with deterministic `w̄`. The two-sided
-comparison conditions of `thm:predictive_benefit` hold for `ν = P` and almost every realised history,
-with deterministic constants and `μ s̲² ≥ m_P`.
+`thm:correlated_predictive_benefit` (appendix D) for general schedules `β : ℕ → ℝ`.
 
 * `correlated_predictive_benefit` : `eq:correlated_predictive_benefit`.
 * `stationary_predictive_benefit` : `eq:finite_stationary_benefit` (AR(1) innovations).
@@ -46,20 +40,12 @@ lemma aestronglyMeasurable_of_lipschitz_support {ρ : Measure E} {φ : E → ℝ
   have hae : ∀ᵐ x ∂ρ, x ∈ ρ.support := Measure.support_mem_ae
   rwa [Measure.restrict_eq_self_of_ae_mem hae] at h
 
-/-- **`thm:correlated_predictive_benefit`, `eq:correlated_predictive_benefit`.**
-
-Hypotheses: `0 < β < 1`; for every `ω` the comparison conditions hold for the history
-`t ↦ w̄_t + a_t(ω)`, `ν = P`, with deterministic `ℓp, f, J, M ≥ 0, a_L, μ, H, s̲, s̄`, and
-`m_P = ∫ a_L M dP ≤ μ s̲²`; the `a_t` are a.e.-measurable with a common marginal law
-(`μ.map (a t) = μ.map (a 0)`), centred and square integrable, with `E⟨a_i, a_j⟩ = V r^{|i-j|}`,
-`V ≥ 0`, `0 ≤ r < 1`; `‖w̄_{t+1} - w̄_t‖ ≤ υ`; `𝓛_P` is `A`-Lipschitz (`A ≥ 0`) on the
-translated supports `⋃_{t ≤ T}(w̄_t + supp law(a_0))`; and the risks `𝓛_P(w_t)`, `t ≤ T`, and
-`𝓛_P(w_T) - 𝓛_P(w̃_T)` are integrable. Conclusion: both inequalities of
-`eq:correlated_predictive_benefit`, with `χ*_T(β, r) = chiStar β r T`. -/
-theorem correlated_predictive_benefit [IsProbabilityMeasure μ] {β : ℝ} (hβ0 : 0 < β)
-    (hβ1 : β < 1) {T : ℕ} (P : Measure (X × Y)) (ℓp : F → Y → ℝ) (gl : Y → F → F →L[ℝ] ℝ)
-    (f : X → E → F) (J : X → E → E →L[ℝ] F) (M : X → ℝ) (hM : ∀ x, 0 ≤ M x)
-    (aL : X → Y → ℝ) {μc H sl su : ℝ} (wbar : ℕ → E) (a : ℕ → Ω → E)
+/-- **`thm:correlated_predictive_benefit`, `eq:correlated_predictive_benefit`** for general
+schedules `β_t ∈ (0, 1)`. -/
+theorem correlated_predictive_benefit [IsProbabilityMeasure μ] {β : ℕ → ℝ}
+    (hβ0 : ∀ t, 0 < β t) (hβ1 : ∀ t, β t < 1) {T : ℕ} (P : Measure (X × Y)) (ℓp : F → Y → ℝ)
+    (gl : Y → F → F →L[ℝ] ℝ) (f : X → E → F) (J : X → E → E →L[ℝ] F) (M : X → ℝ)
+    (hM : ∀ x, 0 ≤ M x) (aL : X → Y → ℝ) {μc H sl su : ℝ} (wbar : ℕ → E) (a : ℕ → Ω → E)
     (hC : ∀ᵐ ω ∂μ, ComparisonConditions β P ℓp gl f J M aL μc H sl su
       (fun t => wbar t + a t ω) T)
     (hdom : ∫ p, aL p.1 p.2 * M p.1 ∂P ≤ μc * sl ^ 2)
@@ -76,16 +62,16 @@ theorem correlated_predictive_benefit [IsProbabilityMeasure μ] {β : ℝ} (hβ0
     (hXint : Integrable (fun ω => predRisk P ℓp f (wbar T + a T ω)
       - predRisk P ℓp f (ema β (fun t => wbar t + a t ω) T)) μ) :
     (μc * sl ^ 2 - ∫ p, aL p.1 p.2 * M p.1 ∂P) * V / 2 * (1 - chiStar β r T)
-        - A * υ * β * (1 - β ^ T) / (1 - β)
+        - A * υ * meanAge β T
       ≤ ∫ ω, (predRisk P ℓp f (wbar T + a T ω)
           - predRisk P ℓp f (ema β (fun t => wbar t + a t ω) T)) ∂μ ∧
     ∫ ω, (predRisk P ℓp f (wbar T + a T ω)
           - predRisk P ℓp f (ema β (fun t => wbar t + a t ω) T)) ∂μ
       ≤ (H * su ^ 2 + ∫ p, aL p.1 p.2 * M p.1 ∂P) / 2
           * (V * (1 - chiStar β r T)
-            + υ ^ 2 * β * ((1 - β ^ T) * (1 + β ^ (T + 1)) - 2 * T * (1 - β) * β ^ T)
-              / (1 - β) ^ 2)
-        + A * υ * β * (1 - β ^ T) / (1 - β) := by
+            + υ ^ 2 * ∑ t ∈ range T,
+                lagWeight β T t * (∑ i ∈ range (t + 1), retProd β i (t + 1)) ^ 2)
+        + A * υ * meanAge β T := by
   have : Nonempty Ω := nonempty_of_isProbabilityMeasure μ
   set L := predRisk P ℓp f with hLdef
   set m := ∫ p, aL p.1 p.2 * M p.1 ∂P with hm
@@ -93,20 +79,17 @@ theorem correlated_predictive_benefit [IsProbabilityMeasure μ] {β : ℝ} (hβ0
   have hm0 : 0 ≤ m := integral_nonneg fun p => mul_nonneg (hω₀.ha _ _) (hM _)
   have hH0 : 0 ≤ H := hω₀.hH
   have hυ0 : 0 ≤ υ := (norm_nonneg _).trans (hυ 0)
-  have h1β : 0 < 1 - β := by linarith
   have hmemT : ∀ t ∈ range (T + 1), t ≤ T := fun t ht => Nat.lt_succ_iff.mp (mem_range.mp ht)
-  -- expected potential
   obtain ⟨hci, hcE⟩ := expected_two_histMin_correlated β wbar hL2 hcent hcov (μ := μ)
-  -- deterministic mean potential
-  have hcbar0 : 0 ≤ histMin β wbar T := histMin_nonneg hβ0.le hβ1.le wbar T
+  have hcbar0 : 0 ≤ histMin β wbar T :=
+    histMin_nonneg (fun t => (hβ0 t).le) (fun t => (hβ1 t).le) wbar T
   have hcbar : 2 * histMin β wbar T
-      ≤ υ ^ 2 * β * ((1 - β ^ T) * (1 + β ^ (T + 1)) - 2 * T * (1 - β) * β ^ T) / (1 - β) ^ 2 := by
-    have h := (geometry_constant_exact_bound hβ0 hβ1 (wbar 0) (zero_le_one' ℝ)
-      (fun t => wbar t - wbar (t + 1)) (fun t => by rw [norm_sub_rev]; exact hυ t) T).1
+      ≤ υ ^ 2 * ∑ t ∈ range T,
+          lagWeight β T t * (∑ i ∈ range (t + 1), retProd β i (t + 1)) ^ 2 := by
+    have h := geometry_worst hβ0 hβ1 (wbar 0) (fun _ => zero_le_one' ℝ)
+      (fun t => wbar t - wbar (t + 1)) (fun t => by rw [norm_sub_rev]; exact hυ t) T
     rw [online_telescope] at h
-    calc _ ≤ _ := h
-      _ = _ := by ring
-  -- the support of the common law
+    simpa only [one_mul] using h
   set ρ := μ.map (a 0) with hρ
   have hsupp_ae : ∀ s, ∀ᵐ ω ∂μ, a s ω ∈ ρ.support := by
     intro s
@@ -118,7 +101,6 @@ theorem correlated_predictive_benefit [IsProbabilityMeasure μ] {β : ℝ} (hβ0
     refine aestronglyMeasurable_of_lipschitz_support (A := A) fun x hx y hy => ?_
     have := hLip _ (mem_translatedSupports ht hx) _ (mem_translatedSupports ht hy)
     simpa [hLdef] using this
-  -- transfer `E L(w̄_t + a_t) = E L(w̄_t + a_T)`
   have htransfer : ∀ t ≤ T, ∫ ω, L (wbar t + a t ω) ∂μ = ∫ ω, L (wbar t + a T ω) ∂μ ∧
       Integrable (fun ω => L (wbar t + a T ω)) μ := by
     intro t ht
@@ -127,7 +109,6 @@ theorem correlated_predictive_benefit [IsProbabilityMeasure μ] {β : ℝ} (hβ0
       rw [hlaw t]; exact hφmeas t ht
     obtain ⟨h1, h2⟩ := integral_comp_eq_of_map_eq (hmeas t) (hmeas T) hab hφ
     exact ⟨h1, h2.mp (hLint t ht)⟩
-  -- objective lag
   have hp : ∀ ω, objLag β L (fun t => wbar t + a t ω) T
       = ∑ t ∈ range (T + 1), weight β T t * L (wbar t + a t ω) - L (wbar T + a T ω) := by
     intro ω; rw [objLag_eq]
@@ -136,7 +117,7 @@ theorem correlated_predictive_benefit [IsProbabilityMeasure μ] {β : ℝ} (hβ0
   have hpI : Integrable (fun ω => objLag β L (fun t => wbar t + a t ω) T) μ := by
     simp_rw [hp]; exact hsumI.sub (hLint T le_rfl)
   have hpE : |∫ ω, objLag β L (fun t => wbar t + a t ω) T ∂μ|
-      ≤ A * υ * β * (1 - β ^ T) / (1 - β) := by
+      ≤ A * υ * meanAge β T := by
     simp_rw [hp]
     rw [integral_sub hsumI (hLint T le_rfl), integral_finsetSum _ fun t ht =>
       (hLint t (hmemT t ht)).const_mul _]
@@ -171,25 +152,28 @@ theorem correlated_predictive_benefit [IsProbabilityMeasure μ] {β : ℝ} (hβ0
             integral_mono_ae ((htransfer t htT).2.sub (hLint T le_rfl)).abs
               (integrable_const _) hb
         _ = _ := by simp
+    have hage : ∑ t ∈ range (T + 1), weight β T t * ((T : ℝ) - t) = meanAge β T := by
+      rw [← memory_age β T]
+      refine sum_congr rfl fun t ht => ?_
+      rw [Nat.cast_sub (hmemT t ht)]
     calc |∑ t ∈ range (T + 1), weight β T t
             * (∫ ω, L (wbar t + a T ω) ∂μ - ∫ ω, L (wbar T + a T ω) ∂μ)|
         ≤ ∑ t ∈ range (T + 1), |weight β T t
             * (∫ ω, L (wbar t + a T ω) ∂μ - ∫ ω, L (wbar T + a T ω) ∂μ)| := abs_sum_le_sum_abs _ _
       _ ≤ ∑ t ∈ range (T + 1), weight β T t * (A * (υ * ((T : ℝ) - t))) := by
           refine sum_le_sum fun t ht => ?_
-          rw [abs_mul, abs_of_nonneg (weight_nonneg hβ0.le hβ1.le T t)]
-          exact mul_le_mul_of_nonneg_left (hterm t ht) (weight_nonneg hβ0.le hβ1.le T t)
+          have hwt0 := weight_nonneg (fun k => (hβ0 k).le) (fun k => (hβ1 k).le) T t
+          rw [abs_mul, abs_of_nonneg hwt0]
+          exact mul_le_mul_of_nonneg_left (hterm t ht) hwt0
       _ = A * υ * ∑ t ∈ range (T + 1), weight β T t * ((T : ℝ) - t) := by
           rw [mul_sum]; exact sum_congr rfl fun t _ => by ring
-      _ = A * υ * β * (1 - β ^ T) / (1 - β) := by
-          rw [memory_age hβ1.ne]; ring
-  -- pathwise sandwich, integrated
+      _ = A * υ * meanAge β T := by rw [hage]
   have hsand := expected_benefit_of_sandwich hXint hci hpI (by positivity : 0 ≤ H * su ^ 2 + m)
     (a := μc * sl ^ 2 - m) (lo := histMin β wbar T + V * (1 - chiStar β r T) / 2)
     (hi := histMin β wbar T + V * (1 - chiStar β r T) / 2)
-    (pl := -(A * υ * β * (1 - β ^ T) / (1 - β))) (pu := A * υ * β * (1 - β ^ T) / (1 - β))
-    (hC.mono fun _ h => (predictive_benefit hβ0.le hβ1.le h).1)
-    (hC.mono fun _ h => (predictive_benefit hβ0.le hβ1.le h).2)
+    (pl := -(A * υ * meanAge β T)) (pu := A * υ * meanAge β T)
+    (hC.mono fun _ h => (predictive_benefit (fun t => (hβ0 t).le) (fun t => (hβ1 t).le) h).1)
+    (hC.mono fun _ h => (predictive_benefit (fun t => (hβ0 t).le) (fun t => (hβ1 t).le) h).2)
     (by linarith) (by linarith) (by linarith [(abs_le.mp hpE).1]) (by linarith [(abs_le.mp hpE).2])
   have hmax1 : max (μc * sl ^ 2 - m) 0 = μc * sl ^ 2 - m := max_eq_left (by linarith)
   have hmax2 : max (-(μc * sl ^ 2 - m)) 0 = 0 := max_eq_right (by linarith)
@@ -205,24 +189,16 @@ theorem correlated_predictive_benefit [IsProbabilityMeasure μ] {β : ℝ} (hβ0
 
 omit [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E] in
 /-- The constant history has zero historical potential. -/
-lemma histMin_const (β : ℝ) (c : E) (T : ℕ) : histMin β (fun _ => c) T = 0 := by
+lemma histMin_const (β : ℕ → ℝ) (c : E) (T : ℕ) : histMin β (fun _ => c) T = 0 := by
   have h := two_histMin_endpoint β (fun _ : ℕ => c) T
   rw [ema_eq_weighted, ← sum_mul, ← sum_smul, weight_sum, one_mul, one_smul, sub_self] at h
   linarith
 
 omit [SecondCountableTopology E] in
-/-- **`thm:correlated_predictive_benefit`, `eq:finite_stationary_benefit`.**
-
-Model: `w_t = w̄ + a_t` with constant mean, `a_{t+1} = r a_t - α η_t`, `r = 1 - αλ ∈ [0,1)`,
-`α > 0`; `(ℱ_t)` a filtration with `a_0` `ℱ_0`-measurable; `η_t` square integrable,
-`ℱ_{t+1}`-measurable martingale differences (`E[η_t | ℱ_t] = 0`) with `E‖η_t‖² = σ²/b₀`,
-`b₀ > 0`; stationary initialization: square-integrable `a_0`, and the centred marginals of all
-`a_t` have a common law. The comparison conditions hold for almost every realised history with
-deterministic constants, the map `x ↦ 𝓛_P(w̄ + x)` is a.e.-measurable for the common law, and the
-risks are integrable. The stationary expected potential gives the two inequalities in
-`eq:finite_stationary_benefit` for either sign of `μ s̲² - m_P`. -/
-theorem stationary_predictive_benefit [IsProbabilityMeasure μ] (ℱ : Filtration ℕ m₀) {β : ℝ}
-    (hβ0 : 0 < β) (hβ1 : β < 1) {T : ℕ} (P : Measure (X × Y)) (ℓp : F → Y → ℝ)
+/-- **`thm:correlated_predictive_benefit`, `eq:finite_stationary_benefit`** for general schedules
+`β_t ∈ (0, 1)`. -/
+theorem stationary_predictive_benefit [IsProbabilityMeasure μ] (ℱ : Filtration ℕ m₀) {β : ℕ → ℝ}
+    (hβ0 : ∀ t, 0 < β t) (hβ1 : ∀ t, β t < 1) {T : ℕ} (P : Measure (X × Y)) (ℓp : F → Y → ℝ)
     (gl : Y → F → F →L[ℝ] ℝ) (f : X → E → F) (J : X → E → E →L[ℝ] F) (M : X → ℝ)
     (hM : ∀ x, 0 ≤ M x) (aL : X → Y → ℝ) {μc H sl su : ℝ} (wbar : E) (a η : ℕ → Ω → E)
     (hC : ∀ᵐ ω ∂μ, ComparisonConditions β P ℓp gl f J M aL μc H sl su
@@ -255,7 +231,6 @@ theorem stationary_predictive_benefit [IsProbabilityMeasure μ] (ℱ : Filtratio
   have hαlam : 0 < α * lam := by linarith
   have hlam : 0 < lam := pos_of_mul_pos_right hαlam hα.le
   have hrec' : ∀ t, a (t + 1) = fun ω => r • a t ω - α • η t ω := fun t => funext (hrec t)
-  -- adaptedness and square integrability
   have hadapt : ∀ t, StronglyMeasurable[ℱ t] (a t) := by
     intro t
     induction t with
@@ -270,7 +245,6 @@ theorem stationary_predictive_benefit [IsProbabilityMeasure μ] (ℱ : Filtratio
     | succ t ih => rw [hrec' t]; exact (ih.const_smul r).sub ((hηL t).const_smul α)
   have hmeas : ∀ t, AEMeasurable (a t) μ := fun t =>
     ((hadapt t).mono (ℱ.le t)).measurable.aemeasurable
-  -- orthogonality of the past and the innovations
   have horth : ∀ i k, i ≤ k → ∫ ω, ⟪a i ω, η k ω⟫ ∂μ = 0 := by
     intro i k hik
     have h := integral_inner_centered (ℱ.le k) (hL2 i)
@@ -279,14 +253,12 @@ theorem stationary_predictive_benefit [IsProbabilityMeasure μ] (ℱ : Filtratio
     refine integral_congr_ae ?_
     filter_upwards [hmart k] with ω hω
     rw [hω, Pi.zero_apply, sub_zero]
-  -- common second moment
   set V := ∫ ω, ‖a 0 ω‖ ^ 2 ∂μ with hVdef
   have hnorm : ∀ t, ∫ ω, ‖a t ω‖ ^ 2 ∂μ = V := by
     intro t
     have hφ : AEStronglyMeasurable (fun x : E => ‖x‖ ^ 2) (μ.map (a t)) :=
       (continuous_norm.pow 2).aestronglyMeasurable
     exact (integral_comp_eq_of_map_eq (hmeas t) (hmeas 0) (hlaw t) hφ).1
-  -- covariance recursion
   have hcov_le : ∀ i k, ∫ ω, ⟪a i ω, a (i + k) ω⟫ ∂μ = r ^ k * V := by
     intro i k
     induction k with
@@ -309,7 +281,6 @@ theorem stationary_predictive_benefit [IsProbabilityMeasure μ] (ℱ : Filtratio
       have hsymm : (fun ω => ⟪a (j + k) ω, a j ω⟫) = fun ω => ⟪a j ω, a (j + k) ω⟫ :=
         funext fun ω => real_inner_comm (a j ω) (a (j + k) ω)
       rw [hsymm, hcov_le, show Int.natAbs (((j + k : ℕ) : ℤ) - j) = k by omega]; ring
-  -- stationary variance
   have hVeq : V * (1 - r ^ 2) = α ^ 2 * (σ ^ 2 / b₀) := by
     have h1 := hnorm 1
     rw [hrec' 0] at h1
@@ -333,11 +304,9 @@ theorem stationary_predictive_benefit [IsProbabilityMeasure μ] (ℱ : Filtratio
     rw [h1r] at hVeq
     field_simp at hVeq ⊢
     nlinarith [hVeq]
-  -- expected potential
   obtain ⟨hci, hcE⟩ := expected_two_histMin_correlated β (fun _ => wbar)
     (fun t _ => hL2 t) (fun t _ => hcent t) hcov (μ := μ)
   rw [histMin_const] at hcE
-  -- expected objective lag vanishes
   have htrans : ∀ t, ∫ ω, L (wbar + a t ω) ∂μ = ∫ ω, L (wbar + a 0 ω) ∂μ := by
     intro t
     have hφ : AEStronglyMeasurable (fun x => L (wbar + x)) (μ.map (a t)) := by
@@ -361,8 +330,9 @@ theorem stationary_predictive_benefit [IsProbabilityMeasure μ] (ℱ : Filtratio
   have hsand := expected_benefit_of_sandwich hXint hci hpI hb
     (a := μc * sl ^ 2 - m) (lo := ∫ ω, histMin β (fun t => wbar + a t ω) T ∂μ)
     (hi := ∫ ω, histMin β (fun t => wbar + a t ω) T ∂μ) (pl := 0) (pu := 0)
-    (hC.mono fun _ h => (predictive_benefit hβ0.le hβ1.le h).1)
-    (hC.mono fun _ h => (predictive_benefit hβ0.le hβ1.le h).2) le_rfl le_rfl hpE.ge hpE.le
+    (hC.mono fun _ h => (predictive_benefit (fun t => (hβ0 t).le) (fun t => (hβ1 t).le) h).1)
+    (hC.mono fun _ h => (predictive_benefit (fun t => (hβ0 t).le) (fun t => (hβ1 t).le) h).2)
+    le_rfl le_rfl hpE.ge hpE.le
   have hsplit : max (μc * sl ^ 2 - m) 0 - max (-(μc * sl ^ 2 - m)) 0 = μc * sl ^ 2 - m := by
     rcases le_total (μc * sl ^ 2 - m) 0 with h | h
     · rw [max_eq_right h, max_eq_left (by linarith)]; ring

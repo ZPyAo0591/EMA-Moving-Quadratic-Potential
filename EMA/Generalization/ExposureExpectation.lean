@@ -1,15 +1,13 @@
 /-
-`thm:independent_exposure_bound`, clause "Moreover, `|γ̃_T| ≤ 2AαG ∑_{k<T} h_k / N`" for projected
-minibatch SGD.
+`thm:independent_exposure_bound`, clause "Moreover, `|γ̃_T| ≤ 2AαG ∑_{s<T} H_{T,s}(r) / N`" for
+projected minibatch SGD under general deterministic schedules `β : ℕ → ℝ`.
 
 Replace-one model as in `lem:replace_one`: a data-independent seed `θ ∼ Q` (which fixes the
-initialization `w₀ θ ∈ W` and the minibatch schedule `sched θ t l ∈ Fin N`; independent uniform
-sampling with replacement is one instance, but any data-independent schedule works), the dataset
+initialization `w₀ θ ∈ W` and the minibatch schedule `sched θ t l ∈ Fin N`), the dataset
 `S ∼ P^N`, and independent copies `Z' ∼ P^N`; `γ̃_T = E[𝓛_P(w̃_T) - 𝓛_S(w̃_T)]`.
 
 * `measurable_psgd` : the iterates are jointly measurable in `(θ, S)`.
-* `exposure_expected_gap` : `|γ̃_T| ≤ 2AαG ∑_{k<T} h_k / N`, `h_k = responseKernel β r k`,
-  `r = (1 - 2αλ + α²L²)^{1/2}`.
+* `exposure_expected_gap` : `|γ̃_T| ≤ 2AαG ∑_{s<T} H_{T,s}(r) / N`, `r = (1 - 2αλ + α²L²)^{1/2}`.
 -/
 import EMA.Generalization.ProjectedSGD
 
@@ -48,19 +46,12 @@ lemma measurable_psgd {W : Set E} (hne : W.Nonempty) (hcl : IsClosed W) (hcv : C
     exact (lipschitzWith_metricProj hne hcl hcv).continuous.measurable.comp
       (ih.sub (hbg.const_smul α))
 
-/-- **`thm:independent_exposure_bound`, expectation clause**: `|γ̃_T| ≤ 2AαG ∑_{k<T} h_k / N`.
-
-Hypotheses (the minibatch specialization of the theorem): `W` closed, convex, nonempty; projected
-minibatch SGD with data-independent initialization `w₀ θ ∈ W`, learning rate `α ≥ 0`, batch size
-`b ≥ 1`, and a data-independent schedule; per-sample gradients with `‖∇ℓ(w;z)‖ ≤ G`,
-`L`-Lipschitz and `λ`-strongly monotone on `W`; `ℓ(·;z)` `A`-Lipschitz on `W` and `0 ≤ ℓ ≤ B` on
-`W`; all maps measurable; `0 < β < 1`. For `0 < λ ≤ L` and `0 < α ≤ λ/L²`, the response factor satisfies
-`r < 1`. -/
 theorem exposure_expected_gap [NeZero N] (Q : Measure Θ) [IsProbabilityMeasure Q]
     (P : Measure 𝒵) [IsProbabilityMeasure P]
     {W : Set E} (hne : W.Nonempty) (hcl : IsClosed W) (hcv : Convex ℝ W)
     (grad : E → 𝒵 → E) (hgradm : Measurable fun q : E × 𝒵 => grad q.1 q.2)
-    {G L lam α β : ℝ} (hb : 0 < b) (hα : 0 ≤ α) (hβ0 : 0 < β) (hβ1 : β < 1)
+    {G L lam α : ℝ} {β : ℕ → ℝ} (hb : 0 < b) (hα : 0 ≤ α)
+    (hβ0 : ∀ t, 0 < β t) (hβ1 : ∀ t, β t < 1)
     (hG : ∀ z, ∀ w ∈ W, ‖grad w z‖ ≤ G)
     (hLipg : ∀ z, ∀ w ∈ W, ∀ v ∈ W, ‖grad w z - grad v z‖ ≤ L * ‖w - v‖)
     (hmono : ∀ z, ∀ w ∈ W, ∀ v ∈ W, lam * ‖w - v‖ ^ 2 ≤ ⟪grad w z - grad v z, w - v⟫)
@@ -72,8 +63,8 @@ theorem exposure_expected_gap [NeZero N] (Q : Measure Θ) [IsProbabilityMeasure 
     |∫ ω, (popRisk P ℓ (ema β (psgd W grad α (w₀ ω.1) (sched ω.1) ω.2.1) T)
         - empRisk ℓ ω.2.1 (ema β (psgd W grad α (w₀ ω.1) (sched ω.1) ω.2.1) T))
         ∂(coupled Q P N)|
-      ≤ 2 * A * α * G * (∑ k ∈ range T,
-          responseKernel β (√(1 - 2 * α * lam + α ^ 2 * L ^ 2)) k) / N := by
+      ≤ 2 * A * α * G * (∑ s ∈ range T,
+          responseKernel β (√(1 - 2 * α * lam + α ^ 2 * L ^ 2)) T s) / N := by
   set r := √(1 - 2 * α * lam + α ^ 2 * L ^ 2) with hr
   set traj : Θ → (Fin N → 𝒵) → ℕ → E := fun θ S => psgd W grad α (w₀ θ) (sched θ) S with htraj
   have hN : (0 : ℝ) < N := by exact_mod_cast Nat.pos_of_ne_zero (NeZero.ne N)
@@ -88,7 +79,7 @@ theorem exposure_expected_gap [NeZero N] (Q : Measure Θ) [IsProbabilityMeasure 
     exact (norm_nonneg _).trans (hG z w hw)
   have hmemW : ∀ θ S t, traj θ S t ∈ W := fun θ S t => psgd_mem hne hcl hcv (hw₀ θ) _ S t
   have hK : ∀ θ S, ema β (traj θ S) T ∈ W := fun θ S =>
-    ema_mem_of_convex hβ0.le hβ1.le hcv fun t _ => hmemW θ S t
+    ema_mem_of_convex (fun t => (hβ0 t).le) (fun t => (hβ1 t).le) hcv fun t _ => hmemW θ S t
   have hmT : Measurable fun p : Θ × (Fin N → 𝒵) => ema β (traj p.1 p.2) T := by
     simp_rw [ema_eq_weighted]
     exact Finset.measurable_sum _ fun t _ =>
@@ -103,12 +94,12 @@ theorem exposure_expected_gap [NeZero N] (Q : Measure Θ) [IsProbabilityMeasure 
       ℓ (ema β (traj p.1 p.2) T) (p.2 i)) (Q.prod (Measure.pi fun _ : Fin N => P)) := fun i =>
     Integrable.of_bound (hℓm.comp (hmT.prodMk ((measurable_pi_apply i).comp
       measurable_snd))).aestronglyMeasurable B (Filter.Eventually.of_forall fun p => hbd _ _ (hK _ _))
-  -- exposure bound, pathwise
-  set C : ℝ := 2 * α * G / b * ∑ s ∈ range T, responseKernel β r (T - 1 - s) * b with hC
-  have hh : ∀ k, 0 ≤ responseKernel β r k := responseKernel_nonneg hβ0.le hβ1.le (Real.sqrt_nonneg _)
+  set C : ℝ := 2 * α * G / b * ∑ s ∈ range T, responseKernel β r T s * b with hC
+  have hh : ∀ s, 0 ≤ responseKernel β r T s :=
+    responseKernel_nonneg (fun t => (hβ0 t).le) (fun t => (hβ1 t).le) (Real.sqrt_nonneg _) T
   have hexp : ∀ i (ω : Θ × ((Fin N → 𝒵) × (Fin N → 𝒵))),
       ‖ema β (fun s => traj ω.1 ω.2.1 s - traj ω.1 (replaced i ω) s) T‖
-        ≤ 2 * α * G / b * ∑ s ∈ range T, responseKernel β r (T - 1 - s)
+        ≤ 2 * α * G / b * ∑ s ∈ range T, responseKernel β r T s
             * drawCount (sched ω.1 s) i := by
     intro i ω
     rw [ema_sub]
@@ -139,18 +130,18 @@ theorem exposure_expected_gap [NeZero N] (Q : Measure Θ) [IsProbabilityMeasure 
   refine hgap.trans ?_
   rw [← integral_finsetSum _ fun i _ => hdI i]
   have hpt : ∀ ω, ∑ i, A * ‖ema β (fun s => traj ω.1 ω.2.1 s - traj ω.1 (replaced i ω) s) T‖
-      ≤ A * (2 * α * G * ∑ k ∈ range T, responseKernel β r k) := by
+      ≤ A * (2 * α * G * ∑ s ∈ range T, responseKernel β r T s) := by
     intro ω
-    rw [← mul_sum, ← sum_exposure (sched ω.1) hb (responseKernel β r) T α G]
+    rw [← mul_sum, ← sum_exposure (sched ω.1) hb (responseKernel β r T) T α G]
     exact mul_le_mul_of_nonneg_left (sum_le_sum fun i _ => hexp i ω) hA
   have hint := integral_mono_of_nonneg (Filter.Eventually.of_forall fun ω =>
       sum_nonneg fun i _ => mul_nonneg hA (norm_nonneg _)) (integrable_const
-      (A * (2 * α * G * ∑ k ∈ range T, responseKernel β r k)) (μ := coupled Q P N))
+      (A * (2 * α * G * ∑ s ∈ range T, responseKernel β r T s)) (μ := coupled Q P N))
     (Filter.Eventually.of_forall hpt)
   rw [integral_const, probReal_univ, one_smul] at hint
   calc (N : ℝ)⁻¹ * ∫ ω, ∑ i, A * ‖ema β (fun s => traj ω.1 ω.2.1 s
         - traj ω.1 (replaced i ω) s) T‖ ∂(coupled Q P N)
-      ≤ (N : ℝ)⁻¹ * (A * (2 * α * G * ∑ k ∈ range T, responseKernel β r k)) :=
+      ≤ (N : ℝ)⁻¹ * (A * (2 * α * G * ∑ s ∈ range T, responseKernel β r T s)) :=
         mul_le_mul_of_nonneg_left hint (inv_nonneg.mpr hN.le)
     _ = _ := by rw [div_eq_mul_inv]; ring
 

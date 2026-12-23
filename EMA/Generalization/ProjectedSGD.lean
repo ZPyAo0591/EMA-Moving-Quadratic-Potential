@@ -1,6 +1,6 @@
 /-
 Projected minibatch SGD (the minibatch specialization of `thm:independent_exposure_bound` and the
-algorithm of `thm:explicit_signed_gap`), pathwise.
+algorithm of `thm:explicit_signed_gap`), pathwise, for general deterministic schedules `β : ℕ → ℝ`.
 
 Setting: a closed convex nonempty region `W` of a real Hilbert space `E` (paper `ℝ^d`), the metric
 projection `Π_W` (`metricProj`), per-sample gradients `grad w z` (the paper's `∇ℓ(w; z)`), batch
@@ -11,8 +11,8 @@ size `b ≥ 1`, learning rate `α ≥ 0`, a data-independent schedule `J : ℕ �
 * `batch_contraction` : `‖w - v - α(g_ℬ(w) - g_ℬ(v))‖ ≤ (1 - 2αλ + α²L²)^{1/2} ‖w - v‖` on `W`.
 * `psgd_pair_recursion` : `eq:minibatch_pair_recursion`,
   `‖d_{t+1,i}‖ ≤ r‖d_{t,i}‖ + (2αG/b) ∑_l I_{t,l,i}` for `S` and `S_i = update S i z`.
-* `psgd_exposure` : `‖w̃_T - w̃_{T,i}‖ ≤ ∑_t q_{T,t}‖d_{t,i}‖ ≤ x_i = (2αG/b) ∑_{s<T} h_{T-1-s} ∑_l I_{s,l,i}`.
-* `sum_exposure` : `∑_i x_i = 2αG ∑_{k<T} h_k` (each draw selects exactly one index).
+* `psgd_exposure` : `‖w̃_T - w̃_{T,i}‖ ≤ ∑_t q_{T,t}‖d_{t,i}‖ ≤ x_i = (2αG/b) ∑_{s<T} H_{T,s}(r) ∑_l I_{s,l,i}`.
+* `sum_exposure` : `∑_i x_i = 2αG ∑_{s<T} H_{T,s}(r)` (each draw selects exactly one index).
 -/
 import EMA.Auxiliary.MetricProjection
 import EMA.Generalization.SamplePropagation
@@ -147,10 +147,9 @@ theorem psgd_pair_recursion (hne : W.Nonempty) (hcl : IsClosed W) (hcv : Convex 
     show 2 * α * G / b * drawCount (J t) i = α * (2 * G / b * drawCount (J t) i) by ring]
   exact mul_le_mul_of_nonneg_left (batchGrad_replace hG S i z (J t) hv) hα
 
-/-- Retained exposure: `‖w̃_T - w̃_{T,i}‖ ≤ (2αG/b) ∑_{s<T} h_{T-1-s} ∑_l I_{s,l,i}`, with
-`h_k = responseKernel β r k`, `r = (1 - 2αλ + α²L²)^{1/2}`. -/
 theorem psgd_exposure (hne : W.Nonempty) (hcl : IsClosed W) (hcv : Convex ℝ W)
-    {grad : E → 𝒵 → E} {G L lam α β : ℝ} (hb : 0 < b) (hα : 0 ≤ α) (hβ0 : 0 < β) (hβ1 : β < 1)
+    {grad : E → 𝒵 → E} {G L lam α : ℝ} {β : ℕ → ℝ} (hb : 0 < b) (hα : 0 ≤ α)
+    (hβ0 : ∀ t, 0 < β t) (hβ1 : ∀ t, β t < 1)
     (hG : ∀ z, ∀ w ∈ W, ‖grad w z‖ ≤ G)
     (hLip : ∀ z, ∀ w ∈ W, ∀ v ∈ W, ‖grad w z - grad v z‖ ≤ L * ‖w - v‖)
     (hmono : ∀ z, ∀ w ∈ W, ∀ v ∈ W, lam * ‖w - v‖ ^ 2 ≤ ⟪grad w z - grad v z, w - v⟫)
@@ -162,7 +161,7 @@ theorem psgd_exposure (hne : W.Nonempty) (hcl : IsClosed W) (hcv : Convex ℝ W)
     ∑ t ∈ range (T + 1), weight β T t
           * ‖psgd W grad α w₀ J S t - psgd W grad α w₀ J (Function.update S i z) t‖
       ≤ 2 * α * G / b * ∑ s ∈ range T,
-          responseKernel β (√(1 - 2 * α * lam + α ^ 2 * L ^ 2)) (T - 1 - s) * drawCount (J s) i := by
+          responseKernel β (√(1 - 2 * α * lam + α ^ 2 * L ^ 2)) T s * drawCount (J s) i := by
   set r := √(1 - 2 * α * lam + α ^ 2 * L ^ 2) with hr
   set d : ℕ → ℝ := fun t =>
     ‖psgd W grad α w₀ J S t - psgd W grad α w₀ J (Function.update S i z) t‖ with hd
@@ -172,7 +171,8 @@ theorem psgd_exposure (hne : W.Nonempty) (hcl : IsClosed W) (hcv : Convex ℝ W)
   constructor
   · rw [← ema_sub, ema_eq_weighted]
     refine (norm_sum_le _ _).trans (le_of_eq (sum_congr rfl fun t _ => ?_))
-    rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg (weight_nonneg hβ0.le hβ1.le T t)]
+    rw [norm_smul, Real.norm_eq_abs,
+      abs_of_nonneg (weight_nonneg (fun t => (hβ0 t).le) (fun t => (hβ1 t).le) T t)]
   · have hk : ∀ s, 0 ≤ 2 * α * G / b * drawCount (J s) i := fun s =>
       mul_nonneg (by positivity) (drawCount_nonneg _ _)
     have hrec : ∀ t, d (t + 1) ≤ r * d t + 2 * α * G / b * drawCount (J t) i := fun t =>
@@ -182,23 +182,21 @@ theorem psgd_exposure (hne : W.Nonempty) (hcl : IsClosed W) (hcv : Convex ℝ W)
       (by simp [hd, psgd]) hrec T
     refine h.trans (le_of_eq ?_)
     rw [mul_sum]
-    refine sum_congr rfl fun s hs => ?_
-    have hsT := mem_range.mp hs
+    refine sum_congr rfl fun s _ => ?_
     have e : ∑ t ∈ Ioc s T, weight β T t * ∏ _j ∈ Ioo s t, r
         = ∑ t ∈ Ioc s T, weight β T t * r ^ (t - 1 - s) := by
       refine sum_congr rfl fun t _ => ?_
       rw [prod_const, Nat.card_Ioo, Nat.sub_right_comm]
-    rw [e, responseKernel_eq_Ioc β r hsT]
+    rw [e, responseKernel_eq_Ioc]
     ring
 
-/-- `∑_i x_i = 2αG ∑_{k<T} h_k`. -/
 lemma sum_exposure (J : ℕ → Fin b → Fin N) (hb : 0 < b) (c : ℕ → ℝ) (T : ℕ) (α G : ℝ) :
-    ∑ i, 2 * α * G / b * ∑ s ∈ range T, c (T - 1 - s) * drawCount (J s) i
+    ∑ i, 2 * α * G / b * ∑ s ∈ range T, c s * drawCount (J s) i
       = 2 * α * G * ∑ k ∈ range T, c k := by
   have hbr : (b : ℝ) ≠ 0 := by exact_mod_cast hb.ne'
   rw [← mul_sum, sum_comm]
   simp_rw [← mul_sum, sum_drawCount]
-  rw [← sum_range_reflect c T, ← sum_mul]
+  rw [← sum_mul]
   field_simp
 
 end

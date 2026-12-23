@@ -1,176 +1,177 @@
 /-
-`lem:temporal_correlation_kernel` (appendix E).
+`lem:temporal_correlation_kernel` (appendix E) for general schedules `β : ℕ → ℝ`.
 
-`χ_T(β,r) = (1-β)² ∑_{s,t=0}^{T-1} β^{s+t} r^{|s-t|}`
-`        = (1-β)/(1+β) (1 - β^{2T} + 2 ∑_{j=1}^{T-1} (βr)^j (1 - β^{2(T-j)}))`
-(`eq:finite_memory_variance`), and
-`χ(β,r) = lim_{T→∞} χ_T(β,r) = (1-β)(1+βr)/((1+β)(1-βr))` (`eq:memory_variance_ratio`).
-
-`chiT` is defined in `EMA.Generalization.Defs`, with `|s-t| = Int.natAbs (s - t)` and Lean's
-`r^0 = 1` (in particular `0^0 = 1`, as in the paper). `∑_{j=1}^{T-1}` is `Finset.Ico 1 T`.
+* `chiLim β_inf r = (1 - β_inf)(1 + β_inf r) / ((1 + β_inf)(1 - β_inf r))` (`eq:memory_variance_ratio`).
+* `chiT_nonneg` : `0 ≤ χ_T(r)`.
+* `chiT_le_one_sub_weight_zero_sq` : `χ_T(r) ≤ (1 - q_{T,0})²`.
+* `chiT_le_weightSqMass_mul` : `χ_T(r) ≤ q_T^{(2)} (1 + r) / (1 - r)` for `r ∈ [0, 1)`.
+* `chiStar_split` : `χ*_T(r) = q_{T,0}² + 2 q_{T,0} (ρ_T(r) - q_{T,0}) + χ_T(r)`.
 -/
 import EMA.Generalization.Defs
 
 namespace EMA
 
-open Finset Filter Topology
+open Finset
 
 noncomputable section
 
-/-- The limiting kernel `χ(β,r) = (1-β)(1+βr)/((1+β)(1-βr))` of `eq:memory_variance_ratio`. -/
-def chiLim (β r : ℝ) : ℝ := (1 - β) * (1 + β * r) / ((1 + β) * (1 - β * r))
+/-- The limiting correlation kernel `χ_∞(r) = (1 - β_inf)(1 + β_inf r) / ((1 + β_inf)(1 - β_inf r))`
+(`eq:memory_variance_ratio`). -/
+def chiLim (β_inf r : ℝ) : ℝ := (1 - β_inf) * (1 + β_inf * r) / ((1 + β_inf) * (1 - β_inf * r))
 
-/-- The double sum `D_T = ∑_{s,t<T} β^{s+t} r^{|s-t|}` (so `χ_T = (1-β)² D_T`). -/
-private def corrSum (β r : ℝ) (T : ℕ) : ℝ :=
-  ∑ s ∈ range T, ∑ t ∈ range T, β ^ (s + t) * r ^ (Int.natAbs ((s : ℤ) - t))
+lemma chiLim_le_one {β_inf r : ℝ} (hβ0 : 0 < β_inf) (hβ1 : β_inf < 1) (_hr0 : 0 ≤ r) (hr1 : r ≤ 1) :
+    chiLim β_inf r ≤ 1 := by
+  unfold chiLim
+  have h1 : 0 < 1 + β_inf := by linarith
+  have h2 : 0 < 1 - β_inf * r := by nlinarith
+  rw [div_le_one (mul_pos h1 h2)]
+  nlinarith
 
-/-- Off-diagonal border of the double sum, reflected: `∑_{s<T} β^{s+T} r^{T-s}`. -/
-private lemma border_eq (β r : ℝ) (T : ℕ) :
-    ∑ s ∈ range T, β ^ (s + T) * r ^ (Int.natAbs ((s : ℤ) - T))
-      = ∑ j ∈ range T, (β * r) ^ (j + 1) * β ^ (2 * (T - (j + 1))) := by
-  rw [← sum_range_reflect (fun s => β ^ (s + T) * r ^ (Int.natAbs ((s : ℤ) - T))) T]
-  refine sum_congr rfl fun j hj => ?_
-  have hjT : j < T := mem_range.mp hj
-  have h1 : Int.natAbs (((T - 1 - j : ℕ) : ℤ) - T) = j + 1 := by omega
-  have h2 : T - 1 - j + T = (j + 1) + 2 * (T - (j + 1)) := by omega
-  simp only [h1, h2, pow_add, mul_pow]
-  ring
+lemma sum_weight_Icc_one (β : ℕ → ℝ) (T : ℕ) :
+    ∑ t ∈ Icc 1 T, weight β T t = 1 - weight β T 0 := by
+  have h := weight_sum β T
+  rw [sum_range_succ', ← sum_Icc_one_eq_sum_range] at h
+  linarith
 
-private lemma border_eq' (β r : ℝ) (T : ℕ) :
-    ∑ t ∈ range T, β ^ (T + t) * r ^ (Int.natAbs ((T : ℤ) - t))
-      = ∑ j ∈ range T, (β * r) ^ (j + 1) * β ^ (2 * (T - (j + 1))) := by
-  rw [← border_eq]
-  refine sum_congr rfl fun s _ => ?_
-  rw [add_comm T s, show ((T : ℤ) - s) = -((s : ℤ) - T) by ring, Int.natAbs_neg]
+lemma chiT_nonneg {β : ℕ → ℝ} (hβ0 : ∀ t, 0 ≤ β t) (hβ1 : ∀ t, β t ≤ 1)
+    {r : ℝ} (hr0 : 0 ≤ r) (T : ℕ) : 0 ≤ chiT β r T :=
+  sum_nonneg fun s _ => sum_nonneg fun t _ =>
+    mul_nonneg (mul_nonneg (weight_nonneg hβ0 hβ1 T s) (weight_nonneg hβ0 hβ1 T t))
+      (pow_nonneg hr0 _)
 
-private lemma corrSum_succ (β r : ℝ) (T : ℕ) :
-    corrSum β r (T + 1) = corrSum β r T + β ^ (2 * T)
-      + 2 * ∑ j ∈ range T, (β * r) ^ (j + 1) * β ^ (2 * (T - (j + 1))) := by
-  unfold corrSum
-  rw [sum_range_succ]
-  simp_rw [sum_range_succ (fun t => β ^ (_ + t) * r ^ (Int.natAbs ((_ : ℤ) - t)))]
-  rw [sum_add_distrib, border_eq, border_eq']
-  simp only [sub_self, Int.natAbs_zero, pow_zero, mul_one, ← two_mul]
-  ring
+/-- `χ_T(r) ≤ (1 - q_{T,0})²` for `β_t ∈ [0, 1]` and `r ∈ [0, 1]`. -/
+theorem chiT_le_one_sub_weight_zero_sq {β : ℕ → ℝ} (hβ0 : ∀ t, 0 ≤ β t) (hβ1 : ∀ t, β t ≤ 1)
+    {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r ≤ 1) (T : ℕ) :
+    chiT β r T ≤ (1 - weight β T 0) ^ 2 := by
+  calc chiT β r T
+      ≤ ∑ s ∈ Icc 1 T, ∑ t ∈ Icc 1 T, weight β T s * weight β T t := by
+        refine sum_le_sum fun s _ => sum_le_sum fun t _ => ?_
+        have hw : 0 ≤ weight β T s * weight β T t :=
+          mul_nonneg (weight_nonneg hβ0 hβ1 T s) (weight_nonneg hβ0 hβ1 T t)
+        exact mul_le_of_le_one_right hw (pow_le_one₀ hr0 hr1)
+    _ = (∑ t ∈ Icc 1 T, weight β T t) ^ 2 := by
+        rw [sq, sum_mul_sum]
+    _ = (1 - weight β T 0) ^ 2 := by
+        rw [sum_weight_Icc_one]
 
-/-- `A_T = ∑_{j<T} (βr)^j (1 - β^{2(T-j)})`; the closed form is `2 A_T - (1 - β^{2T})`. -/
-private def corrA (β r : ℝ) (T : ℕ) : ℝ :=
-  ∑ j ∈ range T, (β * r) ^ j * (1 - β ^ (2 * (T - j)))
+/-- Helper: for any `s ∈ Icc 1 T` and `r ∈ [0, 1)`, `∑_{t=1}^T r^{|s-t|} ≤ (1 + r) / (1 - r)`. -/
+private lemma row_geom_sum_le {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r < 1) {T s : ℕ}
+    (hs1 : 1 ≤ s) (hsT : s ≤ T) :
+    ∑ t ∈ Icc 1 T, r ^ (Int.natAbs ((s : ℤ) - t)) ≤ (1 + r) / (1 - r) := by
+  have hunion : Icc 1 T = Icc 1 s ∪ Icc (s + 1) T := by
+    ext t; simp only [mem_union, mem_Icc]; omega
+  have hdisj : Disjoint (Icc 1 s) (Icc (s + 1) T) :=
+    Finset.disjoint_left.mpr fun t h1 h2 => by simp only [mem_Icc] at h1 h2; omega
+  rw [hunion, sum_union hdisj]
+  have hleft : ∑ t ∈ Icc 1 s, r ^ (Int.natAbs ((s : ℤ) - t)) = ∑ k ∈ range s, r ^ k := by
+    refine sum_bij (fun t _ => s - t) (fun t ht => ?_) (fun a ha b hb h => ?_)
+      (fun k hk => ⟨s - k, ?_, by simp only [mem_range] at hk; omega⟩) (fun t ht => ?_)
+    · simp only [mem_Icc, mem_range] at ht ⊢; omega
+    · simp only [mem_Icc] at ha hb; omega
+    · simp only [mem_range, mem_Icc] at hk ⊢; omega
+    · simp only [mem_Icc] at ht
+      congr 1; omega
+  have hright : ∑ t ∈ Icc (s + 1) T, r ^ (Int.natAbs ((s : ℤ) - t))
+      = r * ∑ k ∈ range (T - s), r ^ k := by
+    rw [mul_sum]
+    refine sum_bij (fun t _ => t - (s + 1)) (fun t ht => ?_) (fun a ha b hb h => ?_)
+      (fun k hk => ⟨s + 1 + k, ?_, by omega⟩) (fun t ht => ?_)
+    · simp only [mem_Icc, mem_range] at ht ⊢; omega
+    · simp only [mem_Icc] at ha hb; omega
+    · simp only [mem_range, mem_Icc] at hk ⊢; omega
+    · simp only [mem_Icc] at ht
+      rw [show Int.natAbs ((s : ℤ) - t) = (t - (s + 1)) + 1 by omega, pow_succ']
+  rw [hleft, hright]
+  have h1r : 0 < 1 - r := sub_pos.mpr hr1
+  have hL : ∑ k ∈ range s, r ^ k ≤ 1 / (1 - r) := by
+    rw [le_div_iff₀ h1r, mul_comm, mul_neg_geom_sum]
+    linarith [pow_nonneg hr0 s]
+  have hR : ∑ k ∈ range (T - s), r ^ k ≤ 1 / (1 - r) := by
+    rw [le_div_iff₀ h1r, mul_comm, mul_neg_geom_sum]
+    linarith [pow_nonneg hr0 (T - s)]
+  have hR' : r * ∑ k ∈ range (T - s), r ^ k ≤ r * (1 / (1 - r)) :=
+    mul_le_mul_of_nonneg_left hR hr0
+  have hcomb : 1 / (1 - r) + r * (1 / (1 - r)) = (1 + r) / (1 - r) := by ring
+  linarith
 
-private lemma corrA_succ (β r : ℝ) (T : ℕ) :
-    corrA β r (T + 1) = corrA β r T
-      + (1 - β ^ 2) * (β ^ (2 * T) + ∑ j ∈ range T, (β * r) ^ (j + 1) * β ^ (2 * (T - (j + 1)))) := by
-  unfold corrA
-  have h1 : ∑ j ∈ range T, (β * r) ^ j * (1 - β ^ (2 * (T + 1 - j)))
-      = ∑ j ∈ range T, (β * r) ^ j * (1 - β ^ (2 * (T - j)))
-        + (1 - β ^ 2) * ∑ j ∈ range T, (β * r) ^ j * β ^ (2 * (T - j)) := by
-    rw [mul_sum, ← sum_add_distrib]
-    refine sum_congr rfl fun j hj => ?_
-    have : 2 * (T + 1 - j) = 2 * (T - j) + 2 := by
-      have := mem_range.mp hj; omega
-    rw [this, pow_add]; ring
-  have h2 : ∑ j ∈ range (T + 1), (β * r) ^ j * β ^ (2 * (T - j))
-      = ∑ j ∈ range T, (β * r) ^ (j + 1) * β ^ (2 * (T - (j + 1))) + β ^ (2 * T) := by
-    rw [sum_range_succ']; simp
-  rw [sum_range_succ, h1, show T + 1 - T = 1 by omega]
-  rw [sum_range_succ] at h2
-  simp only [Nat.sub_self, mul_zero, pow_zero, mul_one] at h2
-  rw [show (β * r) ^ T * (1 - β ^ (2 * 1)) = (1 - β ^ 2) * (β * r) ^ T by ring]
-  linear_combination (1 - β ^ 2) * h2
+/-- `χ_T(r) ≤ q_T^{(2)} (1 + r) / (1 - r)` for `r ∈ [0, 1)` (`lem:temporal_correlation_kernel`). -/
+theorem chiT_le_weightSqMass_mul (β : ℕ → ℝ) {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r < 1) (T : ℕ) :
+    chiT β r T ≤ weightSqMass β T * ((1 + r) / (1 - r)) := by
+  have hsym : ∑ s ∈ Icc 1 T, ∑ t ∈ Icc 1 T,
+      weight β T t ^ 2 * r ^ (Int.natAbs ((s : ℤ) - t))
+      = ∑ s ∈ Icc 1 T, ∑ t ∈ Icc 1 T,
+        weight β T s ^ 2 * r ^ (Int.natAbs ((s : ℤ) - t)) := by
+    rw [sum_comm]
+    refine sum_congr rfl fun s _ => sum_congr rfl fun t _ => ?_
+    rw [show Int.natAbs ((t : ℤ) - s) = Int.natAbs ((s : ℤ) - t) by
+      rw [show (t : ℤ) - s = -((s : ℤ) - t) by ring, Int.natAbs_neg]]
+  have hstep1 : chiT β r T
+      ≤ ∑ s ∈ Icc 1 T, ∑ t ∈ Icc 1 T,
+        weight β T s ^ 2 * r ^ (Int.natAbs ((s : ℤ) - t)) := by
+    have h2 : 2 * chiT β r T
+        ≤ ∑ s ∈ Icc 1 T, ∑ t ∈ Icc 1 T,
+          (weight β T s ^ 2 * r ^ (Int.natAbs ((s : ℤ) - t))
+            + weight β T t ^ 2 * r ^ (Int.natAbs ((s : ℤ) - t))) := by
+      unfold chiT
+      rw [mul_sum]
+      refine sum_le_sum fun s _ => ?_
+      rw [mul_sum]
+      refine sum_le_sum fun t _ => ?_
+      have hsq : 0 ≤ (weight β T s - weight β T t) ^ 2 := sq_nonneg _
+      have hrp : 0 ≤ r ^ (Int.natAbs ((s : ℤ) - t)) := pow_nonneg hr0 _
+      nlinarith
+    simp_rw [sum_add_distrib] at h2
+    rw [hsym] at h2
+    linarith
+  refine hstep1.trans ?_
+  unfold weightSqMass
+  rw [sum_mul]
+  refine sum_le_sum fun s hs => ?_
+  rw [← mul_sum]
+  exact mul_le_mul_of_nonneg_left
+    (row_geom_sum_le hr0 hr1 (mem_Icc.mp hs).1 (mem_Icc.mp hs).2) (sq_nonneg _)
 
-private lemma corrSum_identity (β r : ℝ) (T : ℕ) :
-    (1 - β ^ 2) * corrSum β r T = 2 * corrA β r T - (1 - β ^ (2 * T)) := by
-  induction T with
-  | zero => simp [corrSum, corrA]
-  | succ T ih =>
-    rw [corrSum_succ, corrA_succ, show 2 * (T + 1) = 2 * T + 2 by ring, pow_add]
-    linear_combination ih
-
-/-- `∑_{j=1}^{T-1} g_j = ∑_{j<T} g_j - g_0` for the closed-form summand (also at `T = 0`). -/
-private lemma Ico_eq_corrA (β r : ℝ) (T : ℕ) :
-    ∑ j ∈ Ico 1 T, (β * r) ^ j * (1 - β ^ (2 * (T - j))) = corrA β r T - (1 - β ^ (2 * T)) := by
-  unfold corrA
-  rcases Nat.eq_zero_or_pos T with rfl | hT
-  · simp
-  · rw [sum_Ico_eq_sub _ hT]; simp
-
-/-- `eq:finite_memory_variance`: the closed form of `χ_T(β,r)`, for every real `r` and every
-`β ≠ -1` (in particular `β ∈ (0,1)`), and every `T ≥ 0`. -/
-theorem chiT_closed_form (β r : ℝ) (hβ : 1 + β ≠ 0) (T : ℕ) :
-    chiT β r T = (1 - β) / (1 + β)
-      * (1 - β ^ (2 * T) + 2 * ∑ j ∈ Ico 1 T, (β * r) ^ j * (1 - β ^ (2 * (T - j)))) := by
-  have key := corrSum_identity β r T
-  have hc : chiT β r T = (1 - β) ^ 2 * corrSum β r T := rfl
-  rw [hc, Ico_eq_corrA]
-  field_simp
-  linear_combination (1 - β) * key
-
-/-- The tail term `∑_{j=1}^{T-1} (βr)^j β^{2(T-j)} ≤ T β^T` for `β, r ∈ [0,1]`. -/
-private lemma tail_le {β r : ℝ} (hβ0 : 0 ≤ β) (hβ1 : β ≤ 1) (hr0 : 0 ≤ r) (hr1 : r ≤ 1) (T : ℕ) :
-    ∑ j ∈ Ico 1 T, (β * r) ^ j * β ^ (2 * (T - j)) ≤ T * β ^ T := by
-  calc ∑ j ∈ Ico 1 T, (β * r) ^ j * β ^ (2 * (T - j))
-      ≤ ∑ j ∈ Ico 1 T, β ^ T := by
-        refine sum_le_sum fun j hj => ?_
-        have hjT : j < T := (mem_Ico.mp hj).2
-        calc (β * r) ^ j * β ^ (2 * (T - j)) ≤ β ^ j * β ^ (2 * (T - j)) := by
-              gcongr
-              exact mul_le_of_le_one_right hβ0 hr1
-          _ = β ^ (j + 2 * (T - j)) := by rw [pow_add]
-          _ ≤ β ^ T := pow_le_pow_of_le_one hβ0 hβ1 (by omega)
-    _ = ((T - 1 : ℕ) : ℝ) * β ^ T := by simp
-    _ ≤ T * β ^ T := by
-        gcongr
-        exact_mod_cast Nat.sub_le T 1
-
-/-- `eq:memory_variance_ratio`: for `0 < β < 1` and `r ∈ [0,1]`,
-`χ_T(β,r) → (1-β)(1+βr)/((1+β)(1-βr))` as `T → ∞`. -/
-theorem chiT_tendsto {β r : ℝ} (hβ0 : 0 < β) (hβ1 : β < 1) (hr0 : 0 ≤ r) (hr1 : r ≤ 1) :
-    Tendsto (chiT β r) atTop (𝓝 (chiLim β r)) := by
-  have hβr0 : 0 ≤ β * r := mul_nonneg hβ0.le hr0
-  have hβr1 : β * r < 1 := lt_of_le_of_lt (mul_le_of_le_one_right hβ0.le hr1) hβ1
-  -- geometric part
-  have hgeo : Tendsto (fun T : ℕ => ∑ j ∈ Ico 1 T, (β * r) ^ j) atTop
-      (𝓝 ((1 - β * r)⁻¹ - 1)) := by
-    have h := ((hasSum_geometric_of_lt_one hβr0 hβr1).tendsto_sum_nat).sub_const 1
-    refine h.congr' ?_
-    filter_upwards [eventually_ge_atTop 1] with T hT
-    rw [sum_Ico_eq_sub _ hT]; simp
-  -- tail part
-  have htail : Tendsto (fun T : ℕ => ∑ j ∈ Ico 1 T, (β * r) ^ j * β ^ (2 * (T - j))) atTop
-      (𝓝 0) := by
-    refine squeeze_zero (fun T => sum_nonneg fun j _ => by positivity)
-      (fun T => tail_le hβ0.le hβ1.le hr0 hr1 T) ?_
-    exact tendsto_self_mul_const_pow_of_lt_one hβ0.le hβ1
-  have hpow : Tendsto (fun T : ℕ => β ^ (2 * T)) atTop (𝓝 0) := by
-    simp_rw [pow_mul]
-    exact tendsto_pow_atTop_nhds_zero_of_lt_one (by positivity)
-      (by nlinarith)
-  have hlim := (((tendsto_const_nhds (x := (1 : ℝ))).sub hpow).add
-      ((hgeo.sub htail).const_mul 2)).const_mul ((1 - β) / (1 + β))
-  have hval : (1 - β) / (1 + β) * (1 - 0 + 2 * ((1 - β * r)⁻¹ - 1 - 0)) = chiLim β r := by
-    unfold chiLim
-    have : 1 - β * r ≠ 0 := by linarith
-    have : 1 + β ≠ 0 := by linarith
-    field_simp
+/-- Split of `χ*_T(r)` separating time zero from `{1, …, T}`. -/
+theorem chiStar_split (β : ℕ → ℝ) (r : ℝ) (T : ℕ) :
+    chiStar β r T
+      = weight β T 0 ^ 2 + 2 * weight β T 0 * (rhoT β r T - weight β T 0) + chiT β r T := by
+  set F : ℕ → ℕ → ℝ := fun i j =>
+    weight β T i * weight β T j * r ^ (Int.natAbs ((i : ℤ) - j)) with hF
+  have hstar : chiStar β r T = ∑ i ∈ range (T + 1), ∑ j ∈ range (T + 1), F i j := rfl
+  have hw : chiT β r T = ∑ i ∈ range T, ∑ j ∈ range T, F (i + 1) (j + 1) := by
+    unfold chiT
+    rw [sum_Icc_one_eq_sum_range]
+    refine sum_congr rfl fun i _ => ?_
+    rw [sum_Icc_one_eq_sum_range]
+  have hsplit : (∑ i ∈ range (T + 1), ∑ j ∈ range (T + 1), F i j)
+      = F 0 0 + ∑ i ∈ range T, F (i + 1) 0 + ∑ j ∈ range T, F 0 (j + 1)
+        + ∑ i ∈ range T, ∑ j ∈ range T, F (i + 1) (j + 1) := by
+    rw [sum_range_succ']
+    simp_rw [sum_range_succ' (F _)]
+    rw [sum_add_distrib]
     ring
-  rw [hval] at hlim
-  refine hlim.congr fun T => ?_
-  rw [chiT_closed_form β r (by linarith) T]
-  congr 2
-  rw [← sum_sub_distrib]
-  congr 1
-  refine sum_congr rfl fun j _ => ?_
+  have hrho : rhoT β r T - weight β T 0 = ∑ i ∈ range T, weight β T (i + 1) * r ^ (i + 1) := by
+    unfold rhoT
+    rw [sum_range_succ', pow_zero, mul_one]
+    ring
+  rw [hstar, hsplit, hw, hrho]
+  have e0 : F 0 0 = weight β T 0 ^ 2 := by simp [hF, pow_two]
+  have e1 : ∑ i ∈ range T, F (i + 1) 0
+      = weight β T 0 * ∑ i ∈ range T, weight β T (i + 1) * r ^ (i + 1) := by
+    rw [mul_sum]
+    refine sum_congr rfl fun i _ => ?_
+    simp only [hF]
+    rw [show Int.natAbs (((i + 1 : ℕ) : ℤ) - ((0 : ℕ) : ℤ)) = i + 1 by omega]
+    ring
+  have e2 : ∑ j ∈ range T, F 0 (j + 1)
+      = weight β T 0 * ∑ j ∈ range T, weight β T (j + 1) * r ^ (j + 1) := by
+    rw [mul_sum]
+    refine sum_congr rfl fun j _ => ?_
+    simp only [hF]
+    rw [show Int.natAbs (((0 : ℕ) : ℤ) - ((j + 1 : ℕ) : ℤ)) = j + 1 by omega]
+    ring
+  rw [e0, e1, e2]
   ring
-
-/-- `lem:temporal_correlation_kernel`: both clauses, for `0 < β < 1` and `r ∈ [0,1]`. -/
-theorem temporal_correlation_kernel {β r : ℝ} (hβ0 : 0 < β) (hβ1 : β < 1) (hr0 : 0 ≤ r)
-    (hr1 : r ≤ 1) :
-    (∀ T : ℕ, chiT β r T = (1 - β) ^ 2 * ∑ s ∈ range T, ∑ t ∈ range T,
-        β ^ (s + t) * r ^ (Int.natAbs ((s : ℤ) - t))) ∧
-    (∀ T : ℕ, chiT β r T = (1 - β) / (1 + β)
-      * (1 - β ^ (2 * T) + 2 * ∑ j ∈ Ico 1 T, (β * r) ^ j * (1 - β ^ (2 * (T - j))))) ∧
-    Tendsto (chiT β r) atTop (𝓝 ((1 - β) * (1 + β * r) / ((1 + β) * (1 - β * r)))) :=
-  ⟨fun _ => rfl, chiT_closed_form β r (by linarith), chiT_tendsto hβ0 hβ1 hr0 hr1⟩
 
 end
 

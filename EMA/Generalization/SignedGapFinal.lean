@@ -299,7 +299,7 @@ theorem psgd_pair_second_moment [NeZero N] (Q : Measure Θ) [IsProbabilityMeasur
 
 /-- `∑_t q_{T,t}[(1-r^t)²/(N²(1-r)²) + (1-1/N)(1-r^{2t})/(b₀N(1-r²))]
 = (1 - 2ρ_T(r) + ρ_T(r²))/(N²(1-r)²) + (1-1/N)(1-ρ_T(r²))/(b₀N(1-r²))`. -/
-lemma weighted_pair_moment (β r : ℝ) (T : ℕ) (A B : ℝ) :
+lemma weighted_pair_moment (β : ℕ → ℝ) (r : ℝ) (T : ℕ) (A B : ℝ) :
     ∑ t ∈ range (T + 1), weight β T t * (A * (1 - r ^ t) ^ 2 + B * (1 - r ^ (2 * t)))
       = A * (1 - 2 * rhoT β r T + rhoT β (r ^ 2) T) + B * (1 - rhoT β (r ^ 2) T) := by
   have hw := weight_sum β T
@@ -333,7 +333,7 @@ lemma sqrt_min_scaled {k a c : ℝ} (hk : 0 ≤ k) (ha : 0 ≤ a) (hc : 0 ≤ c)
       _ = √k * c := by rw [Real.sqrt_mul hk, Real.sqrt_sq hc]
 
 omit [CompleteSpace E] in
-lemma measurable_histMin {Ω : Type*} [MeasurableSpace Ω] {β : ℝ} {f : Ω → ℕ → E}
+lemma measurable_histMin {Ω : Type*} [MeasurableSpace Ω] {β : ℕ → ℝ} {f : Ω → ℕ → E}
     (hf : ∀ t, Measurable fun ω => f ω t) (T : ℕ) :
     Measurable fun ω => histMin β (f ω) T := by
   have hema : Measurable fun ω => ema β (f ω) T := by
@@ -361,8 +361,8 @@ theorem signed_gap_final [NeZero N] (Q : Measure Θ) [IsProbabilityMeasure Q]
     (P : Measure 𝒵) [IsProbabilityMeasure P]
     {W : Set E} (hne : W.Nonempty) (hcl : IsClosed W) (hcv : Convex ℝ W)
     (grad : E → 𝒵 → E) (hgradm : Measurable fun q : E × 𝒵 => grad q.1 q.2)
-    {G L lam α β D σ U : ℝ} (hb : 0 < b) (hlam : 0 < lam) (hlamL : lam ≤ L) (hα : 0 < α)
-    (hαL : α ≤ lam / L ^ 2) (hβ0 : 0 < β) (hβ1 : β < 1)
+    {G L lam α D σ U : ℝ} {β : ℕ → ℝ} (hb : 0 < b) (hlam : 0 < lam) (hlamL : lam ≤ L) (hα : 0 < α)
+    (hαL : α ≤ lam / L ^ 2) (hβ0 : ∀ t, 0 < β t) (hβ1 : ∀ t, β t < 1)
     (hG : ∀ z, ∀ w ∈ W, ‖grad w z‖ ≤ G)
     (hLipg : ∀ z, ∀ w ∈ W, ∀ v ∈ W, ‖grad w z - grad v z‖ ≤ L * ‖w - v‖)
     (hmono : ∀ z, ∀ w ∈ W, ∀ v ∈ W, lam * ‖w - v‖ ^ 2 ≤ ⟪grad w z - grad v z, w - v⟫)
@@ -392,10 +392,10 @@ theorem signed_gap_final [NeZero N] (Q : Measure Θ) [IsProbabilityMeasure Q]
         - empRisk ℓ ω.2.1 (ema β (psgd W grad α (w₀ ω.1) (sched ω.1) ω.2.1) T)) ∂(coupled Q P N)
       - ∑ t ∈ range (T + 1), weight β T t * ∫ ω, (popRisk P ℓ (psgd W grad α (w₀ ω.1) (sched ω.1) ω.2.1 t)
         - empRisk ℓ ω.2.1 (psgd W grad α (w₀ ω.1) (sched ω.1) ω.2.1 t)) ∂(coupled Q P N)|
-      ≤ 2 * L * α * G * √β
-          * min (D * √((1 - β ^ (2 * T)) / (1 + β)))
-              (α * (U * √((1 - β ^ T) * (1 + β ^ (T + 1)) - 2 * T * (1 - β) * β ^ T) / (1 - β)
-                + √((1 - β ^ T) * (1 - β ^ (T + 1)) / (1 - β ^ 2) * min (G ^ 2) (σ ^ 2 / b))))
+      ≤ 2 * L * α * G
+          * √(2 * min ((D ^ 2 / 4) * (1 - ∑ t ∈ range (T + 1), weight β T t ^ 2))
+              (α ^ 2 / 2 * (U * √(∑ i ∈ range T, ∑ j ∈ range T, histKernel β T i j)
+                + √((∑ t ∈ range T, histKernel β T t t) * min (G ^ 2) (σ ^ 2 / b))) ^ 2))
           * √((1 - 2 * rhoT β (√(1 - 2 * α * lam + α ^ 2 * L ^ 2)) T
                 + rhoT β ((√(1 - 2 * α * lam + α ^ 2 * L ^ 2)) ^ 2) T)
               / (N ^ 2 * (1 - √(1 - 2 * α * lam + α ^ 2 * L ^ 2)) ^ 2)
@@ -420,10 +420,10 @@ theorem signed_gap_final [NeZero N] (Q : Measure Θ) [IsProbabilityMeasure Q]
       exact zero_ne_one this
     exact (norm_nonneg _).trans (hG z w hw)
   have hU0 : 0 ≤ U := (Real.sqrt_nonneg _).trans (hU 0)
-  have hq : ∀ t, 0 ≤ weight β T t := weight_nonneg hβ0.le hβ1.le T
+  have hq : ∀ t, 0 ≤ weight β T t := weight_nonneg (fun t => (hβ0 t).le) (fun t => (hβ1 t).le) T
   have hmemW : ∀ θ S t, traj θ S t ∈ W := fun θ S t => psgd_mem hne hcl hcv (hw₀ θ) _ S t
   have hK : ∀ θ S, ema β (traj θ S) T ∈ W := fun θ S =>
-    ema_mem_of_convex hβ0.le hβ1.le hcv fun t _ => hmemW θ S t
+    ema_mem_of_convex (fun t => (hβ0 t).le) (fun t => (hβ1 t).le) hcv fun t _ => hmemW θ S t
   have hmt : ∀ t, Measurable fun p : Θ × (Fin N → 𝒵) => traj p.1 p.2 t :=
     measurable_psgd hne hcl hcv hgradm α hw₀m hsched
   have hmT : Measurable fun p : Θ × (Fin N → 𝒵) => ema β (traj p.1 p.2) T := by
@@ -455,17 +455,17 @@ theorem signed_gap_final [NeZero N] (Q : Measure Θ) [IsProbabilityMeasure Q]
   set Y : Fin N → Θ × ((Fin N → 𝒵) × (Fin N → 𝒵)) → ℝ := fun i ω =>
     ∑ t ∈ range (T + 1), weight β T t * ‖traj ω.1 ω.2.1 t - traj ω.1 (replaced i ω) t‖ ^ 2
     with hY
-  set Hd := β * D ^ 2 * (1 - β ^ (2 * T)) / (2 * (1 + β)) with hHd
+  set Hd := (D ^ 2 / 4) * (1 - ∑ t ∈ range (T + 1), weight β T t ^ 2) with hHd
   have hcm : Measurable c := measurable_histMin (fun t => (hmt t).comp hfst) T
   have hcim : ∀ i, Measurable (ci i) := fun i => measurable_histMin (fun t => (hmt t).comp (hrep i)) T
   have hYm : ∀ i, Measurable (Y i) := fun i => Finset.measurable_sum _ fun t _ =>
     ((((hmt t).comp hfst).sub ((hmt t).comp (hrep i))).norm.pow_const 2).const_mul _
-  have hc0 : ∀ ω, 0 ≤ c ω := fun ω => histMin_nonneg hβ0.le hβ1.le _ T
-  have hci0 : ∀ i ω, 0 ≤ ci i ω := fun i ω => histMin_nonneg hβ0.le hβ1.le _ T
+  have hc0 : ∀ ω, 0 ≤ c ω := fun ω => histMin_nonneg (fun t => (hβ0 t).le) (fun t => (hβ1 t).le) _ T
+  have hci0 : ∀ i ω, 0 ≤ ci i ω := fun i ω => histMin_nonneg (fun t => (hβ0 t).le) (fun t => (hβ1 t).le) _ T
   have hY0 : ∀ i ω, 0 ≤ Y i ω := fun i ω => sum_nonneg fun t _ => mul_nonneg (hq t) (sq_nonneg _)
-  have hcb : ∀ ω, c ω ≤ Hd := fun ω => histMin_le_domain hβ0.le hβ1.le _ T fun i _ j _ =>
+  have hcb : ∀ ω, c ω ≤ Hd := fun ω => histMin_le_domain (fun t => (hβ0 t).le) (fun t => (hβ1 t).le) _ T fun i _ j _ =>
     hD _ (hmemW _ _ i) _ (hmemW _ _ j)
-  have hcib : ∀ i ω, ci i ω ≤ Hd := fun i ω => histMin_le_domain hβ0.le hβ1.le _ T fun i _ j _ =>
+  have hcib : ∀ i ω, ci i ω ≤ Hd := fun i ω => histMin_le_domain (fun t => (hβ0 t).le) (fun t => (hβ1 t).le) _ T fun i _ j _ =>
     hD _ (hmemW _ _ i) _ (hmemW _ _ j)
   have hYb : ∀ i ω, Y i ω ≤ D ^ 2 := by
     intro i ω
@@ -511,29 +511,15 @@ theorem signed_gap_final [NeZero N] (Q : Measure Θ) [IsProbabilityMeasure Q]
       rw [← map_sub, innerSL_apply_norm]; exact hLipg z x (hsub ω i hx) y (hsub ω i hy))
     hFe.1 hFe.2 (fun t _ => (hFt t).1) (fun t _ => (hFt t).2) hR
   refine hmain.trans ?_
-  -- the history bound the historical-potential bound in the proof of D.8
-  set F1 := (1 - β ^ T) * (1 + β ^ (T + 1)) - 2 * T * (1 - β) * β ^ T with hF1
-  set F2 := (1 - β ^ T) * (1 - β ^ (T + 1)) / (1 - β ^ 2) with hF2
-  set X := U * √F1 / (1 - β) + √(F2 * min (G ^ 2) (σ ^ 2 / b)) with hX
-  set m := min (D * √((1 - β ^ (2 * T)) / (1 + β))) (α * X) with hm
-  have hX0 : 0 ≤ X := add_nonneg (div_nonneg (mul_nonneg hU0 (Real.sqrt_nonneg _))
-    (by linarith)) (Real.sqrt_nonneg _)
+  -- the history bound in the proof of D.8
+  set cBar := min Hd (α ^ 2 / 2 * (U * √(∑ i ∈ range T, ∑ j ∈ range T, histKernel β T i j)
+    + √((∑ t ∈ range T, histKernel β T t t) * min (G ^ 2) (σ ^ 2 / b))) ^ 2) with hcBar
   have hHist := fun i => signed_gap_history Q P hne hcl hcv grad hgradm hb hα hβ0 hβ1 hG hD w₀
     hw₀m hw₀ sched hsched hlaw hσ hσi hU hUi T i
-  have hbound : √(min Hd (α ^ 2 * β / 2 * X ^ 2)) ≤ √(β / 2) * m := by
-    have e1 : Hd = β / 2 * (D * √((1 - β ^ (2 * T)) / (1 + β))) ^ 2 := by
-      have hpos : 0 ≤ (1 - β ^ (2 * T)) / (1 + β) :=
-        div_nonneg (sub_nonneg.2 (pow_le_one₀ hβ0.le hβ1.le)) (by linarith)
-      rw [mul_pow, Real.sq_sqrt hpos, hHd]
-      field_simp
-    have e2 : α ^ 2 * β / 2 * X ^ 2 = β / 2 * (α * X) ^ 2 := by ring
-    rw [e1, e2]
-    exact sqrt_min_scaled (by positivity) (mul_nonneg hD0 (Real.sqrt_nonneg _))
-      (mul_nonneg hα.le hX0)
-  have hsc : √(∫ ω, c ω ∂ν) ≤ √(β / 2) * m :=
-    (Real.sqrt_le_sqrt ((le_max_left _ _).trans (hHist 0 |>.trans (le_of_eq rfl)))).trans hbound
-  have hsci : ∀ i, √(∫ ω, ci i ω ∂ν) ≤ √(β / 2) * m := fun i =>
-    (Real.sqrt_le_sqrt ((le_max_right _ _).trans (hHist i))).trans hbound
+  have hsc : √(∫ ω, c ω ∂ν) ≤ √cBar :=
+    Real.sqrt_le_sqrt ((le_max_left _ _).trans (hHist 0))
+  have hsci : ∀ i, √(∫ ω, ci i ω ∂ν) ≤ √cBar := fun i =>
+    Real.sqrt_le_sqrt ((le_max_right _ _).trans (hHist i))
   -- the paired second moments
   set Bk := (1 - 2 * rhoT β r T + rhoT β (r ^ 2) T) / (N ^ 2 * (1 - r) ^ 2)
     + (1 - 1 / (N : ℝ)) * (1 - rhoT β (r ^ 2) T) / (b * N * (1 - r ^ 2)) with hBk
@@ -574,7 +560,7 @@ theorem signed_gap_final [NeZero N] (Q : Measure Θ) [IsProbabilityMeasure Q]
             Real.sqrt_mul (by positivity), Real.sqrt_sq (by positivity)]
   -- Cauchy–Schwarz and assembly
   have hterm : ∀ i : Fin N, ∫ ω, (√(c ω) + √(ci i ω)) * √(Y i ω) ∂ν
-      ≤ (2 * (√(β / 2) * m)) * (2 * α * G * √Bk) := by
+      ≤ (2 * √cBar) * (2 * α * G * √Bk) := by
     intro i
     have hsplit : ∫ ω, (√(c ω) + √(ci i ω)) * √(Y i ω) ∂ν
         = ∫ ω, √(c ω) * √(Y i ω) ∂ν + ∫ ω, √(ci i ω) * √(Y i ω) ∂ν := by
@@ -584,22 +570,21 @@ theorem signed_gap_final [NeZero N] (Q : Measure Θ) [IsProbabilityMeasure Q]
     have h1 := hcs hc0 (hY0 i) hcL (hYL i)
     have h2 := hcs (hci0 i) (hY0 i) (hciL i) (hYL i)
     have hYs := hY i
-    have hm0 : 0 ≤ √(β / 2) * m := by
-      exact (Real.sqrt_nonneg _).trans hsc
+    have hm0 : 0 ≤ √cBar := Real.sqrt_nonneg _
     calc _ ≤ √(∫ ω, c ω ∂ν) * √(∫ ω, Y i ω ∂ν) + √(∫ ω, ci i ω ∂ν) * √(∫ ω, Y i ω ∂ν) :=
           add_le_add h1 h2
-      _ ≤ (√(β / 2) * m) * (2 * α * G * √Bk) + (√(β / 2) * m) * (2 * α * G * √Bk) :=
+      _ ≤ √cBar * (2 * α * G * √Bk) + √cBar * (2 * α * G * √Bk) :=
           add_le_add (mul_le_mul hsc hYs (Real.sqrt_nonneg _) hm0)
             (mul_le_mul (hsci i) hYs (Real.sqrt_nonneg _) hm0)
       _ = _ := by ring
   calc L / (√2 * N) * ∑ i, ∫ ω, (√(histMin β (traj ω.1 ω.2.1) T)
           + √(histMin β (traj ω.1 (replaced i ω)) T)) * √(∑ t ∈ range (T + 1), weight β T t
             * ‖traj ω.1 ω.2.1 t - traj ω.1 (replaced i ω) t‖ ^ 2) ∂ν
-      ≤ L / (√2 * N) * ∑ _i : Fin N, (2 * (√(β / 2) * m)) * (2 * α * G * √Bk) :=
+      ≤ L / (√2 * N) * ∑ _i : Fin N, (2 * √cBar) * (2 * α * G * √Bk) :=
         mul_le_mul_of_nonneg_left (sum_le_sum fun i _ => hterm i) (by positivity)
-    _ = 2 * L * α * G * √β * m * √Bk := by
+    _ = 2 * L * α * G * √(2 * cBar) * √Bk := by
         rw [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul,
-          Real.sqrt_div' β (by norm_num : (0 : ℝ) ≤ 2)]
+          Real.sqrt_mul (by norm_num : (0 : ℝ) ≤ 2)]
         have h2 : √(2 : ℝ) ^ 2 = 2 := Real.sq_sqrt (by norm_num)
         have h2' : √(2 : ℝ) ≠ 0 := by positivity
         field_simp

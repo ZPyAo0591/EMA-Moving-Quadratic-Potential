@@ -8,6 +8,7 @@ import EMA.Generalization.ExposureHighProbability
 namespace EMA
 
 open MeasureTheory Finset Filter
+open scoped RealInnerProductSpace
 
 noncomputable section
 
@@ -15,7 +16,6 @@ variable {𝒵 : Type*} [MeasurableSpace 𝒵] {N : ℕ}
 
 /-! ### `thm:independent_exposure_bound`, high-probability bounds -/
 
-open scoped RealInnerProductSpace in
 /-- `eq:exposure_joint_bound` of `thm:independent_exposure_bound`.
 Apply `stabilityConcentration_holds` to `exposure_joint_bound_of_concentration`.
  -/
@@ -39,19 +39,14 @@ theorem exposure_joint_bound [NeZero N] {n : ℕ} {Θ E : Type*} [MeasurableSpac
   exposure_joint_bound_of_concentration Q P (stabilityConcentration_holds P) out hout ℓ hℓm hK hA
     hℓB hLip a ha J hJm hJ hstab hδ0 hδ1 hη0 hη1
 
-open scoped RealInnerProductSpace in
-/-- the intermediate response-mass bound in the proof of D.7 and `eq:explicit_minibatch_rate` of
-`thm:independent_exposure_bound` for projected minibatch SGD with independent
-uniform sampling with replacement, using `stabilityConcentration_holds`.
- -/
 theorem explicit_minibatch_rate [NeZero N] {Θ : Type*} [MeasurableSpace Θ]
     {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     [CompleteSpace E] [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E]
     (Q : Measure Θ) [IsProbabilityMeasure Q] (P : Measure 𝒵) [IsProbabilityMeasure P]
     {W : Set E} (hne : W.Nonempty) (hcl : IsClosed W) (hcv : Convex ℝ W)
     (grad : E → 𝒵 → E) (hgradm : Measurable fun q : E × 𝒵 => grad q.1 q.2)
-    {G L lam α β : ℝ} {b : ℕ} (hb : 0 < b) (hlam : 0 < lam) (hlamL : lam ≤ L) (hα : 0 < α)
-    (hαL : α ≤ lam / L ^ 2) (hβ0 : 0 < β) (hβ1 : β < 1)
+    {G L lam α : ℝ} {β : ℕ → ℝ} {b : ℕ} (hb : 0 < b) (hlam : 0 < lam) (hlamL : lam ≤ L) (hα : 0 < α)
+    (hαL : α ≤ lam / L ^ 2) (hβ0 : ∀ t, 0 < β t) (hβ1 : ∀ t, β t < 1)
     (hG : ∀ z, ∀ w ∈ W, ‖grad w z‖ ≤ G)
     (hLipg : ∀ z, ∀ w ∈ W, ∀ v ∈ W, ‖grad w z - grad v z‖ ≤ L * ‖w - v‖)
     (hmono : ∀ z, ∀ w ∈ W, ∀ v ∈ W, lam * ‖w - v‖ ^ 2 ≤ ⟪grad w z - grad v z, w - v⟫)
@@ -67,15 +62,15 @@ theorem explicit_minibatch_rate [NeZero N] {Θ : Type*} [MeasurableSpace Θ]
             - empRisk ℓ p.2 (ema β (psgd W grad α (w₀ p.1) (sched p.1) p.2) T)|
         ≤ 168 * A * α * G * pDelta δ
             * √((∑ k ∈ range T,
-                  responseKernel β (√(1 - 2 * α * lam + α ^ 2 * L ^ 2)) k) ^ 2 / N ^ 2
+                  responseKernel β (√(1 - 2 * α * lam + α ^ 2 * L ^ 2)) T k) ^ 2 / N ^ 2
               + cEta N η ^ 2 * (∑ k ∈ range T,
-                  responseKernel β (√(1 - 2 * α * lam + α ^ 2 * L ^ 2)) k ^ 2) / (N * b))
+                  responseKernel β (√(1 - 2 * α * lam + α ^ 2 * L ^ 2)) T k ^ 2) / (N * b))
           + B * √(pDelta δ / N) + 2 * B * pDelta δ / N} ∧
     1 - δ - η ≤ (Q.prod (Measure.pi fun _ : Fin N => P)).real
       {p | |popRisk P ℓ (ema β (psgd W grad α (w₀ p.1) (sched p.1) p.2) T)
             - empRisk ℓ p.2 (ema β (psgd W grad α (w₀ p.1) (sched p.1) p.2) T)|
         ≤ 336 * A * G * pDelta δ / lam
-            * √(1 / N ^ 2 + min (α * lam) (1 - β) / (N * b) * (1 + √(Real.log (1 / η))) ^ 2)
+            * √(1 / N ^ 2 + min (α * lam) (weightSqMass β T) / (N * b) * (1 + √(Real.log (1 / η))) ^ 2)
           + B * √(pDelta δ / N) + 2 * B * pDelta δ / N} :=
   explicit_minibatch_rate_of_concentration Q P (stabilityConcentration_holds P) hne hcl hcv grad
     hgradm hb hlam hlamL hα hαL hβ0 hβ1 hG hLipg hmono w₀ hw₀m hw₀ sched hsched ℓ hℓm hℓB hA hLip

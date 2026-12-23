@@ -16,13 +16,10 @@ import EMA.Tracking.Expansion
 import EMA.Tracking.Variational
 import EMA.Tracking.WorstCase
 import EMA.Tracking.PotentialEvolution
-import EMA.Tracking.Asymptotics
 import EMA.Tracking.Fluctuations
 import EMA.Geometry.Covariance
 import EMA.Geometry.HistoricalPotential
 import EMA.Geometry.HistoricalCovariance
-import EMA.Geometry.DirectionalEnergy
-import EMA.Geometry.SpectralRoots
 import EMA.Geometry.GeometryEnergy
 import EMA.Geometry.Dispersion
 import EMA.Geometry.Kernel
@@ -86,3 +83,4 @@ import EMA.Generalization.SignedGapHistory
 import EMA.Generalization.SignedGapFinal
 import EMA.Generalization.ExposureHighProbability
 import EMA.Generalization.StabilityConcentration
+

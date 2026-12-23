@@ -1,17 +1,6 @@
 /-
-`thm:predictive_memory` (appendix C): global and local predictive representation.
-
-Fix the input `x`; `f : E → F` is `w ↦ f(x; w)` (paper: `F = ℝ^k`, here any real normed space;
-`E` is any real inner product space, paper `ℝ^d`), `J : E → (E →L[ℝ] F)` is its parameter
-Jacobian. `predAvg β f w T = f̄_T = ∑_{t=0}^T q_{T,t} f(w_t)` (`eq:prediction_average`).
-
-* `weighted_taylor_le` : `‖∑ pᵢ f(xᵢ) - f(x̄)‖ ≤ M/2 ∑ pᵢ ‖xᵢ - x̄‖²` (nonnegative weights).
-* `predictive_memory_global` : `eq:predictive_memory`.
-* `predictive_memory_sharp`  : equality for `f(w) = M‖w‖²/2` (scalar predictions).
-* `predictive_memory_affine` : zero discrepancy for affine `f`.
-* `predictive_memory_local`  : `eq:local_prediction_error` (`eq:prediction_step_defect`,
-  `eq:prediction_step_bound`, `eq:prediction_defect_restart` with `T₀ = 0`).
-* `predictive_memory` : the assembled lemma.
+`thm:predictive_memory` / `lem:predictive_memory` (appendix C) for a general deterministic
+schedule `β : ℕ → ℝ`: global and local predictive representation, affine exactness, and sharpness.
 -/
 import EMA.Auxiliary.Taylor
 import EMA.Geometry.HistoricalPotential
@@ -26,18 +15,19 @@ variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F]
 
 /-- Historical prediction average `f̄_T(x) = ∑_{t=0}^T q_{T,t} f(x; w_t)`. -/
-def predAvg (β : ℝ) (f : E → F) (w : ℕ → E) (T : ℕ) : F :=
+def predAvg (β : ℕ → ℝ) (f : E → F) (w : ℕ → E) (T : ℕ) : F :=
   ∑ t ∈ range (T + 1), weight β T t • f (w t)
 
 /-- The history `{w_0, …, w_T}`. -/
 def histSet (w : ℕ → E) (T : ℕ) : Set E := w '' Set.Iic T
 
-/-- Scalar quadratic model `f(w) = M‖w‖²/2` and its Jacobian `v ↦ M⟪w, v⟫`. -/
+/-- Scalar quadratic model `f(w) = M‖w‖² / 2` and its Jacobian `v ↦ M⟪w, v⟫`. -/
 def sqModel (M : ℝ) (z : E) : ℝ := M / 2 * ‖z‖ ^ 2
 
 def sqModelJac (M : ℝ) (z : E) : E →L[ℝ] ℝ := M • innerSL ℝ z
 
-lemma ema_mem_convexHull {β : ℝ} (hβ0 : 0 ≤ β) (hβ1 : β ≤ 1) (w : ℕ → E) (T : ℕ) :
+lemma ema_mem_convexHull {β : ℕ → ℝ} (hβ0 : ∀ k, 0 ≤ β k) (hβ1 : ∀ k, β k ≤ 1)
+    (w : ℕ → E) (T : ℕ) :
     ema β w T ∈ convexHull ℝ (histSet w T) := by
   rw [ema_eq_weighted]
   exact (convex_convexHull ℝ _).sum_mem (fun t _ => weight_nonneg hβ0 hβ1 T t) (weight_sum β T)
@@ -74,35 +64,36 @@ theorem weighted_taylor_le {ι : Type*} (s : Finset ι) (p : ι → ℝ) (x : ι
         mul_le_mul_of_nonneg_left this (hp0 i hi)
     _ = M / 2 * (p i * ‖x i - xb‖ ^ 2) := by ring
 
-lemma histMin_eq (β : ℝ) (w : ℕ → E) (T : ℕ) :
+lemma histMin_eq (β : ℕ → ℝ) (w : ℕ → E) (T : ℕ) :
     histMin β w T = (1 / 2) * ∑ t ∈ range (T + 1), weight β T t * ‖w t - ema β w T‖ ^ 2 := by
   unfold histMin histPot
   rw [mul_sum]
   refine sum_congr rfl fun t _ => ?_
   rw [quadPot_id, norm_sub_rev]; ring
 
-lemma histMin_nonneg {β : ℝ} (hβ0 : 0 ≤ β) (hβ1 : β ≤ 1) (w : ℕ → E) (T : ℕ) :
-    0 ≤ histMin β w T := by
+lemma histMin_nonneg {β : ℕ → ℝ} (hβ0 : ∀ k, 0 ≤ β k) (hβ1 : ∀ k, β k ≤ 1)
+    (w : ℕ → E) (T : ℕ) : 0 ≤ histMin β w T := by
   rw [histMin_eq]
   exact mul_nonneg (by norm_num)
     (sum_nonneg fun t _ => mul_nonneg (weight_nonneg hβ0 hβ1 T t) (sq_nonneg _))
 
-lemma histMin_closed_form (β : ℝ) (w : ℕ → E) (T : ℕ) :
+lemma histMin_closed_form (β : ℕ → ℝ) (w : ℕ → E) (T : ℕ) :
     histMin β w T
-      = (1 - β) * ∑ t ∈ range T, β ^ (T - t) * phi (ContinuousLinearMap.id ℝ E) w t (ema β w t) :=
+      = ∑ t ∈ range T, (1 - β t) * retProd β t T
+          * phi (ContinuousLinearMap.id ℝ E) w t (ema β w t) :=
   histPot_ema_closed_form β isSymmetric_id w T
 
 /-- Global clause of `thm:predictive_memory` (`eq:predictive_memory`). -/
-theorem predictive_memory_global {β : ℝ} (hβ0 : 0 ≤ β) (hβ1 : β ≤ 1) (w : ℕ → E) (T : ℕ)
-    {f : E → F} {J : E → E →L[ℝ] F} {M : ℝ}
+theorem predictive_memory_global {β : ℕ → ℝ} (hβ0 : ∀ k, 0 ≤ β k) (hβ1 : ∀ k, β k ≤ 1)
+    (w : ℕ → E) (T : ℕ) {f : E → F} {J : E → E →L[ℝ] F} {M : ℝ}
     (hf : ∀ z ∈ convexHull ℝ (histSet w T),
       HasFDerivWithinAt f (J z) (convexHull ℝ (histSet w T)) z)
     (hJ : ∀ a ∈ convexHull ℝ (histSet w T), ∀ b ∈ convexHull ℝ (histSet w T),
       ‖J a - J b‖ ≤ M * ‖a - b‖) :
     ‖f (ema β w T) - predAvg β f w T‖ ≤ M * histMin β w T ∧
       M * histMin β w T
-        = M * ((1 - β) * ∑ t ∈ range T,
-            β ^ (T - t) * phi (ContinuousLinearMap.id ℝ E) w t (ema β w t)) := by
+        = M * ∑ t ∈ range T, (1 - β t) * retProd β t T
+            * phi (ContinuousLinearMap.id ℝ E) w t (ema β w t) := by
   refine ⟨?_, by rw [histMin_closed_form]⟩
   have hseg : ∀ t ∈ range (T + 1),
       segment ℝ (∑ j ∈ range (T + 1), weight β T j • w j) (w t) ⊆ convexHull ℝ (histSet w T) := by
@@ -117,10 +108,9 @@ theorem predictive_memory_global {β : ℝ} (hβ0 : 0 ≤ β) (hβ1 : β ≤ 1) 
   calc _ ≤ _ := h
     _ = M * histMin β w T := by rw [histMin_eq]; ring
 
-/-- Sharpness for scalar predictions: `f(w) = M‖w‖²/2` has `M`-Lipschitz Jacobian on all of `E`
-and `f̄_T - f(w̃_T) = M c_T` exactly. -/
-theorem predictive_memory_sharp {β : ℝ} (hβ0 : 0 ≤ β) (hβ1 : β ≤ 1) (w : ℕ → E) (T : ℕ)
-    {M : ℝ} (hM : 0 ≤ M) :
+/-- Sharpness for scalar predictions: `f(w) = M‖w‖² / 2` attains equality `f̄_T - f(w̃_T) = M c_T`. -/
+theorem predictive_memory_sharp {β : ℕ → ℝ} (hβ0 : ∀ k, 0 ≤ β k) (hβ1 : ∀ k, β k ≤ 1)
+    (w : ℕ → E) (T : ℕ) {M : ℝ} (hM : 0 ≤ M) :
     (∀ z : E, HasFDerivAt (sqModel M) (sqModelJac M z) z) ∧
     (∀ a b : E, ‖sqModelJac M a - sqModelJac M b‖ ≤ M * ‖a - b‖) ∧
     predAvg β (sqModel M) w T - sqModel M (ema β w T) = M * histMin β w T ∧
@@ -154,16 +144,16 @@ theorem predictive_memory_sharp {β : ℝ} (hβ0 : 0 ≤ β) (hβ1 : β ≤ 1) (
   · rw [norm_sub_rev, hval, Real.norm_eq_abs, abs_of_nonneg]
     exact mul_nonneg hM (histMin_nonneg hβ0 hβ1 w T)
 
-/-- Affine models: the discrepancy is zero (any `β`). -/
-theorem predictive_memory_affine (β : ℝ) (w : ℕ → E) (T : ℕ) (A : E →L[ℝ] F) (b : F) :
+/-- Affine models: zero discrepancy for any schedule `β : ℕ → ℝ`. -/
+theorem predictive_memory_affine (β : ℕ → ℝ) (w : ℕ → E) (T : ℕ) (A : E →L[ℝ] F) (b : F) :
     predAvg β (fun z => A z + b) w T = A (ema β w T) + b := by
   unfold predAvg
   rw [ema_eq_weighted, map_sum]
   simp only [smul_add, sum_add_distrib, ← sum_smul, weight_sum, one_smul, map_smul]
 
 omit [NormedAddCommGroup E] [InnerProductSpace ℝ E] in
-lemma predAvg_succ (β : ℝ) (f : E → F) (w : ℕ → E) (T : ℕ) :
-    predAvg β f w (T + 1) = β • predAvg β f w T + (1 - β) • f (w (T + 1)) := by
+lemma predAvg_succ (β : ℕ → ℝ) (f : E → F) (w : ℕ → E) (T : ℕ) :
+    predAvg β f w (T + 1) = β T • predAvg β f w T + (1 - β T) • f (w (T + 1)) := by
   unfold predAvg
   rw [sum_range_succ (n := T + 1), weight_succ_self, smul_sum]
   congr 1
@@ -171,120 +161,113 @@ lemma predAvg_succ (β : ℝ) (f : E → F) (w : ℕ → E) (T : ℕ) :
   rw [weight_succ_of_le β (Nat.lt_succ_iff.mp (mem_range.mp ht)), smul_smul]
 
 omit [NormedAddCommGroup E] [InnerProductSpace ℝ E] in
-@[simp] lemma predAvg_zero (β : ℝ) (f : E → F) (w : ℕ → E) : predAvg β f w 0 = f (w 0) := by
+@[simp] lemma predAvg_zero (β : ℕ → ℝ) (f : E → F) (w : ℕ → E) : predAvg β f w 0 = f (w 0) := by
   simp [predAvg]
 
 /-- `eq:prediction_step_bound`: two-point estimate on the segment `[w̃_t, w_{t+1}]`. -/
-theorem prediction_step_bound {β : ℝ} (hβ0 : 0 ≤ β) (hβ1 : β ≤ 1) (w : ℕ → E) (t : ℕ)
-    {f : E → F} {J : E → E →L[ℝ] F} {M : ℝ}
+theorem prediction_step_bound {β : ℕ → ℝ} (hβ0 : ∀ k, 0 ≤ β k) (hβ1 : ∀ k, β k ≤ 1)
+    (w : ℕ → E) (t : ℕ) {f : E → F} {J : E → E →L[ℝ] F} {M : ℝ}
     (hf : ∀ z ∈ segment ℝ (ema β w t) (w (t + 1)),
       HasFDerivWithinAt f (J z) (segment ℝ (ema β w t) (w (t + 1))) z)
     (hJ : ∀ a ∈ segment ℝ (ema β w t) (w (t + 1)), ∀ b ∈ segment ℝ (ema β w t) (w (t + 1)),
       ‖J a - J b‖ ≤ M * ‖a - b‖) :
-    ‖β • f (ema β w t) + (1 - β) • f (w (t + 1)) - f (ema β w (t + 1))‖
-      ≤ β * (1 - β) * M * phi (ContinuousLinearMap.id ℝ E) w t (ema β w t) := by
+    ‖β t • f (ema β w t) + (1 - β t) • f (w (t + 1)) - f (ema β w (t + 1))‖
+      ≤ β t * (1 - β t) * M * phi (ContinuousLinearMap.id ℝ E) w t (ema β w t) := by
   set a := ema β w t
   set b := w (t + 1)
   set x := ema β w (t + 1)
   set S := segment ℝ a b
-  have hx : x = β • a + (1 - β) • b := ema_succ β w t
-  have hxS : x ∈ S := ⟨β, 1 - β, hβ0, by linarith, by ring, hx.symm⟩
+  have hbt0 : 0 ≤ β t := hβ0 t
+  have hbt1 : β t ≤ 1 := hβ1 t
+  have hx : x = β t • a + (1 - β t) • b := ema_succ β w t
+  have hxS : x ∈ S := ⟨β t, 1 - β t, hbt0, by linarith, by ring, hx.symm⟩
   have haS : a ∈ S := left_mem_segment ℝ a b
   have hbS : b ∈ S := right_mem_segment ℝ a b
   have h1 := taylor_remainder_le hf hJ ((convex_segment a b).segment_subset hxS haS)
   have h2 := taylor_remainder_le hf hJ ((convex_segment a b).segment_subset hxS hbS)
-  have hz : β • (a - x) + (1 - β) • (b - x) = 0 := by rw [hx]; module
-  have hrepr : β • f a + (1 - β) • f b - f x
-      = β • (f a - f x - J x (a - x)) + (1 - β) • (f b - f x - J x (b - x)) := by
-    have : J x (β • (a - x) + (1 - β) • (b - x)) = 0 := by rw [hz, map_zero]
+  have hz : β t • (a - x) + (1 - β t) • (b - x) = 0 := by rw [hx]; module
+  have hrepr : β t • f a + (1 - β t) • f b - f x
+      = β t • (f a - f x - J x (a - x)) + (1 - β t) • (f b - f x - J x (b - x)) := by
+    have : J x (β t • (a - x) + (1 - β t) • (b - x)) = 0 := by rw [hz, map_zero]
     rw [map_add, map_smul, map_smul] at this
     rw [smul_sub, smul_sub, smul_sub, smul_sub]
-    calc β • f a + (1 - β) • f b - f x
-        = β • f a - β • f x - β • J x (a - x) + ((1 - β) • f b - (1 - β) • f x
-            - (1 - β) • J x (b - x)) + (β • J x (a - x) + (1 - β) • J x (b - x)) := by module
+    calc β t • f a + (1 - β t) • f b - f x
+        = β t • f a - β t • f x - β t • J x (a - x) + ((1 - β t) • f b - (1 - β t) • f x
+            - (1 - β t) • J x (b - x)) + (β t • J x (a - x) + (1 - β t) • J x (b - x)) := by
+            module
       _ = _ := by rw [this, add_zero]
-  have ha : a - x = (1 - β) • (a - b) := by rw [hx]; module
-  have hb : b - x = β • (b - a) := by rw [hx]; module
+  have ha : a - x = (1 - β t) • (a - b) := by rw [hx]; module
+  have hb : b - x = β t • (b - a) := by rw [hx]; module
   rw [hrepr]
-  calc ‖β • (f a - f x - J x (a - x)) + (1 - β) • (f b - f x - J x (b - x))‖
-      ≤ β * ‖f a - f x - J x (a - x)‖ + (1 - β) * ‖f b - f x - J x (b - x)‖ := by
+  calc ‖β t • (f a - f x - J x (a - x)) + (1 - β t) • (f b - f x - J x (b - x))‖
+      ≤ β t * ‖f a - f x - J x (a - x)‖ + (1 - β t) * ‖f b - f x - J x (b - x)‖ := by
         refine (norm_add_le _ _).trans (le_of_eq ?_)
-        rw [norm_smul, norm_smul, Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg hβ0,
-          abs_of_nonneg (by linarith : 0 ≤ 1 - β)]
-    _ ≤ β * (M / 2 * ‖a - x‖ ^ 2) + (1 - β) * (M / 2 * ‖b - x‖ ^ 2) := by
+        rw [norm_smul, norm_smul, Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg hbt0,
+          abs_of_nonneg (by linarith : 0 ≤ 1 - β t)]
+    _ ≤ β t * (M / 2 * ‖a - x‖ ^ 2) + (1 - β t) * (M / 2 * ‖b - x‖ ^ 2) := by
         gcongr
-    _ = β * (1 - β) * M * phi (ContinuousLinearMap.id ℝ E) w t a := by
+    _ = β t * (1 - β t) * M * phi (ContinuousLinearMap.id ℝ E) w t a := by
         rw [ha, hb, norm_smul, norm_smul, Real.norm_eq_abs, Real.norm_eq_abs,
-          abs_of_nonneg hβ0, abs_of_nonneg (by linarith : 0 ≤ 1 - β), norm_sub_rev b a]
+          abs_of_nonneg hbt0, abs_of_nonneg (by linarith : 0 ≤ 1 - β t), norm_sub_rev b a]
         simp only [phi, quadPot_id]
         ring
 
-/-- Local clause of `thm:predictive_memory` (`eq:local_prediction_error`). The Jacobian is only
-required on the segments `[w̃_t, w_{t+1}]`, `0 ≤ t < T`, with segment-wise constants `M_t`. -/
-theorem predictive_memory_local {β : ℝ} (hβ0 : 0 ≤ β) (hβ1 : β ≤ 1) (w : ℕ → E) (T : ℕ)
-    {f : E → F} {J : E → E →L[ℝ] F} {M : ℕ → ℝ}
+/-- Local clause of `thm:predictive_memory` (`eq:local_prediction_error`) for general `β_t`. -/
+theorem predictive_memory_local {β : ℕ → ℝ} (hβ0 : ∀ k, 0 ≤ β k) (hβ1 : ∀ k, β k ≤ 1)
+    (w : ℕ → E) (T : ℕ) {f : E → F} {J : E → E →L[ℝ] F} {M : ℕ → ℝ}
     (hf : ∀ t < T, ∀ z ∈ segment ℝ (ema β w t) (w (t + 1)),
       HasFDerivWithinAt f (J z) (segment ℝ (ema β w t) (w (t + 1))) z)
     (hJ : ∀ t < T, ∀ a ∈ segment ℝ (ema β w t) (w (t + 1)),
       ∀ b ∈ segment ℝ (ema β w t) (w (t + 1)), ‖J a - J b‖ ≤ M t * ‖a - b‖) :
     ‖predAvg β f w T - f (ema β w T)‖
-      ≤ (1 - β) * ∑ t ∈ range T,
-          β ^ (T - t) * M t * phi (ContinuousLinearMap.id ℝ E) w t (ema β w t) := by
+      ≤ ∑ t ∈ range T,
+          (1 - β t) * retProd β t T * M t * phi (ContinuousLinearMap.id ℝ E) w t (ema β w t) := by
   set φ := fun t => phi (ContinuousLinearMap.id ℝ E) w t (ema β w t)
   have key : ∀ n, n ≤ T → ‖predAvg β f w n - f (ema β w n)‖
-      ≤ (1 - β) * ∑ t ∈ range n, β ^ (n - t) * M t * φ t := by
+      ≤ ∑ t ∈ range n, (1 - β t) * retProd β t n * M t * φ t := by
     intro n hn
     induction n with
     | zero => simp
     | succ n ih =>
       have ih := ih (by omega)
+      have hbn0 : 0 ≤ β n := hβ0 n
       have hstep := prediction_step_bound hβ0 hβ1 w n (hf n (by omega)) (hJ n (by omega))
       have hrec : predAvg β f w (n + 1) - f (ema β w (n + 1))
-          = β • (predAvg β f w n - f (ema β w n))
-            + (β • f (ema β w n) + (1 - β) • f (w (n + 1)) - f (ema β w (n + 1))) := by
+          = β n • (predAvg β f w n - f (ema β w n))
+            + (β n • f (ema β w n) + (1 - β n) • f (w (n + 1)) - f (ema β w (n + 1))) := by
         rw [predAvg_succ]; module
       rw [hrec]
-      have hS : ∑ t ∈ range n, β ^ (n + 1 - t) * M t * φ t
-          = β * ∑ t ∈ range n, β ^ (n - t) * M t * φ t := by
+      have hS : ∑ t ∈ range n, (1 - β t) * retProd β t (n + 1) * M t * φ t
+          = β n * ∑ t ∈ range n, (1 - β t) * retProd β t n * M t * φ t := by
         rw [mul_sum]
         refine sum_congr rfl fun t ht => ?_
-        rw [show n + 1 - t = (n - t) + 1 by have := mem_range.mp ht; omega, pow_succ]; ring
-      calc ‖β • (predAvg β f w n - f (ema β w n))
-              + (β • f (ema β w n) + (1 - β) • f (w (n + 1)) - f (ema β w (n + 1)))‖
-          ≤ β * ‖predAvg β f w n - f (ema β w n)‖
-            + ‖β • f (ema β w n) + (1 - β) • f (w (n + 1)) - f (ema β w (n + 1))‖ := by
+        rw [retProd_succ_right β (Nat.le_of_lt (mem_range.mp ht))]; ring
+      calc ‖β n • (predAvg β f w n - f (ema β w n))
+              + (β n • f (ema β w n) + (1 - β n) • f (w (n + 1)) - f (ema β w (n + 1)))‖
+          ≤ β n * ‖predAvg β f w n - f (ema β w n)‖
+            + ‖β n • f (ema β w n) + (1 - β n) • f (w (n + 1)) - f (ema β w (n + 1))‖ := by
             refine (norm_add_le _ _).trans (le_of_eq ?_)
-            rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg hβ0]
-        _ ≤ β * ((1 - β) * ∑ t ∈ range n, β ^ (n - t) * M t * φ t)
-            + β * (1 - β) * M n * φ n := by gcongr
-        _ = (1 - β) * ∑ t ∈ range (n + 1), β ^ (n + 1 - t) * M t * φ t := by
-            rw [sum_range_succ, hS, show n + 1 - n = 1 by omega, pow_one]; ring
+            rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg hbn0]
+        _ ≤ β n * (∑ t ∈ range n, (1 - β t) * retProd β t n * M t * φ t)
+            + β n * (1 - β n) * M n * φ n := by gcongr
+        _ = ∑ t ∈ range (n + 1), (1 - β t) * retProd β t (n + 1) * M t * φ t := by
+            rw [sum_range_succ, hS, retProd_step]; ring
   exact key T le_rfl
 
-/-- Sharpness of the local estimate when all `M_t = M`: equality for `f(w) = M‖w‖²/2`. -/
-theorem predictive_memory_local_sharp {β : ℝ} (hβ0 : 0 ≤ β) (hβ1 : β ≤ 1) (w : ℕ → E) (T : ℕ)
-    {M : ℝ} (hM : 0 ≤ M) :
+/-- Sharpness of the local estimate when all `M_t = M`: equality for `f(w) = M‖w‖² / 2`. -/
+theorem predictive_memory_local_sharp {β : ℕ → ℝ} (hβ0 : ∀ k, 0 ≤ β k) (hβ1 : ∀ k, β k ≤ 1)
+    (w : ℕ → E) (T : ℕ) {M : ℝ} (hM : 0 ≤ M) :
     ‖predAvg β (sqModel M) w T - sqModel M (ema β w T)‖
-      = (1 - β) * ∑ t ∈ range T,
-          β ^ (T - t) * M * phi (ContinuousLinearMap.id ℝ E) w t (ema β w t) := by
+      = ∑ t ∈ range T,
+          (1 - β t) * retProd β t T * M * phi (ContinuousLinearMap.id ℝ E) w t (ema β w t) := by
   obtain ⟨-, -, hval, -⟩ := predictive_memory_sharp hβ0 hβ1 w T hM
   rw [hval, Real.norm_eq_abs, abs_of_nonneg (mul_nonneg hM (histMin_nonneg hβ0 hβ1 w T)),
-    histMin_closed_form, mul_sum, mul_sum, mul_sum]
+    histMin_closed_form, mul_sum]
   exact sum_congr rfl fun t _ => by ring
 
-/-- **`thm:predictive_memory`** (appendix C). `E` real inner product space (paper `ℝ^d`), `F`
-real normed space (paper `ℝ^k`), `0 < β < 1`, any history `w` (e.g. the online trajectory),
-`T ≥ 0`, the input `x` is fixed and suppressed. Clauses:
-(1) global: if `f` has derivative `J z` (within the convex hull of `{w_0,…,w_T}`) at every point
-of the hull and `J` is `M`-Lipschitz in operator norm on the hull, then
-`‖f(w̃_T) - f̄_T‖ ≤ M c_T = M (1-β) ∑_{t<T} β^{T-t} φ_t(w̃_t)`;
-(2) sharpness, scalar predictions: `f = M‖·‖²/2` satisfies the hypotheses with constant `M` and
-attains equality;
-(3) affine `f`: zero discrepancy;
-(4) local: with `J` only `M_t`-Lipschitz on `[w̃_t, w_{t+1}]`, `0 ≤ t < T`,
-`‖f̄_T - f(w̃_T)‖ ≤ (1-β) ∑_{t<T} β^{T-t} M_t φ_t(w̃_t)`;
-(5) the local estimate is an equality for `f = M‖·‖²/2` (all `M_t = M`). -/
-theorem predictive_memory {β : ℝ} (hβ0 : 0 < β) (hβ1 : β < 1) (w : ℕ → E) (T : ℕ) :
+/-- **`thm:predictive_memory`** (appendix C, general schedule `β_t ∈ (0, 1)`). -/
+theorem predictive_memory {β : ℕ → ℝ} (hβ0 : ∀ k, 0 < β k) (hβ1 : ∀ k, β k < 1)
+    (w : ℕ → E) (T : ℕ) :
     (∀ (f : E → F) (J : E → E →L[ℝ] F) (M : ℝ),
       (∀ z ∈ convexHull ℝ (histSet w T),
         HasFDerivWithinAt f (J z) (convexHull ℝ (histSet w T)) z) →
@@ -292,8 +275,8 @@ theorem predictive_memory {β : ℝ} (hβ0 : 0 < β) (hβ1 : β < 1) (w : ℕ �
         ‖J a - J b‖ ≤ M * ‖a - b‖) →
       ‖f (ema β w T) - predAvg β f w T‖ ≤ M * histMin β w T ∧
         M * histMin β w T
-          = M * ((1 - β) * ∑ t ∈ range T,
-              β ^ (T - t) * phi (ContinuousLinearMap.id ℝ E) w t (ema β w t))) ∧
+          = M * ∑ t ∈ range T, (1 - β t) * retProd β t T
+              * phi (ContinuousLinearMap.id ℝ E) w t (ema β w t)) ∧
     (∀ M : ℝ, 0 ≤ M →
       (∀ z : E, HasFDerivAt (sqModel M) (sqModelJac M z) z) ∧
       (∀ a b : E, ‖sqModelJac M a - sqModelJac M b‖ ≤ M * ‖a - b‖) ∧
@@ -305,17 +288,22 @@ theorem predictive_memory {β : ℝ} (hβ0 : 0 < β) (hβ1 : β < 1) (w : ℕ �
       (∀ t < T, ∀ a ∈ segment ℝ (ema β w t) (w (t + 1)),
         ∀ b ∈ segment ℝ (ema β w t) (w (t + 1)), ‖J a - J b‖ ≤ M t * ‖a - b‖) →
       ‖predAvg β f w T - f (ema β w T)‖
-        ≤ (1 - β) * ∑ t ∈ range T,
-            β ^ (T - t) * M t * phi (ContinuousLinearMap.id ℝ E) w t (ema β w t)) ∧
+        ≤ ∑ t ∈ range T, (1 - β t) * retProd β t T * M t
+            * phi (ContinuousLinearMap.id ℝ E) w t (ema β w t)) ∧
     (∀ M : ℝ, 0 ≤ M →
       ‖predAvg β (sqModel M) w T - sqModel M (ema β w T)‖
-        = (1 - β) * ∑ t ∈ range T,
-            β ^ (T - t) * M * phi (ContinuousLinearMap.id ℝ E) w t (ema β w t)) :=
-  ⟨fun _ _ _ hf hJ => predictive_memory_global hβ0.le hβ1.le w T hf hJ,
-    fun _ hM => let h := predictive_memory_sharp hβ0.le hβ1.le w T hM; ⟨h.1, h.2.1, h.2.2.2⟩,
+        = ∑ t ∈ range T, (1 - β t) * retProd β t T * M
+            * phi (ContinuousLinearMap.id ℝ E) w t (ema β w t)) :=
+  ⟨fun _ _ _ hf hJ =>
+      predictive_memory_global (fun k => (hβ0 k).le) (fun k => (hβ1 k).le) w T hf hJ,
+    fun _ hM =>
+      let h := predictive_memory_sharp (fun k => (hβ0 k).le) (fun k => (hβ1 k).le) w T hM
+      ⟨h.1, h.2.1, h.2.2.2⟩,
     fun A b => predictive_memory_affine β w T A b,
-    fun _ _ _ hf hJ => predictive_memory_local hβ0.le hβ1.le w T hf hJ,
-    fun _ hM => predictive_memory_local_sharp hβ0.le hβ1.le w T hM⟩
+    fun _ _ _ hf hJ =>
+      predictive_memory_local (fun k => (hβ0 k).le) (fun k => (hβ1 k).le) w T hf hJ,
+    fun _ hM =>
+      predictive_memory_local_sharp (fun k => (hβ0 k).le) (fun k => (hβ1 k).le) w T hM⟩
 
 end
 

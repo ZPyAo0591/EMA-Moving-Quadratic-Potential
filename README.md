@@ -17,7 +17,7 @@
 
 ## 🧩 Library Organization
 
-The project contains 101 Lean source files, organized in four main directories:
+The project contains 98 Lean source files, organized in four main directories:
 
 - **[`EMA/`](EMA/)**: Main formalization of the paper's results and supporting lemmas, including the high-probability bounds of Theorem D.7.
 - **[`External/`](External/)**: Formalization of cited external results. [`NguyenCung2026/`](External/NguyenCung2026/README.md) proves the real-valued specialization of Theorem 1 and Corollary 6 of Nguyen-Cung & Nguyen (2026), *Algorithmic Stability I: Concentration in Hilbert Space*, together with its supporting lemmas.

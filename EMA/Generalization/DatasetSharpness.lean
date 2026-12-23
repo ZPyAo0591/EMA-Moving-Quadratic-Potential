@@ -1,14 +1,14 @@
 /-
 Optimality clauses of `thm:dataset_memory` ("Both constants are optimal"; the order-`k` constant
-`1/k` is optimal).
+`1/k` is optimal) for general deterministic schedules `β : ℕ → ℝ`.
 
 The paper's example: independent symmetric signs `Z_i` and `w_t = a_t ∏_{i∈J} Z_i v` with `J ≠ ∅`,
 `‖v‖ = 1`, `(a_t)` nonconstant with `a_0 = 0`. Here `𝒵 = Bool` with the uniform law (`signLaw`),
 `sg true = 1`, `sg false = -1`, `v = 1 ∈ ℝ`, and `a_t = G·[t ≥ 1]`, so that `|w_{t+1} - w_t| ≤ G`
-for any prescribed `G > 0` (the paper's "scaling `(a_t)` enforces any positive update bound").
+for any prescribed `G > 0`.
 
-* `sign_example` : for every `N`, nonempty `J ⊆ {1..N}`, `0 < β < 1`, `T ≥ 1`, `G > 0`, the history
-  is square integrable, depends only on the coordinates in `J`, has updates bounded by `G`,
+* `sign_example` : for every `N`, nonempty `J ⊆ {1..N}`, `0 < β_t < 1`, `T ≥ 1`, `G > 0`, the
+  history is square integrable, depends only on the coordinates in `J`, has updates bounded by `G`,
   a strictly positive variance reduction, and `∑_i Ψ_{T,i} = |J| (∑_t q_{T,t} V_t - Ṽ_T)`.
 * `dataset_memory_upper_sharp` (`J = {i}`), `dataset_memory_lower_sharp` (`J = univ`),
   `dataset_memory_order_sharp` (`|J| = k`).
@@ -68,7 +68,7 @@ lemma integral_charJ {J : Finset (Fin N)} (hJ : J.Nonempty) :
   refine prod_eq_zero (mem_univ i) ?_
   simp only [hi, if_true, integral_sg]
 
-lemma measurable_of_bool {β : Type*} [MeasurableSpace β] (f : (Fin N → Bool) → β) :
+lemma measurable_of_bool {α : Type*} [MeasurableSpace α] (f : (Fin N → Bool) → α) :
     Measurable f := measurable_of_countable f
 
 /-- The paper's step sequence: `a_0 = 0`, `a_t = G` for `t ≥ 1`. -/
@@ -84,7 +84,7 @@ lemma memLp_signHist (G : ℝ) (J : Finset (Fin N)) (t : ℕ) :
     (Filter.Eventually.of_forall fun S => ?_)
   rw [signHist, Real.norm_eq_abs, abs_mul, abs_charJ, mul_one]
 
-lemma centred_signHist (β G : ℝ) (J : Finset (Fin N)) (T t : ℕ) (S : Fin N → Bool) :
+lemma centred_signHist (β : ℕ → ℝ) (G : ℝ) (J : Finset (Fin N)) (T t : ℕ) (S : Fin N → Bool) :
     centred β (signHist G J) T t S = (stepSeq G t - ema β (stepSeq G) T) * charJ J S := by
   simp only [centred, signHist, ema_eq_weighted, smul_eq_mul]
   rw [sub_mul, sum_mul]
@@ -138,14 +138,18 @@ lemma integral_charJ_replace_sq (J : Finset (Fin N)) (i : Fin N) :
         rw [Function.update_of_ne hji]
     simp [this]
 
-lemma stepSeq_histMin_pos {β G : ℝ} (hβ0 : 0 < β) (hβ1 : β < 1) (hG : 0 < G) {T : ℕ}
-    (hT : 1 ≤ T) :
+lemma stepSeq_histMin_pos {β : ℕ → ℝ} (hβ0 : ∀ t, 0 < β t) (hβ1 : ∀ t, β t < 1)
+    {G : ℝ} (hG : 0 < G) {T : ℕ} (hT : 1 ≤ T) :
     0 < ∑ t ∈ range (T + 1), weight β T t * (stepSeq G t - ema β (stepSeq G) T) ^ 2 := by
   set m := ema β (stepSeq G) T
-  have hq : ∀ t, 0 ≤ weight β T t := weight_nonneg hβ0.le hβ1.le T
-  have hq0 : 0 < weight β T 0 := by simp [weight]; positivity
+  have hq : ∀ t, 0 ≤ weight β T t :=
+    weight_nonneg (fun t => (hβ0 t).le) (fun t => (hβ1 t).le) T
+  have hq0 : 0 < weight β T 0 := by
+    rw [weight_zero_right]
+    exact retProd_pos hβ0 0 T
   have hqT : 0 < weight β T T := by
-    simp [weight, show T ≠ 0 by omega]; linarith
+    simp [weight, show T ≠ 0 by omega]
+    linarith [hβ1 (T - 1)]
   have hsub : ({0, T} : Finset ℕ) ⊆ range (T + 1) := by
     intro t ht; simp at ht; rcases ht with rfl | rfl <;> simp
   have hle := sum_le_sum_of_subset_of_nonneg (f := fun t => weight β T t * (stepSeq G t - m) ^ 2)
@@ -162,8 +166,8 @@ lemma stepSeq_histMin_pos {β G : ℝ} (hβ0 : 0 < β) (hβ1 : β < 1) (hG : 0 <
   linarith
 
 /-- The sign example of `thm:dataset_memory`. -/
-theorem sign_example {β : ℝ} (hβ0 : 0 < β) (hβ1 : β < 1) {T : ℕ} (hT : 1 ≤ T) {G : ℝ}
-    (hG : 0 < G) {J : Finset (Fin N)} (hJ : J.Nonempty) :
+theorem sign_example {β : ℕ → ℝ} (hβ0 : ∀ t, 0 < β t) (hβ1 : ∀ t, β t < 1) {T : ℕ} (hT : 1 ≤ T)
+    {G : ℝ} (hG : 0 < G) {J : Finset (Fin N)} (hJ : J.Nonempty) :
     (∀ t, MemLp (signHist G J t) 2 (dataLaw signLaw N)) ∧
     (∀ t S, |signHist G J (t + 1) S - signHist G J t S| ≤ G) ∧
     (∀ t (S S' : Fin N → Bool), (∀ j ∈ J, S j = S' j) → signHist G J t S = signHist G J t S') ∧
@@ -221,8 +225,8 @@ theorem sign_example {β : ℝ} (hβ0 : 0 < β) (hβ1 : β < 1) {T : ℕ} (hT : 
 
 /-- The upper constant `1` in `eq:dataset_memory` is optimal: equality
 `∑_t q V_t - Ṽ_T = ∑_i Ψ_{T,i} > 0` for a history depending on one coordinate. -/
-theorem dataset_memory_upper_sharp {β : ℝ} (hβ0 : 0 < β) (hβ1 : β < 1) {T : ℕ} (hT : 1 ≤ T)
-    {G : ℝ} (hG : 0 < G) (i : Fin N) :
+theorem dataset_memory_upper_sharp {β : ℕ → ℝ} (hβ0 : ∀ t, 0 < β t) (hβ1 : ∀ t, β t < 1)
+    {T : ℕ} (hT : 1 ≤ T) {G : ℝ} (hG : 0 < G) (i : Fin N) :
     (∀ t S, |signHist G {i} (t + 1) S - signHist G {i} t S| ≤ G) ∧
     0 < varReduction signLaw β (signHist G {i}) T ∧
     varReduction signLaw β (signHist G {i}) T = ∑ j, psiSingle signLaw β (signHist G {i}) T j := by
@@ -232,8 +236,8 @@ theorem dataset_memory_upper_sharp {β : ℝ} (hβ0 : 0 < β) (hβ1 : β < 1) {T
 
 /-- The lower constant `1/N` in `eq:dataset_memory` is optimal: equality
 `N⁻¹ ∑_i Ψ_{T,i} = ∑_t q V_t - Ṽ_T > 0` for a history depending on all `N ≥ 1` coordinates. -/
-theorem dataset_memory_lower_sharp [NeZero N] {β : ℝ} (hβ0 : 0 < β) (hβ1 : β < 1) {T : ℕ}
-    (hT : 1 ≤ T) {G : ℝ} (hG : 0 < G) :
+theorem dataset_memory_lower_sharp [NeZero N] {β : ℕ → ℝ} (hβ0 : ∀ t, 0 < β t)
+    (hβ1 : ∀ t, β t < 1) {T : ℕ} (hT : 1 ≤ T) {G : ℝ} (hG : 0 < G) :
     (∀ t S, |signHist G (univ : Finset (Fin N)) (t + 1) S
       - signHist G (univ : Finset (Fin N)) t S| ≤ G) ∧
     0 < varReduction signLaw β (signHist G (univ : Finset (Fin N))) T ∧
@@ -247,8 +251,8 @@ theorem dataset_memory_lower_sharp [NeZero N] {β : ℝ} (hβ0 : 0 < β) (hβ1 :
 /-- The order-`k` constant `1/k` of `dataset_memory_order` is optimal: for `1 ≤ k ≤ N` a history
 of order exactly `k` (it depends only on `k` coordinates) attains
 `k⁻¹ ∑_i Ψ_{T,i} = ∑_t q V_t - Ṽ_T > 0`, and it satisfies the order-`≤ k` hypothesis. -/
-theorem dataset_memory_order_sharp {β : ℝ} (hβ0 : 0 < β) (hβ1 : β < 1) {T : ℕ} (hT : 1 ≤ T)
-    {G : ℝ} (hG : 0 < G) {k : ℕ} (hk : 1 ≤ k) (hkN : k ≤ N) :
+theorem dataset_memory_order_sharp {β : ℕ → ℝ} (hβ0 : ∀ t, 0 < β t) (hβ1 : ∀ t, β t < 1)
+    {T : ℕ} (hT : 1 ≤ T) {G : ℝ} (hG : 0 < G) {k : ℕ} (hk : 1 ≤ k) (hkN : k ≤ N) :
     ∃ J : Finset (Fin N), J.card = k ∧
       (∀ t ≤ T, ∃ f : Finset (Fin N) → (Fin N → Bool) → ℝ,
         (∀ A, MemLp (f A) 2 (dataLaw signLaw N)) ∧

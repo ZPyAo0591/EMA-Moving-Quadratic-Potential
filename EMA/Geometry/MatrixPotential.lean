@@ -1,17 +1,6 @@
 /-
-Historical covariance in Proposition B.2 in matrix form on `ℝ^d = EuclideanSpace ℝ (Fin d)`.
-
-The paper takes symmetric `H ∈ ℝ^{d×d}` and writes
-`Q_T(z;H) = ∑_{t=0}^T q_{T,t} φ_{t-1}(z;H)`, `φ_{t-1}(z;H) = ½ (z - w_t)ᵀ H (z - w_t)`.
-Here `histPotMat` is that expression with `Matrix.dotProduct` and `Matrix.mulVec`, `tr` is
-`Matrix.trace`, `H ⪰ 0` is `Matrix.PosSemidef`, symmetric is `Matrix.IsSymm`, and
-`ker H = {k | H k = 0}`.
-
-* `quadratic_identity_matrix` : `eq:quadratic_identity` (holds for every square `H`).
-* `historical_covariance_matrix` : all four clauses of the lemma.
-
-The proofs use `EMA.weighted_covariance_matrix`.
-
+Historical covariance in Proposition B.2 in matrix form on `ℝ^d = EuclideanSpace ℝ (Fin d)`
+for a general deterministic schedule `β : ℕ → ℝ`.
 -/
 import EMA.Geometry.MatrixForm
 import EMA.Auxiliary.WeightedMomentsMatrix
@@ -25,8 +14,8 @@ noncomputable section
 
 variable {d : ℕ}
 
-/-- `Q_T(z;H) = ∑_{t=0}^T q_{T,t} · ½ (z - w_t)ᵀ H (z - w_t)` for a matrix `H`. -/
-def histPotMat (β : ℝ) (H : Matrix (Fin d) (Fin d) ℝ) (w : ℕ → EuclideanSpace ℝ (Fin d))
+/-- `Q_T(z; H) = ∑_{t=0}^T q_{T,t} · ½ (z - w_t)ᵀ H (z - w_t)` for a matrix `H`. -/
+def histPotMat (β : ℕ → ℝ) (H : Matrix (Fin d) (Fin d) ℝ) (w : ℕ → EuclideanSpace ℝ (Fin d))
     (T : ℕ) (z : EuclideanSpace ℝ (Fin d)) : ℝ :=
   ∑ t ∈ range (T + 1), weight β T t * ((1 / 2) * (⇑(z - w t) ⬝ᵥ (H *ᵥ ⇑(z - w t))))
 
@@ -40,9 +29,8 @@ lemma quad_sub_comm (H : Matrix (Fin d) (Fin d) ℝ) (x z : EuclideanSpace ℝ (
   rw [this, Matrix.mulVec_neg, neg_dotProduct, dotProduct_neg, neg_neg]
 
 /-- **`eq:quadratic_identity`, matrix form**:
-`Q_T(z;H) = ½ tr(H Σ_T) + ½ (z - w̃_T)ᵀ H (z - w̃_T)` for every `H ∈ ℝ^{d×d}`, every `β`,
-every sequence `w` and every `T ≥ 0`. -/
-theorem quadratic_identity_matrix (β : ℝ) (H : Matrix (Fin d) (Fin d) ℝ)
+`Q_T(z; H) = ½ tr(H Σ_T) + ½ (z - w̃_T)ᵀ H (z - w̃_T)`. -/
+theorem quadratic_identity_matrix (β : ℕ → ℝ) (H : Matrix (Fin d) (Fin d) ℝ)
     (w : ℕ → EuclideanSpace ℝ (Fin d)) (T : ℕ) (z : EuclideanSpace ℝ (Fin d)) :
     histPotMat β H w T z
       = (1 / 2) * (H * histCovMat β w T).trace
@@ -72,17 +60,12 @@ lemma isHermitian_of_isSymm {H : Matrix (Fin d) (Fin d) ℝ} (hH : H.IsSymm) : H
   rw [Matrix.conjTranspose_eq_transpose_of_trivial]
   exact hH
 
-/-- **Proposition B.2, historical covariance in matrix form** on `ℝ^d`. Hypotheses: `0 < β < 1`, any
-sequence `w` (in particular the online trajectory), `T ≥ 0`. Clauses:
-(1) `eq:geometry_tracking`: `Σ_T = (1-β)/β ∑_{t=1}^T β^{T-t} (w̃_t - w_t)(w̃_t - w_t)ᵀ`;
-(2) `eq:quadratic_identity` for every symmetric `H ∈ ℝ^{d×d}` and every `z`;
-(3) if `H` is symmetric and `H ⪰ 0`, then `argmin_z Q_T(z;H) = w̃_T + ker H` and
-`min_z Q_T(z;H) = ½ tr(H Σ_T)` (attained);
-(4) otherwise (`H` symmetric, not `⪰ 0`), `Q_T(·;H)` is unbounded below, i.e. `inf = -∞`. -/
-theorem historical_covariance_matrix {β : ℝ} (hβ0 : 0 < β) (_hβ1 : β < 1)
+/-- **Proposition B.2, historical covariance in matrix form** on `ℝ^d`
+for a general deterministic schedule `β_t ∈ (0, 1)`. -/
+theorem historical_covariance_matrix {β : ℕ → ℝ} (hβ0 : ∀ k, 0 < β k) (_hβ1 : ∀ k, β k < 1)
     (w : ℕ → EuclideanSpace ℝ (Fin d)) (T : ℕ) :
-    histCovMat β w T = ((1 - β) / β) • ∑ t ∈ Icc 1 T,
-      β ^ (T - t) • Matrix.vecMulVec (⇑(lag β w t)) (⇑(lag β w t)) ∧
+    histCovMat β w T = ∑ t ∈ range T,
+      lagWeight β T t • Matrix.vecMulVec (⇑(lag β w (t + 1))) (⇑(lag β w (t + 1))) ∧
     (∀ H : Matrix (Fin d) (Fin d) ℝ, H.IsSymm → ∀ z,
       histPotMat β H w T z
         = (1 / 2) * (H * histCovMat β w T).trace
@@ -93,7 +76,8 @@ theorem historical_covariance_matrix {β : ℝ} (hβ0 : 0 < β) (_hβ1 : β < 1)
         IsLeast (Set.range (histPotMat β H w T)) ((1 / 2) * (H * histCovMat β w T).trace)) ∧
     (∀ H : Matrix (Fin d) (Fin d) ℝ, H.IsSymm → ¬ H.PosSemidef →
       ¬ BddBelow (Set.range (histPotMat β H w T))) := by
-  refine ⟨geometry_tracking_matrix hβ0.ne' w T, fun H _ z => quadratic_identity_matrix β H w T z,
+  refine ⟨geometry_tracking_matrix (fun k => (hβ0 k).ne') w T,
+    fun H _ z => quadratic_identity_matrix β H w T z,
     fun H _ hpsd => ?_, fun H hH hnot => ?_⟩
   · have hpos : ∀ x : Fin d → ℝ, 0 ≤ x ⬝ᵥ (H *ᵥ x) := fun x => by
       have := (Matrix.posSemidef_iff_dotProduct_mulVec.mp hpsd).2 x
@@ -119,8 +103,7 @@ theorem historical_covariance_matrix {β : ℝ} (hβ0 : 0 < β) (_hβ1 : β < 1)
     · rintro ⟨k, hk, rfl⟩ y
       rw [hQ, add_sub_cancel_left, hk, dotProduct_zero, mul_zero, add_zero]
       exact hle y
-  · -- a direction of negative curvature
-    obtain ⟨x, hx⟩ : ∃ x : Fin d → ℝ, x ⬝ᵥ (H *ᵥ x) < 0 := by
+  · obtain ⟨x, hx⟩ : ∃ x : Fin d → ℝ, x ⬝ᵥ (H *ᵥ x) < 0 := by
       by_contra hcon
       simp only [not_exists, not_lt] at hcon
       exact hnot (Matrix.posSemidef_iff_dotProduct_mulVec.mpr
