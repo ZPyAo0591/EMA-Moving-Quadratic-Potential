@@ -4,7 +4,7 @@ from .classification import VGG, vgg11, vgg11_bn, vgg13, vgg13_bn, vgg16, vgg16_
 from .classification import ViT_B, ViT_H, ViT_L, ViT_S, ViT_Tiny, VisionTransformer
 from .factory import build_model, checkpoint_model_config
 from .generation import DiT, DiT_B, DiT_L, DiT_S, DiT_XL
-from .generation import UNet, UNet_32, UNet_64, UNet_128, UNet_256
+from .generation import UNet, UNet_28, UNet_32, UNet_64, UNet_128, UNet_256
 from .language import LSTM, LSTM200, LSTM650, LSTM1500
 
 __all__ = [
@@ -13,7 +13,7 @@ __all__ = [
     "DenseNet", "DenseNet121", "DenseNet121K12", "DenseNet161", "DenseNet169", "DenseNet201",
     "VGG", "vgg11", "vgg11_bn", "vgg13", "vgg13_bn", "vgg16", "vgg16_bn", "vgg19", "vgg19_bn",
     "VisionTransformer", "ViT_Tiny", "ViT_S", "ViT_B", "ViT_L", "ViT_H",
-    "UNet", "UNet_32", "UNet_64", "UNet_128", "UNet_256",
+    "UNet", "UNet_28", "UNet_32", "UNet_64", "UNet_128", "UNet_256",
     "DiT", "DiT_S", "DiT_B", "DiT_L", "DiT_XL",
     "LSTM", "LSTM200", "LSTM650", "LSTM1500",
     "build_model", "checkpoint_model_config",

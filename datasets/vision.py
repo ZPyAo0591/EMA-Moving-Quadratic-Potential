@@ -21,7 +21,7 @@ def image_transform(args, training, *, dataset_name=None):
         if args.task == "classification":
             pipeline.append(transforms.RandomCrop(image_size, padding=4))
         pipeline.append(transforms.RandomHorizontalFlip())
-    input_size = getattr(args, "input_size", None)
+    input_size = getattr(args, "input_size", args.image_size)
     if input_size is not None and input_size != image_size:
         pipeline.append(transforms.Resize((input_size, input_size)))
     return transforms.Compose([*pipeline, transforms.ToTensor(), transforms.Normalize(mean, std)])
@@ -51,12 +51,12 @@ def build_image_loaders(args, device, train_generator, *, dataset_name=None):
     test_loader = image_loader(args, test_set, device, eval_generator)
 
     probe = None
-    if args.probe_size:
+    if getattr(args, "probe_size", 0):
         images, labels = zip(*(test_set[i] for i in range(min(args.probe_size, len(test_set)))))
         probe = torch.stack(images).to(device), torch.tensor(labels, device=device)
 
     _, channels, image_size, num_classes, _, _ = IMAGE_DATASETS[dataset_name]
-    return train_loader, None, test_loader, probe, channels, getattr(args, "input_size", None) or image_size, num_classes
+    return train_loader, None, test_loader, probe, channels, getattr(args, "input_size", args.image_size) or image_size, num_classes
 
 
 def build_image_eval_loader(args, split, device, *, dataset_name=None):
@@ -67,7 +67,7 @@ def build_image_eval_loader(args, split, device, *, dataset_name=None):
     dataset = open_image_split(args, "test", transform, dataset_name=dataset_name)
     generator = torch.Generator().manual_seed(args.seed)
     _, channels, image_size, num_classes, _, _ = IMAGE_DATASETS[dataset_name]
-    return image_loader(args, dataset, device, generator), channels, getattr(args, "input_size", None) or image_size, num_classes
+    return image_loader(args, dataset, device, generator), channels, getattr(args, "input_size", args.image_size) or image_size, num_classes
 
 
 class ReferenceImages(Dataset):

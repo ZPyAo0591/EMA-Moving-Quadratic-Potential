@@ -13,3 +13,6 @@ pillow>=10.0.0
 numpy>=1.23.0
 PyYAML>=6,<7
 tqdm>=4.66.3,<5
+scipy>=1.10
+matplotlib>=3.8
+ipykernel>=6

@@ -26,10 +26,25 @@ class Evaluator:
             with torch.random.fork_rng(devices=[]):
                 self._fid = FrechetInceptionDistance(
                     feature=2048,
+                    normalize=False,
                     reset_real_features=False,
                     antialias=False,
                     sync_on_compute=False,
                 ).to(device)
+
+    def prepare_fid_reference(self, loader, path, *, dataset, image_size):
+        """Load or compute the full clean training-split reference once."""
+        from .fid_cache import load_reference, reference_protocol, save_reference
+
+        self._check_task("generation")
+        protocol = reference_protocol(dataset, image_size, len(loader.dataset))
+        if load_reference(self._fid, path, protocol):
+            print(f"FID reference loaded: {path}")
+            return
+        for images in loader:
+            self.update_fid(images, real=True)
+        save_reference(self._fid, path, protocol)
+        print(f"FID reference saved: {path}")
 
     @torch.no_grad()
     def update_classification(self, logits, targets):

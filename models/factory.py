@@ -85,7 +85,8 @@ def dit_config(args):
 def checkpoint_model_config(config):
     name = canonical_model_name(config["model"])
     defaults = dit_config(SimpleNamespace(model=name))
-    return {**defaults, "vit_patch_size": 4, "dit_patch_size": 4, **config, "model": name}
+    return {**defaults, "vit_patch_size": config.get("patch_size", 4),
+            "dit_patch_size": config.get("patch_size", 4), **config, "model": name}
 
 
 def build_model(args, channels, num_classes, image_size=None):
@@ -97,7 +98,7 @@ def build_model(args, channels, num_classes, image_size=None):
                                      drop_label_prob=getattr(args, "drop_label_prob", 0.1) if class_cond else 0.0, **image_args)
     if name in _DIT_FACTORIES:
         model_args = {
-            "in_channels": channels, "patch_size": getattr(args, "dit_patch_size", 2),
+            "in_channels": channels, "patch_size": getattr(args, "dit_patch_size", getattr(args, "patch_size", 2)),
             "num_classes": num_classes if getattr(args, "class_cond", False) else 1,
             "class_dropout_prob": getattr(args, "drop_label_prob", 0.1) if getattr(args, "class_cond", False) else 0.0,
             **image_args,
@@ -129,7 +130,7 @@ def build_model(args, channels, num_classes, image_size=None):
         return _INPUT_SIZE_MODELS[name](image_size=image_size, in_channels=channels, num_classes=num_classes)
     if name in VIT_VARIANTS:
         return VIT_VARIANTS[name](
-            image_size=image_size, in_channels=channels, num_classes=num_classes, patch_size=getattr(args, "vit_patch_size", 2),
+            image_size=image_size, in_channels=channels, num_classes=num_classes, patch_size=getattr(args, "vit_patch_size", getattr(args, "patch_size", 2)),
         )
     if name in _CNN_MODELS:
         return _CNN_MODELS[name](num_classes=num_classes, in_channels=channels)

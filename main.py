@@ -5,13 +5,13 @@ from pathlib import Path
 
 import torch
 import torch.distributed as dist
-import yaml
 from torch.nn.parallel import DistributedDataParallel as DDP
 from torch.utils.data import DataLoader, DistributedSampler
 from tqdm import tqdm
 
 from datasets.data_loader import ReferenceImages, load_dataset
 from evaluations.evaluator import Evaluator
+from evaluations.fid_cache import default_ref_batch
 from models.factory import MODEL_CONSTRUCTORS, TASK_MODELS
 from optimizers.optimizer import create_optimizer
 from optimizers.scheduler import build_schedulers
@@ -21,7 +21,7 @@ from tools.flow_matching import FlowMatching
 from tools.losses import Loss
 from tools.trainer import Trainer
 from tools.utils import (eval_metrics, generate_logdir, load_checkpoint, metrics_row, read_metrics,
-                         resume_training, save_checkpoints, save_samples, set_random_seed, str2bool,
+                         resume_training, save_checkpoints, save_config, save_samples, set_random_seed, str2bool,
                          unwrap_model, update_best_metrics, write_metrics)
 
 
@@ -50,7 +50,7 @@ def parse_args(argv=None):
     parser.add_argument("--num_classes", type=int, default=10, help="Number of image classes")
 
     # ViT and DiT
-    parser.add_argument("--patch_size", type=int, default=4, help="Patch size for ViT and DiT")
+    parser.add_argument("--patch_size", type=int, default=None, help="Patch size (default: 2 for DiT, 4 for ViT)")
 
     # Conditional generation (UNet and DiT)
     parser.add_argument("--class_cond", default=False, type=str2bool, help="Set class_cond to enable class-conditional generation.")
@@ -101,16 +101,27 @@ def parse_args(argv=None):
     # Evaluation, logging, and checkpoints
     parser.add_argument("--eval_every", type=int, default=None, help="Evaluate every N epochs (0 disables periodic evaluation)")
     parser.add_argument("--num_samples", type=int, default=50_000, help="Number of generated images for FID")
-    parser.add_argument("--logdir", default="./logs", help="Root directory for run logs")
+    parser.add_argument("--ref_batch", type=str, default=None, help="FID reference NPZ cache (auto: dataset-specific path under ./reference_batches)")
+    parser.add_argument("--logdir", default="./results", help="Root directory for run logs")
     parser.add_argument("--resume", default=None, help="Checkpoint for resuming training or evaluation")
     parser.add_argument("--save_every", type=int, default=0, help="Keep numbered checkpoints every N epochs")
     parser.add_argument("--save_best", type=str2bool, default=True, help="Save best classification and language checkpoints")
 
     args = parser.parse_args(argv)
+    if args.patch_size is None:
+        args.patch_size = 2 if args.model.startswith("dit_") else 4
+    if args.model.startswith(("dit_", "vit_")) and (
+            args.patch_size < 1 or args.image_size < 1 or args.image_size % args.patch_size):
+        parser.error("--patch_size must be positive and divide --image_size")
     if args.eval_every is None:
         args.eval_every = 0 if args.task == "generation" else 1
     if args.task == "generation":
         args.save_best = False
+        if args.ref_batch is None:
+            args.ref_batch = default_ref_batch(args.dataset, args.image_size)
+        if args.eval and (not args.train or args.eval_every > 0):
+            if args.num_samples < 2 or args.sample_size < 1 or args.sample_steps < 1:
+                parser.error("FID requires >=2 samples and positive sampling batch/steps")
     if min(args.eval_every, args.save_every, args.sample_freq) < 0:
         parser.error("Evaluation and saving intervals must be nonnegative")
     if any(not 0 <= decay < 1 for decay in args.ema_decay) or len(set(args.ema_decay)) != len(args.ema_decay):
@@ -119,8 +130,6 @@ def parse_args(argv=None):
 
 
 def build_dataset(args, device):
-    args.probe_size = 0
-    args.input_size = args.image_size
     if not dist_util.is_main_process():
         dist_util.dist_barrier()
     generator = torch.Generator().manual_seed(torch.initial_seed())
@@ -308,7 +317,6 @@ def init(args):
     criterion = Loss(args.loss, args.label_smoothing, task=args.task, flow_matching=flow_matching, class_cond=args.class_cond)
 
     args.world_size = dist.get_world_size() if args.parallel else 1
-    args.flow_time_direction = "data_to_noise" if flow_matching is not None else None
     if args.resume:
         args.logdir = str(Path(args.resume).resolve().parent.parent)
     else:
@@ -336,14 +344,16 @@ def init(args):
     if dist_util.is_main_process() and fid_enabled:
         fid_evaluator = Evaluator("generation", device=device)
         reference = ReferenceImages(args.dataset, args.data_dir, "train", image_size=args.image_size)
-        for images in DataLoader(reference, batch_size=args.batch_size, num_workers=args.num_workers):
-            fid_evaluator.update_fid(images, real=True)
+        reference_loader = DataLoader(reference, batch_size=args.batch_size,
+                                      num_workers=args.num_workers,
+                                      generator=torch.Generator().manual_seed(0))
+        fid_evaluator.prepare_fid_reference(reference_loader, args.ref_batch,
+                                            dataset=args.dataset, image_size=args.image_size)
     if fid_group is not None:
         dist.barrier(group=fid_group)
 
     if args.resume and args.train and dist_util.is_main_process():
-        with open(Path(args.logdir) / "config.yaml", "w", encoding="utf-8") as f:
-            yaml.safe_dump(dict(vars(args), precision=precision), f, sort_keys=False)
+        save_config(args, precision=precision)
 
     return dict(device=device, model=model, ema_models=ema_models, predictors=predictors, checkpoint=checkpoint, criterion=criterion,
                 flow_matching=flow_matching, train_loader=train_loader, val_loader=val_loader, test_loader=test_loader,

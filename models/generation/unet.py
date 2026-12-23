@@ -185,6 +185,10 @@ def _unet_at_size(size, **kwargs):
     return UNet(image_size=size, **kwargs)
 
 
+def UNet_28(**kwargs):
+    return _unet_at_size(28, channel_mult=(1, 2, 2), attention_levels=(1, 2), **kwargs)
+
+
 def UNet_32(**kwargs):
     return _unet_at_size(32, channel_mult=(1, 2, 2, 2), attention_levels=(1, 2), **kwargs)
 
@@ -201,8 +205,8 @@ def UNet_256(**kwargs):
     return _unet_at_size(256, channel_mult=(1, 1, 1, 1, 2, 2, 2), attention_levels=(4, 5), **kwargs)
 
 
-UNet32, UNet64, UNet128, UNet256 = UNet_32, UNet_64, UNet_128, UNet_256
-UNet_models = {"UNet-32": UNet_32, "UNet-64": UNet_64, "UNet-128": UNet_128, "UNet-256": UNet_256}
+UNet28, UNet32, UNet64, UNet128, UNet256 = UNet_28, UNet_32, UNet_64, UNet_128, UNet_256
+UNet_models = {"UNet-28": UNet_28, "UNet-32": UNet_32, "UNet-64": UNet_64, "UNet-128": UNet_128, "UNet-256": UNet_256}
 
 
 if __name__ == "__main__":

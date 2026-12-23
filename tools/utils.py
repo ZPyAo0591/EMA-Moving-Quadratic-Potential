@@ -1,5 +1,6 @@
 import argparse
 import csv
+import hashlib
 import math
 import random
 from datetime import datetime
@@ -23,20 +24,43 @@ def str2bool(v):
     raise argparse.ArgumentTypeError("Boolean value expected.")
 
 
+def save_config(args, *, precision=None):
+    path = Path(args.logdir) / "config.yaml"
+    config = dict(vars(args))
+    if precision is not None:
+        config["precision"] = precision
+    if path.is_file():
+        previous = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        if "timestamp" in previous:
+            config["timestamp"] = previous["timestamp"]
+    else:
+        config["timestamp"] = datetime.now().astimezone().isoformat(timespec="seconds")
+    with path.open("w", encoding="utf-8") as f:
+        yaml.safe_dump(config, f, sort_keys=False)
+
+
 def generate_logdir(args):
-    logdir = None
+    logdir, error = None, None
     if dist_util.is_main_process():
-        timestamp = datetime.now().strftime("%Y%m%d-%H%M%S-%f")
-        folder = Path(args.logdir) / args.task / f"{args.dataset}_{args.model}_{timestamp}"
-        logdir = str(folder.resolve())
-        args.logdir = logdir
-        folder.mkdir(parents=True, exist_ok=False)
-        with open(folder / "config.yaml", "w", encoding="utf-8") as f:
-            yaml.safe_dump(vars(args), f, sort_keys=False)
+        config = {k: v for k, v in vars(args).items()
+                  if k not in {"logdir", "resume", "timestamp"}}
+        digest = hashlib.sha256(yaml.safe_dump(config, sort_keys=True).encode("utf-8")).hexdigest()[:12]
+        name = f"{args.dataset}_{args.model}_{args.optim}_seed{args.seed}_{digest}"
+        folder = Path(args.logdir) / args.task / name
+        try:
+            folder.mkdir(parents=True, exist_ok=False)
+        except FileExistsError:
+            error = f"Run directory already exists: {folder.resolve()}. Use --resume, a different --logdir, or remove the old run explicitly."
+        else:
+            logdir = str(folder.resolve())
+            args.logdir = logdir
+            save_config(args)
     if args.parallel:
-        paths = [logdir]
-        dist.broadcast_object_list(paths, src=0)
-        logdir = paths[0]
+        result = [logdir, error]
+        dist.broadcast_object_list(result, src=0)
+        logdir, error = result
+    if error is not None:
+        raise FileExistsError(error)
     args.logdir = logdir
     return Path(logdir)
 
