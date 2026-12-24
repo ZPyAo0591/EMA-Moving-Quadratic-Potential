@@ -266,6 +266,174 @@ theorem expected_histMin_conditional [IsFiniteMeasure μ] (ℱ : Filtration ℕ 
   rw [integral_const_mul, hstep t]
   simp only [lag_eq_lagR]
 
+omit [CompleteSpace E] in
+private lemma integrable_inner_direction_sq {f : Ω → E} (hf : MemLp f 2 μ) (v : E) :
+    Integrable (fun ω => inner ℝ v (f ω) ^ 2) μ := by
+  have h : MemLp (fun ω => inner ℝ v (f ω)) 2 μ :=
+    hf.continuousLinearMap_comp (innerSL ℝ (E := E) v)
+  simpa only [Real.norm_eq_abs, sq_abs] using integrable_norm_sq_of_memLp h
+
+/-- Directional conditional Pythagoras, retaining the conditional mean of the
+original vector-valued update. -/
+theorem integral_direction_add_centered [IsFiniteMeasure μ] {m : MeasurableSpace Ω} (hm : m ≤ m₀)
+    {Z x : Ω → E} (hZ : MemLp Z 2 μ) (hZm : AEStronglyMeasurable[m] Z μ) (hx : MemLp x 2 μ)
+    (c : ℝ) (v : E) :
+    ∫ ω, inner ℝ v (Z ω + c • x ω) ^ 2 ∂μ
+      = ∫ ω, inner ℝ v (Z ω + c • μ[x | m] ω) ^ 2 ∂μ
+        + c ^ 2 * ∫ ω, inner ℝ v (x ω - μ[x | m] ω) ^ 2 ∂μ := by
+  have hc : MemLp (μ[x | m]) 2 μ := hx.condExp (by norm_num)
+  have hcm : AEStronglyMeasurable[m] (μ[x | m]) μ :=
+    stronglyMeasurable_condExp.aestronglyMeasurable
+  let A : Ω → E := fun ω => Z ω + c • μ[x | m] ω
+  let D : Ω → E := fun ω => x ω - μ[x | m] ω
+  have hA : MemLp A 2 μ := hZ.add (hc.const_smul c)
+  have hAm : AEStronglyMeasurable[m] A μ := hZm.add (hcm.const_smul c)
+  have hD : MemLp D 2 μ := hx.sub hc
+  have hR : MemLp (fun ω => outer v (A ω)) 2 μ := hA.continuousLinearMap_comp (outer v)
+  have hRm : AEStronglyMeasurable[m] (fun ω => outer v (A ω)) μ :=
+    (outer v).continuous.comp_aestronglyMeasurable hAm
+  have hcross : ∫ ω, inner ℝ v (A ω) * inner ℝ v (D ω) ∂μ = 0 := by
+    have h := integral_inner_centered hm hR hRm hx (μ := μ)
+    change (∫ ω, inner ℝ (outer v (A ω)) (D ω) ∂μ) = 0 at h
+    simpa only [outer_apply, real_inner_smul_left] using h
+  have i1 := integrable_inner_direction_sq hA v
+  have i2 := (integrable_inner_direction_sq hD v).const_mul (c ^ 2)
+  have i3 : Integrable (fun ω => (2 * c) * (inner ℝ v (A ω) * inner ℝ v (D ω))) μ := by
+    have h := (integrable_inner_of_memLp hR hD).const_mul (2 * c)
+    simpa only [outer_apply, real_inner_smul_left] using h
+  have hpt : (fun ω => inner ℝ v (Z ω + c • x ω) ^ 2) = fun ω =>
+      (inner ℝ v (A ω) ^ 2 + c ^ 2 * inner ℝ v (D ω) ^ 2)
+        + (2 * c) * (inner ℝ v (A ω) * inner ℝ v (D ω)) := by
+    funext ω
+    have he : Z ω + c • x ω = A ω + c • D ω := by
+      simp only [A, D, smul_sub]; abel
+    rw [he, inner_add_right, real_inner_smul_right]
+    ring
+  have hsplit₁ :
+      (∫ ω, (inner ℝ v (A ω) ^ 2 + c ^ 2 * inner ℝ v (D ω) ^ 2)
+        + (2 * c) * (inner ℝ v (A ω) * inner ℝ v (D ω)) ∂μ) =
+        (∫ ω, inner ℝ v (A ω) ^ 2 + c ^ 2 * inner ℝ v (D ω) ^ 2 ∂μ) +
+        (∫ ω, (2 * c) * (inner ℝ v (A ω) * inner ℝ v (D ω)) ∂μ) :=
+    integral_add (i1.add i2) i3
+  have hsplit₂ :
+      (∫ ω, inner ℝ v (A ω) ^ 2 + c ^ 2 * inner ℝ v (D ω) ^ 2 ∂μ) =
+        (∫ ω, inner ℝ v (A ω) ^ 2 ∂μ) +
+        (∫ ω, c ^ 2 * inner ℝ v (D ω) ^ 2 ∂μ) :=
+    integral_add i1 i2
+  rw [hpt, hsplit₁, hsplit₂]
+  simp only [integral_const_mul, hcross, mul_zero, add_zero] <;> rfl
+
+omit [CompleteSpace E] in
+/-- Directional pathwise form of the covariance recursion (C.23). -/
+theorem inner_histCov_lag_step {β : ℕ → ℝ} (hβ : ∀ t, β t ≠ 0) (w₀ : E)
+    (α : ℕ → ℝ) (u : ℕ → E) (T : ℕ) (v : E) :
+    inner ℝ v (histCov β (online w₀ α u) T v)
+      = ∑ t ∈ range T, (1 - β t) * retProd β t T *
+          inner ℝ v (lag β (online w₀ α u) t + α t • u t) ^ 2 := by
+  rw [inner_histCov_lag hβ]
+  refine sum_congr rfl fun t ht => ?_
+  rw [lag_online_succ, real_inner_smul_right, retProd_succ_left β (mem_range.mp ht)]
+  unfold lagWeight
+  field_simp [hβ t] <;> ring
+
+/-- C.23 in every direction: the expected covariance is the sum of the
+predictable outer-product term and the conditional innovation covariance term.
+The latter is written as an integrated squared residual (tower property). -/
+theorem expected_histCov_conditional_direction [IsFiniteMeasure μ] (ℱ : Filtration ℕ m₀) {β : ℕ → ℝ}
+    (hβ : ∀ t, β t ≠ 0) (w₀ : Ω → E) (α : ℕ → ℝ) {u : ℕ → Ω → E}
+    (hadapt : ∀ t, StronglyMeasurable[ℱ (t + 1)] (u t)) (hu : ∀ t, MemLp (u t) 2 μ)
+    (T : ℕ) (v : E) :
+    ∫ ω, inner ℝ v (histCov β (online (w₀ ω) α fun t => u t ω) T v) ∂μ
+      = ∑ t ∈ range T, (1 - β t) * retProd β t T *
+          (∫ ω, inner ℝ v (lagR β α u t ω + α t • μ[u t | ℱ t] ω) ^ 2 ∂μ
+            + α t ^ 2 * ∫ ω, inner ℝ v (u t ω - μ[u t | ℱ t] ω) ^ 2 ∂μ) := by
+  have hL : ∀ t, MemLp (lagR β α u t) 2 μ := memLp_lagR hu β α
+  have hint : ∀ t, Integrable (fun ω => (1 - β t) * retProd β t T *
+      inner ℝ v (lagR β α u t ω + α t • u t ω) ^ 2) μ := fun t =>
+    (integrable_inner_direction_sq ((hL t).add ((hu t).const_smul (α t))) v).const_mul _
+  have hpt : (fun ω => inner ℝ v (histCov β (online (w₀ ω) α fun t => u t ω) T v)) =
+      fun ω => ∑ t ∈ range T, (1 - β t) * retProd β t T *
+        inner ℝ v (lagR β α u t ω + α t • u t ω) ^ 2 := by
+    funext ω
+    rw [inner_histCov_lag_step hβ]
+    simp only [lag_eq_lagR]
+  rw [hpt, integral_finsetSum _ fun t _ => hint t]
+  refine sum_congr rfl fun t _ => ?_
+  rw [integral_const_mul, integral_direction_add_centered (ℱ.le t) (hL t)
+    (stronglyMeasurable_lagR ℱ hadapt β α t).aestronglyMeasurable (hu t) (α t) v]
+
+/-- C.14, Loewner lower bound in quadratic-form form, for every direction. -/
+theorem expected_histCov_noise_lower [IsFiniteMeasure μ] (ℱ : Filtration ℕ m₀) {β : ℕ → ℝ}
+    (hβ0 : ∀ t, 0 < β t) (hβ1 : ∀ t, β t < 1) (w₀ : Ω → E) (α : ℕ → ℝ)
+    {u : ℕ → Ω → E} (hadapt : ∀ t, StronglyMeasurable[ℱ (t + 1)] (u t))
+    (hu : ∀ t, MemLp (u t) 2 μ) (T : ℕ) (v : E) :
+    ∑ t ∈ range T, (1 - β t) * retProd β t T *
+        (α t ^ 2 * ∫ ω, inner ℝ v (u t ω - μ[u t | ℱ t] ω) ^ 2 ∂μ)
+      ≤ ∫ ω, inner ℝ v (histCov β (online (w₀ ω) α fun t => u t ω) T v) ∂μ := by
+  rw [expected_histCov_conditional_direction ℱ (fun t => (hβ0 t).ne') w₀ α hadapt hu T v]
+  refine sum_le_sum fun t _ => mul_le_mul_of_nonneg_left ?_
+    (mul_nonneg (sub_nonneg.mpr (hβ1 t).le) (retProd_nonneg (fun k => (hβ0 k).le) t T))
+  exact le_add_of_nonneg_left (integral_nonneg fun _ => sq_nonneg _)
+
+/-- C.14 equality criterion: in finite dimension equality in all directions
+holds exactly when every predictable lag is cancelled almost surely. -/
+theorem expected_histCov_noise_eq_iff [IsFiniteMeasure μ] [FiniteDimensional ℝ E]
+    (ℱ : Filtration ℕ m₀) {β : ℕ → ℝ} (hβ0 : ∀ t, 0 < β t) (hβ1 : ∀ t, β t < 1)
+    (w₀ : Ω → E) (α : ℕ → ℝ) {u : ℕ → Ω → E}
+    (hadapt : ∀ t, StronglyMeasurable[ℱ (t + 1)] (u t)) (hu : ∀ t, MemLp (u t) 2 μ) (T : ℕ) :
+    (∀ v : E, (∫ ω, inner ℝ v (histCov β (online (w₀ ω) α fun t => u t ω) T v) ∂μ)
+      = ∑ t ∈ range T, (1 - β t) * retProd β t T *
+          (α t ^ 2 * ∫ ω, inner ℝ v (u t ω - μ[u t | ℱ t] ω) ^ 2 ∂μ)) ↔
+      ∀ t < T, ∀ᵐ ω ∂μ, lagR β α u t ω + α t • μ[u t | ℱ t] ω = 0 := by
+  let A : ℕ → Ω → E := fun t ω => lagR β α u t ω + α t • μ[u t | ℱ t] ω
+  let c : ℕ → ℝ := fun t => (1 - β t) * retProd β t T
+  let B : ℕ → E → ℝ := fun t v => α t ^ 2 * ∫ ω, inner ℝ v (u t ω - μ[u t | ℱ t] ω) ^ 2 ∂μ
+  have hc : ∀ t, 0 < c t := fun t => mul_pos (sub_pos.mpr (hβ1 t)) (retProd_pos hβ0 t T)
+  have hA : ∀ t, MemLp (A t) 2 μ := fun t =>
+    (memLp_lagR hu β α t).add (((hu t).condExp (by norm_num)).const_smul (α t))
+  have hsplit : ∀ v : E, (∫ ω, inner ℝ v (histCov β (online (w₀ ω) α fun t => u t ω) T v) ∂μ)
+      = (∑ t ∈ range T, c t * ∫ ω, inner ℝ v (A t ω) ^ 2 ∂μ)
+        + ∑ t ∈ range T, c t * B t v := by
+    intro v
+    have h := expected_histCov_conditional_direction ℱ (fun t => (hβ0 t).ne') w₀ α hadapt hu T v
+    change (∫ ω, inner ℝ v (histCov β (online (w₀ ω) α fun t => u t ω) T v) ∂μ)
+      = ∑ t ∈ range T, c t * ((∫ ω, inner ℝ v (A t ω) ^ 2 ∂μ) + B t v) at h
+    simpa only [mul_add, sum_add_distrib] using h
+  change (∀ v : E, (∫ ω, inner ℝ v (histCov β (online (w₀ ω) α fun t => u t ω) T v) ∂μ)
+    = ∑ t ∈ range T, c t * B t v) ↔ ∀ t < T, ∀ᵐ ω ∂μ, A t ω = 0
+  constructor
+  · intro he t ht
+    have hz : ∀ v : E, ∫ ω, inner ℝ v (A t ω) ^ 2 ∂μ = 0 := by
+      intro v
+      have hsum : ∑ s ∈ range T, c s * ∫ ω, inner ℝ v (A s ω) ^ 2 ∂μ = 0 := by
+        have h := hsplit v
+        rw [he v] at h
+        linarith
+      have hnn : ∀ s ∈ range T, 0 ≤ c s * ∫ ω, inner ℝ v (A s ω) ^ 2 ∂μ :=
+        fun s _ => mul_nonneg (hc s).le (integral_nonneg fun _ => sq_nonneg _)
+      exact (mul_eq_zero.mp ((sum_eq_zero_iff_of_nonneg hnn).mp hsum t (mem_range.mpr ht))).resolve_left
+        (hc t).ne'
+    let b := stdOrthonormalBasis ℝ E
+    have hb : ∀ i, ∀ᵐ ω ∂μ, inner ℝ (b i) (A t ω) ^ 2 = 0 := fun i =>
+      (integral_eq_zero_iff_of_nonneg (fun _ => sq_nonneg _)
+        (integrable_inner_direction_sq (hA t) (b i))).mp (hz (b i))
+    filter_upwards [ae_all_iff.2 hb] with ω hω
+    have hn : ‖A t ω‖ ^ 2 = 0 := by
+      rw [← b.sum_sq_inner_right (A t ω)]
+      exact sum_eq_zero fun i _ => hω i
+    exact norm_eq_zero.mp ((pow_eq_zero_iff (n := 2) two_ne_zero).mp hn)
+  · intro he v
+    rw [hsplit v]
+    have hsum : ∑ t ∈ range T, c t * ∫ ω, inner ℝ v (A t ω) ^ 2 ∂μ = 0 := by
+      refine sum_eq_zero fun t ht => ?_
+      have hi : ∫ ω, inner ℝ v (A t ω) ^ 2 ∂μ = 0 := by
+        apply (integral_eq_zero_iff_of_nonneg (fun _ => sq_nonneg _)
+          (integrable_inner_direction_sq (hA t) v)).2
+        filter_upwards [he t (mem_range.mp ht)] with ω hω
+        simp [hω]
+      rw [hi, mul_zero]
+    rw [hsum, zero_add]
+
 /-- `eq:geometry_noise_lower` in trace form and `eq:explicit_history`:
 if `E tr Cov(u_t | 𝓕_t) ≥ ς_t²`, then `½ ∑_{t<T} α_t² (1 - β_t) β_{t:T} ς_t² ≤ E c_T`. -/
 theorem explicit_history_lower [IsFiniteMeasure μ] (ℱ : Filtration ℕ m₀) {β : ℕ → ℝ}

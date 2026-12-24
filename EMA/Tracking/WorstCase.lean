@@ -252,6 +252,80 @@ theorem memory_age (β : ℕ → ℝ) (T : ℕ) :
       rw [show T + 1 - (k + 1) = T - k by omega, retProd_succ_right β (by omega : T - k ≤ T),
         mul_comm]
 
+/-- The paper's sharp real-valued path, with terminal point zero. -/
+def clippedPath (D G : ℝ) (α : ℕ → ℝ) (T t : ℕ) : ℝ :=
+  min D (G * ∑ s ∈ Ico t T, α s)
+
+/-- B.1, sharpness of the first bound in (B.1): exact attainment in the interval [0,D], with the original step-size schedule. -/
+theorem lag_domain_attainment {β α : ℕ → ℝ} (hβ0 : ∀ t, 0 ≤ β t)
+    (hβ1 : ∀ t, β t ≤ 1) (hα : ∀ t, 0 ≤ α t) {G D : ℝ}
+    (hG : 0 ≤ G) (hD : 0 ≤ D) (T : ℕ) :
+    ∃ w₀ : ℝ, ∃ u : ℕ → ℝ,
+      (∀ t < T, ‖u t‖ ≤ G) ∧
+      (∀ t ≤ T, online w₀ α u t ∈ Set.Icc (0 : ℝ) D) ∧
+      ‖lag β (online w₀ α u) T‖ =
+        ∑ t ∈ range T, weight β T t * min D (G * ∑ s ∈ Ico t T, α s) := by
+  let w := clippedPath D G α T
+  have hw0 : ∀ t, 0 ≤ w t := fun t => le_min hD (mul_nonneg hG (sum_nonneg fun s _ => hα s))
+  have hwD : ∀ t, w t ≤ D := fun t => min_le_left _ _
+  have hwT : w T = 0 := by simp [w, clippedPath, min_eq_right hD]
+  have hstep : ∀ t < T, 0 ≤ w t - w (t + 1) ∧ w t - w (t + 1) ≤ G * α t := by
+    intro t ht
+    have hs : Ico t T = insert t (Ico (t + 1) T) := by
+      ext s; simp only [mem_Ico, mem_insert]; omega
+    have hn : t ∉ Ico (t + 1) T := by simp
+    have he : w t = min D (G * α t + G * ∑ s ∈ Ico (t + 1) T, α s) := by
+      dsimp [w, clippedPath]
+      rw [hs, sum_insert hn, mul_add]
+    let a := G * α t
+    let b := G * ∑ s ∈ Ico (t + 1) T, α s
+    have ha : 0 ≤ a := mul_nonneg hG (hα t)
+    change 0 ≤ w t - min D b ∧ w t - min D b ≤ a
+    rw [he]
+    change 0 ≤ min D (a + b) - min D b ∧ min D (a + b) - min D b ≤ a
+    constructor
+    · exact sub_nonneg.mpr (min_le_min le_rfl (by linarith))
+    · by_cases h : D ≤ b
+      · rw [min_eq_left h, min_eq_left (by linarith : D ≤ a + b)]; linarith
+      · rw [min_eq_right (le_of_not_ge h)]
+        linarith [min_le_right D (a + b)]
+  let u : ℕ → ℝ := fun t => (w t - w (t + 1)) / α t
+  have hu : ∀ t < T, ‖u t‖ ≤ G := by
+    intro t ht
+    have hs := hstep t ht
+    by_cases h : α t = 0
+    · simp [u, h, hG]
+    · have hp : 0 < α t := lt_of_le_of_ne (hα t) (Ne.symm h)
+      rw [Real.norm_eq_abs, show u t = (w t - w (t + 1)) / α t by rfl,
+        abs_of_nonneg (div_nonneg hs.1 hp.le), div_le_iff₀ hp]
+      exact hs.2
+  have hwu : ∀ t < T, w t - α t * u t = w (t + 1) := by
+    intro t ht
+    by_cases h : α t = 0
+    · have hs := hstep t ht
+      rw [h, mul_zero] at hs
+      simp only [h, zero_mul, sub_zero]
+      linarith
+    · dsimp [u]
+      field_simp [h] <;> ring
+  have hon : ∀ t ≤ T, online (w 0) α u t = w t := by
+    intro t
+    induction t with
+    | zero => intro _; rfl
+    | succ t ih =>
+      intro ht
+      rw [online_succ, ih (by omega)]
+      simpa [smul_eq_mul] using hwu t (by omega)
+  refine ⟨w 0, u, hu, fun t ht => ?_, ?_⟩
+  · rw [hon t ht]; exact ⟨hw0 t, hwD t⟩
+  · rw [lag_eq_weighted_diff, hon T le_rfl, hwT]
+    have hsum : (∑ t ∈ range T, weight β T t • (online (w 0) α u t - 0))
+        = ∑ t ∈ range T, weight β T t * w t := by
+      refine sum_congr rfl fun t ht => ?_
+      rw [hon t (mem_range.mp ht).le, sub_zero, smul_eq_mul]
+    rw [hsum, Real.norm_eq_abs, abs_of_nonneg (sum_nonneg fun t _ =>
+      mul_nonneg (weight_nonneg hβ0 hβ1 T t) (hw0 t))] <;> rfl
+
 end
 
 end EMA

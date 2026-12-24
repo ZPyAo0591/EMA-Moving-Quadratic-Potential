@@ -173,6 +173,74 @@ theorem tracking_fluctuations_ae [IsProbabilityMeasure μ]
     update_sampling_variance_ae (ℱ.le t) (hs t) (hA t) (hg t) (hgL t) (hu t) (hupd t) (hκ t)
       (hsens t) (hvar t)) T
 
+/-- The conditional variance bound retaining the conditional mean term in (C.20). -/
+theorem tracking_sampling_bound_sharp_of_variance [IsProbabilityMeasure μ]
+    (ℱ : MeasureTheory.Filtration ℕ m₀) (α β : ℕ → ℝ) {u : ℕ → Ω → E}
+    (hadapt : ∀ t, StronglyMeasurable[ℱ (t + 1)] (u t))
+    (hu : ∀ t, MemLp (u t) 2 μ) {G : ℝ}
+    (hG : ∀ t, ∀ᵐ ω ∂μ, ‖u t ω‖ ≤ G) (κ σ : ℕ → ℝ)
+    (hvar : ∀ t, μ[fun ω => ‖u t ω - μ[u t | ℱ t] ω‖ ^ 2 | ℱ t] ≤ᵐ[μ]
+      fun _ => κ t ^ 2 * σ t ^ 2) (T : ℕ) :
+    ∫ ω, ‖fluctSum ℱ μ α β u T ω‖ ^ 2 ∂μ
+      ≤ ∑ t ∈ range T, α t ^ 2 * retProd β t T ^ 2 *
+          ∫ ω, min (G ^ 2 - ‖μ[u t | ℱ t] ω‖ ^ 2) (κ t ^ 2 * σ t ^ 2) ∂μ := by
+  rw [tracking_fluctuation_second ℱ α β hadapt hu T]
+  refine sum_le_sum fun t _ => mul_le_mul_of_nonneg_left ?_ (by positivity)
+  have hc : MemLp (μ[u t | ℱ t]) 2 μ := (hu t).condExp (by norm_num)
+  have hzero : MemLp (fun _ : Ω => (0 : E)) 2 μ := MemLp.zero
+  have hdec := conditional_quadratic_decomposition (ℱ.le t) (hu t) hzero
+    (stronglyMeasurable_const : StronglyMeasurable[ℱ t] (fun _ : Ω => (0 : E)))
+  simp only [sub_zero] at hdec
+  have hmono := condExp_mono (m := ℱ t) (integrable_norm_sq_of_memLp (hu t))
+    (integrable_const (G ^ 2) : Integrable (fun _ : Ω => G ^ 2) μ)
+    ((hG t).mono fun ω hω => pow_le_pow_left₀ (norm_nonneg _) hω 2)
+  have hconst : μ[(fun _ : Ω => G ^ 2) | ℱ t] = fun _ : Ω => G ^ 2 :=
+    condExp_of_stronglyMeasurable (ℱ.le t) stronglyMeasurable_const (integrable_const _)
+  rw [hconst] at hmono
+  have hmin : μ[fun ω => ‖u t ω - μ[u t | ℱ t] ω‖ ^ 2 | ℱ t] ≤ᵐ[μ]
+      fun ω => min (G ^ 2 - ‖μ[u t | ℱ t] ω‖ ^ 2) (κ t ^ 2 * σ t ^ 2) := by
+    filter_upwards [hdec, hmono, hvar t] with ω hd hm hv
+    exact le_min (by linarith) hv
+  have iA : Integrable (fun ω => G ^ 2 - ‖μ[u t | ℱ t] ω‖ ^ 2) μ :=
+    (integrable_const _).sub (integrable_norm_sq_of_memLp hc)
+  have iB : Integrable (fun _ : Ω => κ t ^ 2 * σ t ^ 2) μ := integrable_const _
+  have iMin : Integrable (fun ω => min (G ^ 2 - ‖μ[u t | ℱ t] ω‖ ^ 2)
+      (κ t ^ 2 * σ t ^ 2)) μ := by
+    first
+    | exact iA.min iB
+    | have hI := ((iA.add iB).sub (iA.sub iB).abs).const_mul (1 / 2 : ℝ)
+      refine hI.congr (ae_of_all _ fun ω => ?_)
+      simp only [Pi.add_apply, Pi.sub_apply]
+      rcases le_total (G ^ 2 - ‖μ[u t | ℱ t] ω‖ ^ 2) (κ t ^ 2 * σ t ^ 2) with h | h
+      · rw [min_eq_left h, abs_of_nonpos (sub_nonpos.mpr h)]
+        ring
+      · rw [min_eq_right h, abs_of_nonneg (sub_nonneg.mpr h)]
+        ring
+  simp only [fluct]
+  rw [← integral_condExp (ℱ.le t)]
+  exact integral_mono_ae integrable_condExp iMin hmin
+
+/-- Equation (C.20), with the update sensitivity hypothesis stated almost everywhere. -/
+theorem tracking_fluctuations_sharp_ae [IsProbabilityMeasure μ]
+    [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E]
+    (ℱ : MeasureTheory.Filtration ℕ m₀) (α β : ℕ → ℝ) {u g : ℕ → Ω → E}
+    (hadapt : ∀ t, StronglyMeasurable[ℱ (t + 1)] (u t)) (hu : ∀ t, MemLp (u t) 2 μ) {G : ℝ}
+    (hG : ∀ t, ∀ᵐ ω ∂μ, ‖u t ω‖ ≤ G) (hg : ∀ t, Measurable (g t)) (hgL : ∀ t, MemLp (g t) 2 μ)
+    (σ : ℕ → ℝ) (hvar : ∀ t, μ[fun ω => ‖g t ω - μ[g t | ℱ t] ω‖ ^ 2 | ℱ t] ≤ᵐ[μ] fun _ => σ t ^ 2)
+    {S : ℕ → Type*} [∀ t, MeasurableSpace (S t)]
+    (s : ∀ t, Ω → S t) (hs : ∀ t, Measurable[ℱ t] (s t)) (A : ∀ t, S t × E → E)
+    (hA : ∀ t, Measurable (A t)) (hupd : ∀ t, u t =ᵐ[μ] fun ω => A t (s t ω, g t ω))
+    (κ : ℕ → ℝ) (hκ : ∀ t, 0 ≤ κ t)
+    (hsens : ∀ t, ∀ᵐ ω ∂μ, ∀ x ∈ (condLaw (ℱ t) (g t) μ ω).support,
+      ∀ y ∈ (condLaw (ℱ t) (g t) μ ω).support,
+        ‖A t (s t ω, x) - A t (s t ω, y)‖ ≤ κ t * ‖x - y‖) (T : ℕ) :
+    ∫ ω, ‖fluctSum ℱ μ α β u T ω‖ ^ 2 ∂μ
+      ≤ ∑ t ∈ range T, α t ^ 2 * retProd β t T ^ 2 *
+          ∫ ω, min (G ^ 2 - ‖μ[u t | ℱ t] ω‖ ^ 2) (κ t ^ 2 * σ t ^ 2) ∂μ :=
+  tracking_sampling_bound_sharp_of_variance ℱ α β hadapt hu hG κ σ (fun t =>
+    update_sampling_variance_ae (ℱ.le t) (hs t) (hA t) (hg t) (hgL t) (hu t) (hupd t) (hκ t)
+      (hsens t) (hvar t)) T
+
 end
 
 end EMA

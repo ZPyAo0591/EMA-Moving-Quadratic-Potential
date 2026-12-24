@@ -199,6 +199,40 @@ lemma lag_sq_le_norm_histCov {β : ℕ → ℝ} (hβ0 : ∀ t, 0 < β t) (hβ1 :
   · nlinarith
   · rw [← hzero]; exact mul_nonneg hc (norm_nonneg _)
 
+/-- B.1, consequence of (B.8): under uniform retention bounds, the lag tends
+ to zero if and only if the actual parameter increments tend to zero. -/
+theorem lag_tendsto_zero_iff {β : ℕ → ℝ} {βmin βmax : ℝ} (hmin : 0 < βmin) (hmax : βmax < 1)
+    (hlo : ∀ t, βmin ≤ β t) (hhi : ∀ t, β t ≤ βmax) (w₀ : E) (α : ℕ → ℝ) (u : ℕ → E) :
+    Tendsto (fun T => lag β (online w₀ α u) T) atTop (𝓝 0)
+      ↔ Tendsto (fun t => α t • u t) atTop (𝓝 0) := by
+  have hβ0 : ∀ t, 0 < β t := fun t => lt_of_lt_of_le hmin (hlo t)
+  constructor
+  · intro h
+    have hl : Tendsto (fun t => ‖lag β (online w₀ α u) t‖) atTop (𝓝 0) := by
+      simpa using h.norm
+    have hl' : Tendsto (fun t => ‖lag β (online w₀ α u) (t + 1)‖) atTop (𝓝 0) :=
+      hl.comp (tendsto_add_atTop_nat 1)
+    rw [tendsto_zero_iff_norm_tendsto_zero]
+    refine squeeze_zero (fun _ => norm_nonneg _) (fun t => ?_)
+      (by simpa using (hl'.const_mul βmin⁻¹).add hl)
+    rw [tracking_inverse (fun k => (hβ0 k).ne') w₀ α u t]
+    refine (norm_sub_le _ _).trans (add_le_add ?_ le_rfl)
+    rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr (hβ0 t).le)]
+    exact mul_le_mul_of_nonneg_right (inv_anti₀ hmin (hlo t)) (norm_nonneg _)
+  · intro h
+    have hmax0 : 0 ≤ βmax := le_trans hmin.le (le_trans (hlo 0) (hhi 0))
+    have hb : Tendsto (fun t => βmax * ‖α t • u t‖) atTop (𝓝 0) := by
+      simpa using (h.norm).const_mul βmax
+    rw [tendsto_zero_iff_norm_tendsto_zero]
+    refine tendsto_zero_of_contraction hmax0 hmax (fun _ => norm_nonneg _) (fun t => ?_) hb
+    rw [lag_online_succ, norm_smul, Real.norm_of_nonneg (hβ0 t).le]
+    calc β t * ‖lag β (online w₀ α u) t + α t • u t‖
+        ≤ β t * (‖lag β (online w₀ α u) t‖ + ‖α t • u t‖) :=
+          mul_le_mul_of_nonneg_left (norm_add_le _ _) (hβ0 t).le
+      _ ≤ βmax * (‖lag β (online w₀ α u) t‖ + ‖α t • u t‖) :=
+          mul_le_mul_of_nonneg_right (hhi t) (by positivity)
+      _ = βmax * ‖lag β (online w₀ α u) t‖ + βmax * ‖α t • u t‖ := by ring
+
 /-- `Σ_T → 0 ⇔ α_t u_t → 0` in norm under uniform schedule bounds `0 < βmin ≤ β_t ≤ βmax < 1`
 (end of the proof of `thm:geometry_energy`). -/
 theorem histCov_tendsto_zero_iff {β : ℕ → ℝ} {βmin βmax : ℝ} (hmin : 0 < βmin) (hmax : βmax < 1)
@@ -289,6 +323,102 @@ theorem geometry_aligned_attained {β : ℕ → ℝ} (hβ0 : ∀ t, 0 < β t) {G
     ← kernel_quadratic (fun t => (hβ0 t).ne') α T]
   congr 1
   refine sum_congr rfl fun i _ => sum_congr rfl fun j _ => by ring
+
+/-- B.8: the two quantitative limsup inequalities for bounded step increments.
+The boundedness hypothesis is explicit because real-valued limsup is not an
+extended-real limsup for unbounded sequences. -/
+theorem lag_limsup_bounds {β : ℕ → ℝ} {βmin βmax : ℝ} (hmin : 0 < βmin) (hmax : βmax < 1)
+    (hlo : ∀ t, βmin ≤ β t) (hhi : ∀ t, β t ≤ βmax) (w₀ : E) (α : ℕ → ℝ) (u : ℕ → E)
+    (hbounded : ∃ M : ℝ, ∀ t, ‖α t • u t‖ ≤ M) :
+    limsup (fun t => ‖lag β (online w₀ α u) t‖) atTop ≤
+      βmax / (1 - βmax) * limsup (fun t => ‖α t • u t‖) atTop ∧
+    limsup (fun t => ‖α t • u t‖) atTop ≤
+      (1 + βmin⁻¹) * limsup (fun t => ‖lag β (online w₀ α u) t‖) atTop := by
+  let l : ℕ → ℝ := fun t => ‖lag β (online w₀ α u) t‖
+  let a : ℕ → ℝ := fun t => ‖α t • u t‖
+  change limsup l atTop ≤ βmax / (1 - βmax) * limsup a atTop ∧
+    limsup a atTop ≤ (1 + βmin⁻¹) * limsup l atTop
+  have hβ0 : ∀ t, 0 < β t := fun t => hmin.trans_le (hlo t)
+  have hb : 0 < βmax := (hβ0 0).trans_le (hhi 0)
+  have hrec : ∀ t, l (t + 1) ≤ βmax * (l t + a t) := by
+    intro t
+    dsimp [l, a]
+    rw [lag_online_succ, norm_smul, Real.norm_of_nonneg (hβ0 t).le]
+    exact (mul_le_mul_of_nonneg_left (norm_add_le _ _) (hβ0 t).le).trans
+      (mul_le_mul_of_nonneg_right (hhi t) (by positivity))
+  have hinv : ∀ t, a t ≤ βmin⁻¹ * l (t + 1) + l t := by
+    intro t
+    dsimp [a, l]
+    rw [tracking_inverse (fun k => (hβ0 k).ne') w₀ α u t]
+    refine (norm_sub_le _ _).trans (add_le_add ?_ le_rfl)
+    rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr (hβ0 t).le)]
+    exact mul_le_mul_of_nonneg_right (inv_anti₀ hmin (hlo t)) (norm_nonneg _)
+  obtain ⟨M, hM⟩ := hbounded
+  have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM 0)
+  let C := βmax / (1 - βmax) * M
+  have hC0 : 0 ≤ C := mul_nonneg (div_nonneg hb.le (sub_pos.mpr hmax).le) hM0
+  have hCeq : βmax * (C + M) = C := by
+    dsimp [C]; field_simp [show 1 - βmax ≠ 0 by linarith] <;> ring
+  have hbound : ∀ t, l t ≤ C := by
+    intro t
+    induction t with
+    | zero => simpa [l] using hC0
+    | succ t ih =>
+      calc l (t + 1) ≤ βmax * (l t + a t) := hrec t
+        _ ≤ βmax * (C + M) := mul_le_mul_of_nonneg_left (add_le_add ih (hM t)) hb.le
+        _ = C := hCeq
+  have hlu : (atTop : Filter ℕ).IsBoundedUnder (· ≤ ·) l := ⟨C, by
+    change ∀ᶠ t in (atTop : Filter ℕ), l t ≤ C
+    exact Eventually.of_forall hbound⟩
+  have hau : (atTop : Filter ℕ).IsBoundedUnder (· ≤ ·) a := ⟨M, by
+    change ∀ᶠ t in (atTop : Filter ℕ), a t ≤ M
+    exact Eventually.of_forall hM⟩
+  have hll : (atTop : Filter ℕ).IsBoundedUnder (· ≥ ·) l := ⟨0, by
+    change ∀ᶠ t in (atTop : Filter ℕ), 0 ≤ l t
+    exact Eventually.of_forall fun t => norm_nonneg _⟩
+  have hal : (atTop : Filter ℕ).IsBoundedUnder (· ≥ ·) a := ⟨0, by
+    change ∀ᶠ t in (atTop : Filter ℕ), 0 ≤ a t
+    exact Eventually.of_forall fun t => norm_nonneg _⟩
+  have hshiftu : (atTop : Filter ℕ).IsBoundedUnder (· ≤ ·) (fun t => l (t + 1)) :=
+    ⟨C, by
+      change ∀ᶠ t in (atTop : Filter ℕ), l (t + 1) ≤ C
+      exact Eventually.of_forall fun t => hbound (t + 1)⟩
+  have hshiftl : (atTop : Filter ℕ).IsBoundedUnder (· ≥ ·) (fun t => l (t + 1)) :=
+    ⟨0, by
+      change ∀ᶠ t in (atTop : Filter ℕ), 0 ≤ l (t + 1)
+      exact Eventually.of_forall fun t => norm_nonneg _⟩
+  have hlim : limsup l atTop ≤ βmax * (limsup l atTop + limsup a atTop) := by
+    nth_rw 1 [← limsup_nat_add l 1]
+    refine (limsup_le_iff hshiftl.isCobounded_le hshiftu).2 ?_
+    intro y hy
+    let δ := (y - βmax * (limsup l atTop + limsup a atTop)) / (2 * βmax + 1)
+    have hd : 0 < δ := div_pos (sub_pos.mpr hy) (by linarith)
+    have heq : δ * (2 * βmax + 1) = y - βmax * (limsup l atTop + limsup a atTop) := by
+      dsimp [δ]; field_simp [show 2 * βmax + 1 ≠ 0 by linarith]
+    have hl := eventually_lt_of_limsup_lt (lt_add_of_pos_right (limsup l atTop) hd) hlu
+    have ha := eventually_lt_of_limsup_lt (lt_add_of_pos_right (limsup a atTop) hd) hau
+    filter_upwards [hl, ha] with t ht hu
+    have hh := hrec t
+    have hm := mul_le_mul_of_nonneg_left (show l t + a t ≤ limsup l atTop + δ + (limsup a atTop + δ) by linarith) hb.le
+    linarith
+  constructor
+  · have hd : 0 < 1 - βmax := sub_pos.mpr hmax
+    calc limsup l atTop ≤ βmax * limsup a atTop / (1 - βmax) :=
+          (le_div_iff₀ hd).2 (by linarith)
+      _ = βmax / (1 - βmax) * limsup a atTop := by ring
+  · refine (limsup_le_iff hal.isCobounded_le hau).2 ?_
+    intro y hy
+    let δ := (y - (1 + βmin⁻¹) * limsup l atTop) / (2 + βmin⁻¹)
+    have hi : 0 ≤ βmin⁻¹ := inv_nonneg.mpr hmin.le
+    have hd : 0 < δ := div_pos (sub_pos.mpr hy) (by linarith)
+    have heq : δ * (2 + βmin⁻¹) = y - (1 + βmin⁻¹) * limsup l atTop := by
+      dsimp [δ]; field_simp [show 2 + βmin⁻¹ ≠ 0 by linarith]
+    have hl := eventually_lt_of_limsup_lt (lt_add_of_pos_right (limsup l atTop) hd) hlu
+    have hl' := (tendsto_add_atTop_nat 1).eventually hl
+    filter_upwards [hl, hl'] with t ht ht'
+    have hm := mul_le_mul_of_nonneg_left ht'.le hi
+    have hh := hinv t
+    linarith
 
 end
 

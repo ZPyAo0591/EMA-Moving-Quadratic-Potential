@@ -250,7 +250,7 @@ lemma integral_abs_le_L2_norm (w : Lp ℝ 2 (dataLaw P N)) :
   have h1 : Integrable (fun s => |w s|) (dataLaw P N) := (hw.integrable (by norm_num)).abs
   have h2 : Integrable (fun s => |w s| ^ 2) (dataLaw P N) := by
     simpa [sq_abs] using integrable_norm_sq_of_memLp hw
-  have h3 := sq_integral_le_integral_sq' h1 h2
+  have h3 := sq_integral_le_integral_sq h1 h2
   simp only [sq_abs] at h3
   rw [← L2_norm_sq_eq] at h3
   exact (pow_le_pow_iff_left₀ (integral_nonneg fun s => abs_nonneg _) (norm_nonneg w)

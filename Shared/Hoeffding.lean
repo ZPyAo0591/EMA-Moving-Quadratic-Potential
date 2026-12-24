@@ -142,21 +142,6 @@ lemma memLp_comp_fst {p : ENNReal} {F : (Fin N → 𝒵) → E} (hF : MemLp F p 
       ((dataLaw P N).prod (dataLaw P N)) :=
   hF.comp_measurePreserving measurePreserving_fst
 
-omit [InnerProductSpace ℝ E] [CompleteSpace E] in
-/-- `(E f)² ≤ E f²` for a real function on a probability space. -/
-lemma sq_integral_le_integral_sq' {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
-    [IsProbabilityMeasure μ] {f : Ω → ℝ} (hf : Integrable f μ)
-    (hf2 : Integrable (fun x => f x ^ 2) μ) : (∫ x, f x ∂μ) ^ 2 ≤ ∫ x, f x ^ 2 ∂μ := by
-  set c := ∫ x, f x ∂μ
-  have h0 : 0 ≤ ∫ x, (f x - c) ^ 2 ∂μ := integral_nonneg fun x => sq_nonneg _
-  have hexp : (fun x => (f x - c) ^ 2) = fun x => (f x ^ 2 - 2 * c * f x) + c ^ 2 := by
-    funext x; ring
-  have i1 : Integrable (fun x => f x ^ 2 - 2 * c * f x) μ := hf2.sub (hf.const_mul _)
-  rw [hexp, integral_add i1 (integrable_const _),
-    integral_sub hf2 (hf.const_mul _), integral_const_mul, integral_const, probReal_univ,
-    one_smul] at h0
-  nlinarith
-
 lemma ae_integrable_section {F : (Fin N → 𝒵) → E} (hF : Integrable F (dataLaw P N))
     (K : Finset (Fin N)) :
     ∀ᵐ s ∂(dataLaw P N), Integrable (fun z => F (pw K z s)) (dataLaw P N) := by
@@ -230,7 +215,7 @@ lemma memLp_intOut {F : (Fin N → 𝒵) → E} (hF : MemLp F 2 (dataLaw P N)) (
     with s hs1 hs2
   rw [Real.norm_eq_abs, abs_of_nonneg (by positivity)]
   have h1 : ‖intOut P K F s‖ ≤ ∫ z, ‖F (pw K z s)‖ ∂(dataLaw P N) := norm_integral_le_integral_norm _
-  have h2 := sq_integral_le_integral_sq' hs1.norm hs2
+  have h2 := sq_integral_le_integral_sq hs1.norm hs2
   calc ‖intOut P K F s‖ ^ 2 ≤ (∫ z, ‖F (pw K z s)‖ ∂(dataLaw P N)) ^ 2 :=
         pow_le_pow_left₀ (norm_nonneg _) h1 2
     _ ≤ _ := h2

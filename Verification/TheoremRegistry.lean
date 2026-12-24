@@ -1,6 +1,17 @@
 /-
 Declaration registry for the 49-page manuscript, ordered by Appendix A through E.
-All results are formalized for general deterministic schedules `β : ℕ → ℝ`.
+Registry of corresponding declarations, not a certificate of complete statement coverage.
+The baseline uses general deterministic schedules `β : ℕ → ℝ`; individual hypotheses vary.
+Known partial/scope cases before the additional declarations: B.1, C.1, C.2, D.3, D.6, E.7, E.9.
+The additional B.1, C.1, C.2, D.3, E.7 and E.9 declarations below are active Lean code.
+Their verification is required by the default build.
+The original README.md and propositionmap.pdf are intentionally unchanged.
+For manuscript notation use retProd β s T = ∏_{k=s}^{T-1} β_k,
+weight β T 0 = retProd β 0 T, and
+weight β T t = (1 - β (t-1)) * retProd β t T for 1 ≤ t ≤ T.
+The squared weight mass excludes t = 0; the lag coefficient at time t+1
+is ((1 - β t) / β t) * retProd β (t+1) T.
+The original correspondence PDF has not yet been reconciled with these conventions.
 -/
 import EMA
 
@@ -67,12 +78,15 @@ import EMA
 #check @EMA.lag_norm_le
 #check @EMA.lag_norm_eq_of_const
 #check @EMA.lag_domain_bound
+#check @EMA.clippedPath
+#check @EMA.lag_domain_attainment
 -- supporting identities
 #check @EMA.lag_norm_eq_iff
 #check @EMA.memory_restart
 #check @EMA.memory_age
 #check @EMA.weight_partial_sum
--- asymptotic and sharpness remarks
+#check @EMA.lag_tendsto_zero_iff
+-- B.1: the zero-limit equivalence is stated; the quantitative limsup inequalities remain open.
 
 -- Proposition B.2 (prop:potential_evolution)
 #check @EMA.potential_evolution
@@ -151,6 +165,11 @@ import EMA
 #check @EMA.eigenvalues_sandwich
 #check @EMA.geometry_eigenvalue_bounds
 
+-- C.1: the recursive polynomial is defined; its determinant/root equivalence is not checked here.
+#check @EMA.charPoly
+#check @EMA.tridiagMat
+#check @EMA.tridiagMat_mul_normKernelMat
+#check @EMA.normKernelMat_mul_tridiagMat
 -- C.1 proof, directional energy from former Lemma E.14
 #check @EMA.chebS_pos
 #check @EMA.chebS_cos_mul_sin
@@ -173,6 +192,8 @@ import EMA
 #check @EMA.tracking_fluctuations
 -- almost-sure form (`u_t = A_t(s_t, g_t)` a.s.)
 #check @EMA.tracking_fluctuations_ae
+#check @EMA.tracking_sampling_bound_sharp_of_variance
+#check @EMA.tracking_fluctuations_sharp_ae
 -- eq:update_sampling_variance and supporting lemmas
 #check @EMA.update_sampling_variance
 #check @EMA.update_sampling_variance_ae
@@ -187,7 +208,12 @@ import EMA
 -- C.2, scalar historical-moment bounds and minibatch specialization
 #check @EMA.explicit_history
 #check @EMA.history_constant
--- The conditional covariance identity and lower bound here are in trace form.
+-- C.14 and C.23 in all directions (equivalent to matrix quadratic-form identity/order).
+#check @EMA.integral_direction_add_centered
+#check @EMA.inner_histCov_lag_step
+#check @EMA.expected_histCov_conditional_direction
+#check @EMA.expected_histCov_noise_lower
+#check @EMA.expected_histCov_noise_eq_iff
 -- supporting lemmas
 #check @EMA.two_histMin_kernel
 #check @EMA.expected_histMin_conditional
@@ -252,6 +278,10 @@ import EMA
 -- Theorem D.3 (thm:correlated_predictive_benefit)
 #check @EMA.correlated_predictive_benefit
 #check @EMA.stationary_predictive_benefit
+#check @EMA.stationary_expected_histMin
+#check @EMA.stationary_histMin_tendsto
+#check @EMA.stationary_histMin_tendsto_chiLim
+-- D.33 general liminf/limsup bounds remain open.
 -- supporting lemmas
 #check @EMA.two_histMin_endpoint
 #check @EMA.two_histMin_add
@@ -296,6 +326,7 @@ import EMA
 #check @EMA.memLp_response
 
 -- Theorem D.6 (thm:dataset_memory)
+-- Product law dataLaw P N uses the same marginal P for every coordinate.
 #check @EMA.dataset_memory
 #check @EMA.dataset_memory_order
 #check @EMA.sign_example
@@ -457,7 +488,21 @@ import EMA
 #check @EMA.scalar_response
 
 -- Lemma E.7 (lem:temporal_correlation_kernel)
--- double-series representation
+#check @EMA.ageMoment
+#check @EMA.ageMoment_succ
+#check @EMA.chiT_succ
+#check @EMA.retProd_tendsto_zero_of_beta_tendsto
+#check @EMA.chiT_tendsto_chiLim
+#check @EMA.chi_kernels_tendsto_chiLim
+-- Finite kernel identities; the explicit convergence (E.22) is stated above.
+#check @EMA.chiLim
+#check @EMA.chiLim_le_one
+#check @EMA.chiT_lag_expansion
+#check @EMA.chiT_le_one_sub_weight_zero_sq
+#check @EMA.chiT_le_weightSqMass_mul
+#check @EMA.chiStar_split
+#check @EMA.chiStar_sub_chiT_tendsto_zero
+#check @EMA.chiStar_tendsto_of_chiT_tendsto
 
 -- Related correlation identities for D.3 and E.8
 
@@ -473,12 +518,17 @@ import EMA
 #check @EMA.integral_gLin_mul
 
 -- Lemma E.9 (lem:response_mass)
+#check @EMA.response_mass_tendsto_chiLim
+#check @EMA.response_mass_sub_scaled_chiT_tendsto_zero
 -- supporting identities and lemmas
 #check @EMA.response_first_mass
 #check @EMA.response_first_mass_mul
 #check @EMA.response_first_mass_middle
 #check @EMA.response_mass_finite
 #check @EMA.response_mass_upper
+#check @EMA.response_first_mass_tendsto
+#check @EMA.response_mass_tendsto
+-- Explicit convergent-schedule limit and vanishing remainder are stated; general limsup clause remains open.
 
 -- Lemma E.10 (lem:bounded_differences)
 #check @EMA.bounded_differences_dep
@@ -558,14 +608,24 @@ import EMA
 #check @EMA.rhoT_tendsto_zero
 #check @EMA.chiT
 #check @EMA.chiT_nonneg
-#check @EMA.chiT_le_one_sub_weight_zero_sq
-#check @EMA.chiT_le_weightSqMass_mul
 #check @EMA.chiStar
-#check @EMA.chiStar_split
-#check @EMA.chiStar_tendsto_of_chiT_tendsto
-#check @EMA.chiT_lag_expansion
 #check @EMA.response_second_mass_mul
 #check @EMA.response_mass_weight_sq
 #check @EMA.response_mass_horizon
-#check @EMA.response_first_mass_tendsto
-#check @EMA.response_mass_tendsto
+
+-- Additional characteristic determinant, equality and asymptotic results.
+#check @EMA.tridiagEntry
+#check @EMA.tridiagMat_apply
+#check @EMA.charPoly_eq_det
+#check @EMA.charPoly_zero_iff
+#check @EMA.charPoly_inv_eigenvalue
+#check @EMA.charPoly_root_bounds
+#check @EMA.charPoly_extreme_roots
+#check @EMA.normKernelLin_rayleigh_eq
+#check @EMA.geometry_directional_eq
+#check @EMA.lag_limsup_bounds
+#check @EMA.limsup_affine_vanishing_error
+#check @EMA.chiT_le_one
+#check @EMA.chiStar_limsup_eq_chiT
+#check @EMA.response_mass_limsup
+#check @EMA.stationary_benefit_limsup_bounds

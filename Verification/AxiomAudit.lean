@@ -285,3 +285,53 @@ import EMA
 #print axioms EMA.response_mass_horizon
 #print axioms EMA.response_first_mass_tendsto
 #print axioms EMA.response_mass_tendsto
+
+-- Additional baseline declarations highlighted by the corrected scope map.
+#print axioms EMA.charPoly
+#print axioms EMA.tridiagMat_mul_normKernelMat
+#print axioms EMA.normKernelMat_mul_tridiagMat
+#print axioms EMA.chiLim
+#print axioms EMA.chiLim_le_one
+#print axioms EMA.chiStar_sub_chiT_tendsto_zero
+
+-- Additional B.1, C.2, E.7 and E.9 results.
+#print axioms EMA.clippedPath
+#print axioms EMA.lag_domain_attainment
+#print axioms EMA.ageMoment
+#print axioms EMA.ageMoment_succ
+#print axioms EMA.chiT_succ
+#print axioms EMA.retProd_tendsto_zero_of_beta_tendsto
+#print axioms EMA.chiT_tendsto_chiLim
+#print axioms EMA.chi_kernels_tendsto_chiLim
+#print axioms EMA.response_mass_tendsto_chiLim
+#print axioms EMA.response_mass_sub_scaled_chiT_tendsto_zero
+#print axioms EMA.tracking_sampling_bound_sharp_of_variance
+#print axioms EMA.tracking_fluctuations_sharp_ae
+
+-- Additional B.1, C.2 and D.3 results.
+#print axioms EMA.lag_tendsto_zero_iff
+#print axioms EMA.integral_direction_add_centered
+#print axioms EMA.inner_histCov_lag_step
+#print axioms EMA.expected_histCov_conditional_direction
+#print axioms EMA.expected_histCov_noise_lower
+#print axioms EMA.expected_histCov_noise_eq_iff
+#print axioms EMA.stationary_expected_histMin
+#print axioms EMA.stationary_histMin_tendsto
+#print axioms EMA.stationary_histMin_tendsto_chiLim
+
+-- Additional characteristic determinant, equality and asymptotic results.
+#print axioms EMA.tridiagEntry
+#print axioms EMA.tridiagMat_apply
+#print axioms EMA.charPoly_eq_det
+#print axioms EMA.charPoly_zero_iff
+#print axioms EMA.charPoly_inv_eigenvalue
+#print axioms EMA.charPoly_root_bounds
+#print axioms EMA.charPoly_extreme_roots
+#print axioms EMA.normKernelLin_rayleigh_eq
+#print axioms EMA.geometry_directional_eq
+#print axioms EMA.lag_limsup_bounds
+#print axioms EMA.limsup_affine_vanishing_error
+#print axioms EMA.chiT_le_one
+#print axioms EMA.chiStar_limsup_eq_chiT
+#print axioms EMA.response_mass_limsup
+#print axioms EMA.stationary_benefit_limsup_bounds

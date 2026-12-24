@@ -13,6 +13,7 @@ centered deviation `‖x - (∑_s a_s / N) 𝟙‖`.
   on the product space and for independent uniform indices on any probability space.
 -/
 import EMA.Auxiliary.BoundedDifferences
+import Shared.ConditionalMoments
 
 namespace EMA
 
@@ -172,20 +173,6 @@ theorem expoDev_boundedDiff (a : Fin n → ℝ) (ha : ∀ s, 0 ≤ a s) :
       ≤ √(a s ^ 2 * 2) := Real.sqrt_le_sqrt (mul_le_mul_of_nonneg_left hle (sq_nonneg _))
     _ = √2 * a s := by
       rw [mul_comm, Real.sqrt_mul (by norm_num), Real.sqrt_sq (ha s)]
-
-/-- `(E f)² ≤ E f²` on a probability space. -/
-lemma sq_integral_le_integral_sq {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
-    [IsProbabilityMeasure μ] {f : Ω → ℝ} (hf : Integrable f μ)
-    (hf2 : Integrable (fun x => f x ^ 2) μ) : (∫ x, f x ∂μ) ^ 2 ≤ ∫ x, f x ^ 2 ∂μ := by
-  set c := ∫ x, f x ∂μ
-  have h0 : 0 ≤ ∫ x, (f x - c) ^ 2 ∂μ := integral_nonneg fun x => sq_nonneg _
-  have hexp : (fun x => (f x - c) ^ 2) = fun x => (f x ^ 2 - 2 * c * f x) + c ^ 2 := by
-    funext x; ring
-  have i1 : Integrable (fun x => f x ^ 2 - 2 * c * f x) μ := hf2.sub (hf.const_mul _)
-  rw [hexp, integral_add i1 (integrable_const _),
-    integral_sub hf2 (hf.const_mul _), integral_const_mul, integral_const, probReal_univ,
-    one_smul] at h0
-  nlinarith
 
 /-- `eq:exposure_concentration` on the product space of `n` independent uniform indices:
 for `0 < η < 1` and `a_s ≥ 0`, the event

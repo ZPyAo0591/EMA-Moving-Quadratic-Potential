@@ -347,4 +347,21 @@ example {d : ℕ} {ι : Type*} (s : Finset ι) (p : ι → ℝ) (x : ι → Eucl
 
 end
 
+/-! ### B.1 and E.7: additional exact finite and asymptotic checks -/
+
+example (D G : ℝ) (hD : 0 ≤ D) (α : ℕ → ℝ) (T : ℕ) :
+    clippedPath D G α T T = 0 := by
+  simp [clippedPath, min_eq_right hD]
+
+example (β : ℕ → ℝ) (r : ℝ) : ageMoment β r 0 = 0 := by
+  simp [ageMoment]
+
+example (β : ℕ → ℝ) (r : ℝ) : chiT β r 1 = (1 - β 0) ^ 2 := by
+  simp [chiT, pow_two]
+
+example (β : ℕ → ℝ) (r : ℝ) (T : ℕ) :
+    chiT β r (T + 1) = β T ^ 2 * chiT β r T + (1 - β T) ^ 2
+      + 2 * β T * (1 - β T) * r * ageMoment β r T :=
+  chiT_succ β r T
+
 end EMA.StatementChecks

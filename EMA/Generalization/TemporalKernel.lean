@@ -15,8 +15,8 @@ open Finset
 
 noncomputable section
 
-/-- The limiting correlation kernel `χ_∞(r) = (1 - β_inf)(1 + β_inf r) / ((1 + β_inf)(1 - β_inf r))`
-(`eq:memory_variance_ratio`). -/
+/-- Closed-form candidate for the limiting correlation kernel `χ_∞(r) = (1 - β_inf)(1 + β_inf r) / ((1 + β_inf)(1 - β_inf r))`
+(`eq:memory_variance_ratio`). The convergence assertion (E.22) is separate. -/
 def chiLim (β_inf r : ℝ) : ℝ := (1 - β_inf) * (1 + β_inf * r) / ((1 + β_inf) * (1 - β_inf * r))
 
 lemma chiLim_le_one {β_inf r : ℝ} (hβ0 : 0 < β_inf) (hβ1 : β_inf < 1) (_hr0 : 0 ≤ r) (hr1 : r ≤ 1) :

@@ -402,6 +402,330 @@ theorem geometry_energy_matrix {d : ℕ} (hd : 1 ≤ d) {β : ℕ → ℝ} (hβ0
   simp only [smul_energy_le_iff, le_smul_energy_iff] at h
   exact h
 
+/-- Entries of the shifted inverse kernel, expressed without a dimension parameter. -/
+def tridiagEntry (β : ℕ → ℝ) (x : ℝ) (i j : ℕ) : ℝ :=
+  if i = j then (if i = 0 then 1 - x else 1 + varrho β i ^ 2 - x)
+  else if i + 1 = j then -varrho β j
+  else if j + 1 = i then -varrho β i else 0
+
+private def shiftedTriMat (β : ℕ → ℝ) (T : ℕ) (x : ℝ) : Matrix (Fin T) (Fin T) ℝ :=
+  Matrix.of fun i j => tridiagEntry β x i j
+
+/-- C.1: the diagonal and two off-diagonals of B Bᵀ, including the first row. -/
+theorem tridiagMat_apply (β : ℕ → ℝ) (T : ℕ) (i j : Fin T) :
+    tridiagMat β T i j = tridiagEntry β 0 i j := by
+  classical
+  simp only [tridiagMat, Matrix.mul_apply, Matrix.transpose_apply, bidiagMat, Matrix.of_apply]
+  by_cases hi : (i : ℕ) = 0
+  · rw [Finset.sum_eq_single i]
+    · simp only [if_pos rfl, one_mul]
+      by_cases hij : i = j
+      · subst j; simp [tridiagEntry, hi]
+      · have hne : (i : ℕ) ≠ (j : ℕ) := fun h => hij (Fin.ext h)
+        have hji : ¬ (j : ℕ) + 1 = (i : ℕ) := by omega
+        simp [tridiagEntry, hne, Ne.symm hij, hji]
+    · intro k _ hk
+      have hki : ¬ (k : ℕ) + 1 = (i : ℕ) := by omega
+      simp [Ne.symm hk, hki]
+    · simp
+  · let p : Fin T := ⟨(i : ℕ) - 1, by omega⟩
+    have hp : (p : ℕ) + 1 = (i : ℕ) := by dsimp [p]; omega
+    have hpi : p ≠ i := fun h => by have := congrArg Fin.val h; omega
+    rw [Finset.sum_eq_add i p (Ne.symm hpi)]
+    · simp only [if_pos rfl, one_mul, if_neg (Ne.symm hpi), if_pos hp]
+      by_cases hij : i = j
+      · subst j
+        simp [tridiagEntry, hi, hp, hpi, Ne.symm hpi, pow_two]
+      · have hne : (i : ℕ) ≠ (j : ℕ) := fun h => hij (Fin.ext h)
+        by_cases hnext : (i : ℕ) + 1 = (j : ℕ)
+        · have hjp : j ≠ p := fun h => by have := congrArg Fin.val h; omega
+          have hn : ¬ (p : ℕ) + 1 = (j : ℕ) := by omega
+          simp [tridiagEntry, hne, Ne.symm hij, hnext, hjp, hn]
+        · by_cases hprev : (j : ℕ) + 1 = (i : ℕ)
+          · have hjp : j = p := Fin.ext (by omega)
+            subst j
+            simp [tridiagEntry, hne, Ne.symm hij, hnext, hp]
+          · have hjp : j ≠ p := fun h => by have := congrArg Fin.val h; omega
+            have hn : ¬ (p : ℕ) + 1 = (j : ℕ) := by omega
+            simp [tridiagEntry, hne, Ne.symm hij, hnext, hprev, hjp, hn]
+    · intro k _ hk
+      have hki : ¬ (k : ℕ) + 1 = (i : ℕ) := by
+        intro h; exact hk.2 (Fin.ext (by omega))
+      simp [Ne.symm hk.1, hki]
+    · simp
+    · simp
+
+private lemma shiftedTriMat_eq (β : ℕ → ℝ) (T : ℕ) (x : ℝ) :
+    shiftedTriMat β T x = tridiagMat β T - x • (1 : Matrix (Fin T) (Fin T) ℝ) := by
+  ext i j
+  simp only [shiftedTriMat, Matrix.of_apply, Matrix.sub_apply, Matrix.smul_apply,
+    Matrix.one_apply, tridiagMat_apply, smul_eq_mul]
+  by_cases hij : i = j
+  · subst j
+    by_cases hi : (i : ℕ) = 0 <;> simp [tridiagEntry, hi]
+  · have hne : (i : ℕ) ≠ (j : ℕ) := fun h => hij (Fin.ext h)
+    simp [tridiagEntry, hij, hne]
+
+private lemma sign_even (n : ℕ) : (-1 : ℝ) ^ (n + n) = 1 := by
+  rw [← two_mul, pow_mul]; norm_num
+
+private lemma sign_odd (n : ℕ) : (-1 : ℝ) ^ (n + 1 + n) = -1 := by
+  rw [show n + 1 + n = n + n + 1 by omega, pow_succ, sign_even]; norm_num
+
+/-- The continuant recurrence obtained by expanding the last row and the
+last column of the off-diagonal minor. No spectral assumptions are needed. -/
+private lemma shiftedTriMat_det_succ_succ (β : ℕ → ℝ) (x : ℝ) (n : ℕ) :
+    (shiftedTriMat β (n + 2) x).det =
+      (1 + varrho β (n + 1) ^ 2 - x) * (shiftedTriMat β (n + 1) x).det -
+        varrho β (n + 1) ^ 2 * (shiftedTriMat β n x).det := by
+  classical
+  let A := shiftedTriMat β (n + 2) x
+  let l : Fin (n + 2) := Fin.last (n + 1)
+  let p : Fin (n + 2) := (Fin.last n).castSucc
+  let C : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ := A.submatrix l.succAbove p.succAbove
+  have hdiag : A l l = 1 + varrho β (n + 1) ^ 2 - x := by
+    simp [A, l, shiftedTriMat, tridiagEntry]
+  have hoff : A l p = -varrho β (n + 1) := by
+    simp only [A, l, p, shiftedTriMat, Matrix.of_apply, Fin.val_last, Fin.val_castSucc, tridiagEntry]
+    split_ifs <;> first | rfl | omega
+  have hprincipal : A.submatrix l.succAbove l.succAbove = shiftedTriMat β (n + 1) x := by
+    ext i j
+    simp [A, l, shiftedTriMat, Matrix.submatrix_apply]
+  have hrowzero : ∀ j : Fin n, A l j.castSucc.castSucc = 0 := by
+    intro j
+    have hj : (j : ℕ) < n := j.isLt
+    simp only [A, l, shiftedTriMat, Matrix.of_apply, Fin.val_last, Fin.val_castSucc, tridiagEntry]
+    split_ifs <;> first | rfl | omega
+  have hClast : C (Fin.last n) (Fin.last n) = -varrho β (n + 1) := by
+    simp only [C, A, l, p, Matrix.submatrix_apply, Fin.succAbove_last,
+      Fin.succAbove_castSucc_self, Fin.succ_last, shiftedTriMat, Matrix.of_apply,
+      Fin.val_castSucc, Fin.val_last, tridiagEntry]
+    split_ifs <;> first | rfl | omega
+  have hCzero : ∀ i : Fin n, C i.castSucc (Fin.last n) = 0 := by
+    intro i
+    have hi : (i : ℕ) < n := i.isLt
+    simp only [C, A, l, p, Matrix.submatrix_apply, Fin.succAbove_last,
+      Fin.succAbove_castSucc_self, Fin.succ_last, shiftedTriMat, Matrix.of_apply,
+      Fin.val_castSucc, Fin.val_last, tridiagEntry]
+    split_ifs <;> first | rfl | omega
+  have hCprincipal : C.submatrix (Fin.last n).succAbove (Fin.last n).succAbove =
+      shiftedTriMat β n x := by
+    ext i j
+    have hj : j.castSucc < Fin.last n := Fin.castSucc_lt_last j
+    simp [C, A, l, p, Matrix.submatrix_apply, Fin.succAbove_castSucc_of_lt _ _ hj, shiftedTriMat]
+  have hCdet : C.det = -varrho β (n + 1) * (shiftedTriMat β n x).det := by
+    rw [Matrix.det_succ_column C (Fin.last n), Fin.sum_univ_castSucc]
+    have hz : (∑ i : Fin n, (-1 : ℝ) ^ ((i.castSucc : ℕ) + (Fin.last n : ℕ)) *
+        C i.castSucc (Fin.last n) * (C.submatrix i.castSucc.succAbove (Fin.last n).succAbove).det) = 0 := by
+      exact sum_eq_zero fun i _ => by rw [hCzero i, mul_zero, zero_mul]
+    rw [hz, zero_add, hClast, hCprincipal]
+    simp [sign_even]
+  change A.det = _
+  rw [Matrix.det_succ_row A l, Fin.sum_univ_castSucc, Fin.sum_univ_castSucc]
+  have hz : (∑ j : Fin n, (-1 : ℝ) ^ ((l : ℕ) + (j.castSucc.castSucc : ℕ)) *
+      A l j.castSucc.castSucc * (A.submatrix l.succAbove j.castSucc.castSucc.succAbove).det) = 0 := by
+    exact sum_eq_zero fun j _ => by rw [hrowzero j, mul_zero, zero_mul]
+  rw [hz, zero_add]
+  change (-1 : ℝ) ^ ((l : ℕ) + (p : ℕ)) * A l p * C.det +
+    (-1 : ℝ) ^ ((l : ℕ) + (l : ℕ)) * A l l * (A.submatrix l.succAbove l.succAbove).det = _
+  rw [hoff, hCdet, hdiag, hprincipal]
+  simp only [l, p, Fin.val_last, Fin.val_castSucc, sign_even, sign_odd]
+  ring
+
+/-- The recursive polynomial in C.2 is the actual characteristic determinant
+with the paper's sign convention det(B Bᵀ - x I). -/
+theorem charPoly_eq_det (β : ℕ → ℝ) (T : ℕ) (x : ℝ) :
+    charPoly β T x = (tridiagMat β T - x • (1 : Matrix (Fin T) (Fin T) ℝ)).det := by
+  rw [← shiftedTriMat_eq]
+  induction T using Nat.strong_induction_on with
+  | _ T ih =>
+    rcases T with _ | T
+    · simp [charPoly]
+    rcases T with _ | n
+    · rw [Matrix.det_fin_one]; simp [charPoly, shiftedTriMat, tridiagEntry]
+    · rw [shiftedTriMat_det_succ_succ, charPoly, ih n (by omega), ih (n + 1) (by omega)]
+
+/-- A characteristic root is exactly a nonzero eigenvector of the inverse kernel. -/
+theorem charPoly_zero_iff (β : ℕ → ℝ) (T : ℕ) (x : ℝ) :
+    charPoly β T x = 0 ↔ ∃ z : Fin T → ℝ, z ≠ 0 ∧ tridiagMat β T *ᵥ z = x • z := by
+  classical
+  let A := tridiagMat β T - x • (1 : Matrix (Fin T) (Fin T) ℝ)
+  have hA (z : Fin T → ℝ) : A *ᵥ z = 0 ↔ tridiagMat β T *ᵥ z = x • z := by
+    simp only [A, Matrix.sub_mulVec, Matrix.smul_mulVec, Matrix.one_mulVec, sub_eq_zero]
+  have hunit : Function.Injective A.mulVec ↔ A.det ≠ 0 := by
+    rw [Matrix.mulVec_injective_iff_isUnit, Matrix.isUnit_iff_isUnit_det, isUnit_iff_ne_zero]
+  rw [charPoly_eq_det]
+  change A.det = 0 ↔ _
+  constructor
+  · intro h
+    have hn : ¬ Function.Injective A.mulVec := fun hi => (hunit.mp hi) h
+    simp only [Function.Injective, not_forall] at hn
+    push_neg at hn
+    obtain ⟨u, v, huv, hne⟩ := hn
+    refine ⟨u - v, sub_ne_zero.mpr hne, (hA _).mp ?_⟩
+    rw [Matrix.mulVec_sub, huv, sub_self]
+  · rintro ⟨z, hz, he⟩
+    by_contra h
+    have hi := hunit.mpr h
+    apply hz
+    apply hi
+    rw [(hA z).mpr he, Matrix.mulVec_zero]
+
+/-- The inverse of every eigenvalue of M is a root of P_T. -/
+theorem charPoly_inv_eigenvalue {β : ℕ → ℝ} (hβ0 : ∀ t, 0 < β t) (hβ1 : ∀ t, β t < 1)
+    (T : ℕ) (i : Fin T) :
+    charPoly β T ((normKernelLin_isSymmetric β T).eigenvalues finrank_euclideanSpace_fin i)⁻¹ = 0 := by
+  let hS := normKernelLin_isSymmetric β T
+  let eig := hS.eigenvalues finrank_euclideanSpace_fin i
+  let e := hS.eigenvectorBasis finrank_euclideanSpace_fin i
+  let z : Fin T → ℝ := (⇑e : Fin T → ℝ)
+  have heig : 0 < eig := normKernelLin_eigenvalue_pos hβ0 hβ1 T i
+  have he : ‖e‖ = 1 := (hS.eigenvectorBasis finrank_euclideanSpace_fin).orthonormal.1 i
+  have hz : z ≠ 0 := by
+    intro h
+    have he0 : e = 0 := by ext j; exact congrFun h j
+    rw [he0, norm_zero] at he; norm_num at he
+  have hM : normKernelMat β T *ᵥ z = eig • z := by
+    have h := hS.apply_eigenvectorBasis finrank_euclideanSpace_fin i
+    first
+    | exact congrArg (fun y : EuclideanSpace ℝ (Fin T) => (⇑y : Fin T → ℝ)) h
+    | simpa [normKernelLin, z, e, eig] using congrArg (fun y : EuclideanSpace ℝ (Fin T) => (⇑y : Fin T → ℝ)) h
+  have hI : tridiagMat β T *ᵥ (normKernelMat β T *ᵥ z) = z := by
+    rw [Matrix.mulVec_mulVec, tridiagMat_mul_normKernelMat hβ0 hβ1, Matrix.one_mulVec]
+  rw [hM, Matrix.mulVec_smul] at hI
+  apply (charPoly_zero_iff β T _).mpr
+  refine ⟨z, hz, ?_⟩
+  calc tridiagMat β T *ᵥ z = eig⁻¹ • (eig • (tridiagMat β T *ᵥ z)) := by
+        rw [smul_smul, inv_mul_cancel₀ heig.ne', one_smul]
+    _ = eig⁻¹ • z := by rw [hI]
+
+/-- Every real root is positive and lies between the reciprocal spectral extremes. -/
+theorem charPoly_root_bounds {β : ℕ → ℝ} (hβ0 : ∀ t, 0 < β t) (hβ1 : ∀ t, β t < 1)
+    {T : ℕ} (hT : 1 ≤ T) {x : ℝ} (hx : charPoly β T x = 0) :
+    0 < x ∧ (specUpper β T hT)⁻¹ ≤ x ∧ x ≤ (specLower β T hT)⁻¹ := by
+  obtain ⟨z, hz, he⟩ := (charPoly_zero_iff β T x).mp hx
+  let y : EuclideanSpace ℝ (Fin T) := WithLp.toLp 2 z
+  have hy0 : y ≠ 0 := by
+    intro h; apply hz; funext i
+    exact congrArg (fun v : EuclideanSpace ℝ (Fin T) => v i) h
+  have hI : normKernelMat β T *ᵥ (tridiagMat β T *ᵥ z) = z := by
+    rw [Matrix.mulVec_mulVec, normKernelMat_mul_tridiagMat hβ0 hβ1, Matrix.one_mulVec]
+  rw [he, Matrix.mulVec_smul] at hI
+  have hy : y = x • normKernelLin β T y := by
+    ext i; exact congrFun hI.symm i
+  have hp := normKernelLin_pos hβ0 hβ1 T hy0
+  have hn : 0 < ‖y‖ ^ 2 := by positivity
+  have hinner : ‖y‖ ^ 2 = x * inner ℝ y (normKernelLin β T y) := by
+    calc ‖y‖ ^ 2 = inner ℝ y y := (real_inner_self_eq_norm_sq y).symm
+      _ = inner ℝ y (x • normKernelLin β T y) := congrArg (fun v => inner ℝ y v) hy
+      _ = _ := by rw [inner_smul_right]
+  have hxpos : 0 < x := by
+    by_contra! h
+    have := mul_nonpos_of_nonpos_of_nonneg h hp.le
+    linarith
+  have hEig : normKernelLin β T y = x⁻¹ • y := by
+    calc normKernelLin β T y = x⁻¹ • (x • normKernelLin β T y) := by
+          rw [smul_smul, inv_mul_cancel₀ hxpos.ne', one_smul]
+      _ = x⁻¹ • y := congrArg (fun v => x⁻¹ • v) hy.symm
+  have h := normKernelLin_rayleigh β hT y
+  rw [hEig, inner_smul_right, real_inner_self_eq_norm_sq] at h
+  have hlo : specLower β T hT ≤ x⁻¹ := le_of_mul_le_mul_right h.1 hn
+  have hup : x⁻¹ ≤ specUpper β T hT := le_of_mul_le_mul_right h.2 hn
+  refine ⟨hxpos, ?_, ?_⟩
+  · simpa using (inv_le_inv₀ (specUpper_pos hβ0 hβ1 hT) (inv_pos.mpr hxpos)).2 hup
+  · simpa using (inv_le_inv₀ (inv_pos.mpr hxpos) (specLower_pos hβ0 hβ1 hT)).2 hlo
+
+/-- C.1: the least and greatest real roots of P_T are precisely the
+reciprocals of the largest and smallest eigenvalues of M_T. -/
+theorem charPoly_extreme_roots {β : ℕ → ℝ} (hβ0 : ∀ t, 0 < β t) (hβ1 : ∀ t, β t < 1)
+    {T : ℕ} (hT : 1 ≤ T) :
+    IsLeast {x : ℝ | charPoly β T x = 0} (specUpper β T hT)⁻¹ ∧
+    IsGreatest {x : ℝ | charPoly β T x = 0} (specLower β T hT)⁻¹ := by
+  constructor
+  · refine ⟨charPoly_inv_eigenvalue hβ0 hβ1 T ⟨0, by omega⟩, ?_⟩
+    intro x hx
+    exact (charPoly_root_bounds hβ0 hβ1 hT hx).2.1
+  · refine ⟨charPoly_inv_eigenvalue hβ0 hβ1 T ⟨T - 1, by omega⟩, ?_⟩
+    intro x hx
+    exact (charPoly_root_bounds hβ0 hβ1 hT hx).2.2
+
+/-- Equality in a Rayleigh bound occurs exactly on the corresponding eigenspace. -/
+private theorem rayleigh_eq_eigenvector {T : ℕ} {A : EuclideanSpace ℝ (Fin T) →ₗ[ℝ] EuclideanSpace ℝ (Fin T)}
+    (hA : A.IsSymmetric) (c : ℝ) (y : EuclideanSpace ℝ (Fin T))
+    (hc : (∀ i, c ≤ hA.eigenvalues finrank_euclideanSpace_fin i) ∨
+      (∀ i, hA.eigenvalues finrank_euclideanSpace_fin i ≤ c)) :
+    inner ℝ y (A y) = c * ‖y‖ ^ 2 ↔ A y = c • y := by
+  let b := hA.eigenvectorBasis finrank_euclideanSpace_fin
+  let d := hA.eigenvalues finrank_euclideanSpace_fin
+  constructor
+  · intro h
+    have hs : ∑ i : Fin T, (d i - c) * inner ℝ (b i) y ^ 2 = 0 := by
+      rw [inner_apply_eq_sum_eigenvalues hA finrank_euclideanSpace_fin y, ← b.sum_sq_inner_right y] at h
+      simp only [sub_mul, sum_sub_distrib, ← mul_sum]
+      change (∑ i : Fin T, d i * inner ℝ (b i) y ^ 2) - c * ∑ i : Fin T, inner ℝ (b i) y ^ 2 = 0
+      change (∑ i : Fin T, d i * inner ℝ (b i) y ^ 2) = c * ∑ i : Fin T, inner ℝ (b i) y ^ 2 at h
+      linarith
+    have hz : ∀ i : Fin T, (d i - c) * inner ℝ (b i) y ^ 2 = 0 := by
+      rcases hc with hlo | hup
+      · exact fun i => (sum_eq_zero_iff_of_nonneg (fun j _ =>
+          mul_nonneg (sub_nonneg.mpr (hlo j)) (sq_nonneg _))).mp hs i (mem_univ i)
+      · have hneg : ∑ i : Fin T, (c - d i) * inner ℝ (b i) y ^ 2 = 0 := by
+          simp only [sub_mul, sum_sub_distrib, ← mul_sum] at hs ⊢
+          linarith
+        intro i
+        have hi := (sum_eq_zero_iff_of_nonneg (fun j _ =>
+          mul_nonneg (sub_nonneg.mpr (hup j)) (sq_nonneg _))).mp hneg i (mem_univ i)
+        nlinarith
+    have hcoef : ∀ i : Fin T, inner ℝ (b i) (A y - c • y) = 0 := by
+      intro i
+      rw [inner_sub_right, real_inner_smul_right, ← hA (b i) y,
+        hA.apply_eigenvectorBasis finrank_euclideanSpace_fin i, real_inner_smul_left]
+      rcases mul_eq_zero.mp (hz i) with hi | hi
+      · have : d i = c := sub_eq_zero.mp hi
+        change d i * inner ℝ (b i) y - c * inner ℝ (b i) y = 0
+        rw [this, sub_self]
+      · have hi' : inner ℝ (b i) y = 0 := (pow_eq_zero_iff (n := 2) two_ne_zero).mp hi
+        change d i * inner ℝ (b i) y - c * inner ℝ (b i) y = 0
+        simp only [hi', mul_zero, sub_zero]
+    have hnorm : ‖A y - c • y‖ ^ 2 = 0 := by
+      rw [← b.sum_sq_inner_right (A y - c • y)]
+      exact sum_eq_zero fun i _ => by rw [hcoef i]; norm_num
+    exact sub_eq_zero.mp (norm_eq_zero.mp ((pow_eq_zero_iff (n := 2) two_ne_zero).mp hnorm))
+  · intro h
+    rw [h, inner_smul_right, real_inner_self_eq_norm_sq]
+
+/-- C.5: both directional equality criteria, including the zero direction. -/
+theorem normKernelLin_rayleigh_eq (β : ℕ → ℝ) {T : ℕ} (hT : 1 ≤ T)
+    (y : EuclideanSpace ℝ (Fin T)) :
+    (inner ℝ y (normKernelLin β T y) = specLower β T hT * ‖y‖ ^ 2 ↔
+      normKernelLin β T y = specLower β T hT • y) ∧
+    (inner ℝ y (normKernelLin β T y) = specUpper β T hT * ‖y‖ ^ 2 ↔
+      normKernelLin β T y = specUpper β T hT • y) := by
+  constructor
+  · apply rayleigh_eq_eigenvector (normKernelLin_isSymmetric β T)
+    left; intro i
+    exact (normKernelLin_isSymmetric β T).eigenvalues_antitone finrank_euclideanSpace_fin
+      (Fin.mk_le_mk.mpr (by omega))
+  · apply rayleigh_eq_eigenvector (normKernelLin_isSymmetric β T)
+    right; intro i
+    exact (normKernelLin_isSymmetric β T).eigenvalues_antitone finrank_euclideanSpace_fin
+      (Fin.mk_le_mk.mpr (Nat.zero_le _))
+
+/-- C.5 in the original update coordinates, not just the normalized kernel. -/
+theorem geometry_directional_eq {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    {β : ℕ → ℝ} (hβ0 : ∀ t, 0 < β t) (hβ1 : ∀ t, β t < 1)
+    {T : ℕ} (hT : 1 ≤ T) (w₀ : E) (α : ℕ → ℝ) (u : ℕ → E) (v : E) :
+    let y : EuclideanSpace ℝ (Fin T) := WithLp.toLp 2 fun t : Fin T =>
+      Real.sqrt ((1 - β t) * retProd β t T) * (α t * inner ℝ v (u t))
+    (inner ℝ v (histCov β (online w₀ α u) T v) = specLower β T hT * inner ℝ v (updateEnergy β α u T v) ↔
+      normKernelLin β T y = specLower β T hT • y) ∧
+    (inner ℝ v (histCov β (online w₀ α u) T v) = specUpper β T hT * inner ℝ v (updateEnergy β α u T v) ↔
+      normKernelLin β T y = specUpper β T hT • y) := by
+  intro y
+  obtain ⟨hE, hCov⟩ := histCov_eq_normKernelLin hβ0 hβ1 w₀ α u T v
+  rw [hE, hCov]
+  exact normKernelLin_rayleigh_eq β hT y
+
 end
 
 end EMA

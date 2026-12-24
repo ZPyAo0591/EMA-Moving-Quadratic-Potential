@@ -24,10 +24,6 @@ lemma responseKernel_nonneg {β : ℕ → ℝ} (hβ0 : ∀ t, 0 ≤ β t) (hβ1 
     0 ≤ responseKernel β r T s :=
   sum_nonneg fun t _ => mul_nonneg (weight_nonneg hβ0 hβ1 T t) (pow_nonneg hr _)
 
-private lemma mass_pos_sum (β : ℕ → ℝ) (T : ℕ) :
-    ∑ t ∈ Icc 1 T, weight β T t = 1 - weight β T 0 :=
-  sum_weight_Icc_one β T
-
 private lemma rho_pos_sum (β : ℕ → ℝ) (r : ℝ) (T : ℕ) :
     ∑ t ∈ Icc 1 T, weight β T t * r ^ t = rhoT β r T - weight β T 0 := by
   rw [sum_Icc_one_eq_sum_range (fun t => weight β T t * r ^ t) T]
@@ -61,7 +57,7 @@ theorem response_first_mass_mul (β : ℕ → ℝ) (r : ℝ) (T : ℕ) :
         rw [mul_left_comm, geom_reverse]
     _ = 1 - rhoT β r T := by
         simp_rw [mul_sub, mul_one]
-        rw [sum_sub_distrib, mass_pos_sum, rho_pos_sum]
+        rw [sum_sub_distrib, sum_weight_Icc_one, rho_pos_sum]
         ring
 
 /-- `lem:response_mass`, exact first response mass:
@@ -228,7 +224,7 @@ theorem response_mass_horizon {β : ℕ → ℝ} (hβ0 : ∀ t, 0 ≤ β t) (hβ
         rw [pow_mul]
         exact sub_le_sub_left (pow_le_pow_of_le_one (sq_nonneg r) (by nlinarith) (mem_Icc.mp ht).2) 1
     _ ≤ 1 - r ^ (2 * T) := by
-        rw [← sum_mul, mass_pos_sum]
+        rw [← sum_mul, sum_weight_Icc_one]
         have h : 0 ≤ 1 - r ^ (2 * T) := sub_nonneg.mpr (pow_le_one₀ hr0 hr1.le)
         simpa using mul_le_mul_of_nonneg_right (show 1 - weight β T 0 ≤ 1 by linarith [hq 0]) h
 
@@ -267,6 +263,64 @@ theorem response_mass_tendsto {β : ℕ → ℝ} (hβ0 : ∀ t, 0 < β t) (hβ1 
   have h := (hchi.sub hsq).div_const (1 - r ^ 2)
   rw [sub_zero] at h
   exact h.congr fun T => (response_mass_finite β hr0 hr1 T).symm
+
+/-- E.9: explicit second-mass limit under a convergent schedule. -/
+theorem response_mass_tendsto_chiLim {β : ℕ → ℝ} {b r : ℝ}
+    (hβ0 : ∀ n, 0 < β n) (hβ1 : ∀ n, β n < 1)
+    (hb0 : 0 < b) (hb1 : b < 1) (hr0 : 0 ≤ r) (hr1 : r < 1)
+    (hb : Tendsto β atTop (𝓝 b)) :
+    Tendsto (fun T => ∑ s ∈ range T, responseKernel β r T s ^ 2)
+      atTop (𝓝 (chiLim b r / (1 - r ^ 2))) :=
+  response_mass_tendsto hβ0 (fun n => (hβ1 n).le) hr0 hr1
+    (retProd_tendsto_zero_of_beta_tendsto hb0 hb1 hb)
+    (chiT_tendsto_chiLim hb0 hb1 hr0 hr1.le hb)
+
+/-- E.9: for a vanishing initial weight, the second response mass differs
+from `χ_T(r)/(1-r²)` by a term tending to zero, without assuming convergence of `χ_T`.
+This is the asymptotic identity underlying the limsup statement. -/
+theorem response_mass_sub_scaled_chiT_tendsto_zero {β : ℕ → ℝ}
+    (hβ0 : ∀ t, 0 < β t) (hβ1 : ∀ t, β t ≤ 1)
+    {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r < 1)
+    (hvan : Tendsto (fun T => retProd β 0 T) atTop (𝓝 0)) :
+    Tendsto (fun T => (∑ s ∈ range T, responseKernel β r T s ^ 2)
+      - chiT β r T / (1 - r ^ 2)) atTop (𝓝 0) := by
+  have hrho := rhoT_tendsto_zero hβ0 hβ1 hr0 hr1 hvan
+  have hq0 : Tendsto (fun T => weight β T 0) atTop (𝓝 0) :=
+    hvan.congr fun T => (weight_zero_right β T).symm
+  have hsub := hrho.sub hq0
+  rw [sub_zero] at hsub
+  have hsq : Tendsto (fun T => (rhoT β r T - weight β T 0) ^ 2) atTop (𝓝 0) := by
+    simpa using hsub.pow 2
+  have h : Tendsto (fun T => -(rhoT β r T - weight β T 0) ^ 2 / (1 - r ^ 2))
+      atTop (𝓝 0) := by
+    simpa using hsq.neg.div_const (1 - r ^ 2)
+  refine h.congr fun T => ?_
+  rw [response_mass_finite β hr0 hr1 T]
+  ring
+
+/-- E.9, including nonconvergent schedules: the second response mass has
+exactly the stated limsup when the initial weight vanishes. -/
+theorem response_mass_limsup {β : ℕ → ℝ} (hβ0 : ∀ t, 0 < β t) (hβ1 : ∀ t, β t ≤ 1)
+    {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r < 1)
+    (hvan : Tendsto (fun T => retProd β 0 T) atTop (𝓝 0)) :
+    limsup (fun T => ∑ s ∈ range T, responseKernel β r T s ^ 2) atTop =
+      limsup (chiT β r) atTop / (1 - r ^ 2) := by
+  have hβ0' : ∀ t, 0 ≤ β t := fun t => (hβ0 t).le
+  have hd : 0 < 1 - r ^ 2 := by nlinarith
+  have hg : ∀ T : ℕ, 0 ≤ ∑ s ∈ range T, responseKernel β r T s ^ 2 ∧
+      ∑ s ∈ range T, responseKernel β r T s ^ 2 ≤ (1 - r ^ 2)⁻¹ := by
+    intro T
+    refine ⟨sum_nonneg fun s _ => sq_nonneg _, ?_⟩
+    refine (response_mass_horizon hβ0' hβ1 hr0 hr1 T).trans ?_
+    rw [← one_div]
+    exact div_le_div_of_nonneg_right (by linarith [pow_nonneg hr0 (2 * T)]) hd.le
+  have h := limsup_affine_vanishing_error (chiT β r)
+    (fun T => ∑ s ∈ range T, responseKernel β r T s ^ 2)
+    (a := (1 - r ^ 2)⁻¹) (b := 0) (inv_pos.mpr hd)
+    ⟨0, 1, fun T => ⟨chiT_nonneg hβ0' hβ1 hr0 T, chiT_le_one hβ0' hβ1 hr0 hr1.le T⟩⟩
+    ⟨0, (1 - r ^ 2)⁻¹, hg⟩
+    (by simpa [div_eq_mul_inv, mul_comm] using response_mass_sub_scaled_chiT_tendsto_zero hβ0 hβ1 hr0 hr1 hvan)
+  simpa [div_eq_mul_inv, mul_comm] using h
 
 end
 

@@ -23,6 +23,20 @@ open scoped InnerProductSpace RealInnerProductSpace
 
 noncomputable section
 
+/-- Jensen's second-moment inequality for real integrable random variables. -/
+lemma sq_integral_le_integral_sq {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    [IsProbabilityMeasure μ] {f : Ω → ℝ} (hf : Integrable f μ)
+    (hf2 : Integrable (fun x => f x ^ 2) μ) : (∫ x, f x ∂μ) ^ 2 ≤ ∫ x, f x ^ 2 ∂μ := by
+  set c := ∫ x, f x ∂μ
+  have h0 : 0 ≤ ∫ x, (f x - c) ^ 2 ∂μ := integral_nonneg fun x => sq_nonneg _
+  have hexp : (fun x => (f x - c) ^ 2) = fun x => (f x ^ 2 - 2 * c * f x) + c ^ 2 := by
+    funext x; ring
+  have i1 : Integrable (fun x => f x ^ 2 - 2 * c * f x) μ := hf2.sub (hf.const_mul _)
+  rw [hexp, integral_add i1 (integrable_const _),
+    integral_sub hf2 (hf.const_mul _), integral_const_mul, integral_const, probReal_univ,
+    one_smul] at h0
+  nlinarith
+
 variable {Ω E : Type*} {m m₀ : MeasurableSpace Ω} {μ : Measure Ω}
   [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 

@@ -52,8 +52,8 @@ def normKernel (β : ℕ → ℝ) (T i j : ℕ) : ℝ :=
   histKernel β T i j /
     Real.sqrt ((1 - β i) * retProd β i T * ((1 - β j) * retProd β j T))
 
-/-- Tridiagonal characteristic polynomial `P_t(x)` of `M_T^{-1} = B_T B_Tᵀ`
-(`eq:geometry_characteristic`). -/
+/-- Recursive function `P_t(x)` from `eq:geometry_characteristic`.
+The determinant identity and extreme-root equivalence are stated in GeometryEnergy.lean. -/
 def charPoly (β : ℕ → ℝ) : ℕ → ℝ → ℝ
   | 0, _ => 1
   | 1, x => 1 - x
