@@ -15,6 +15,8 @@
 
 ## 🧩 Project Organization
 
+<div align="center">
+
 | Module | Description |
 | :--- | :--- |
 | [`main.py`](main.py) | Training entry point. |
@@ -26,6 +28,8 @@
 | [`hooks/`](hooks/) | Non-intrusive training statistics. |
 | [`evaluations/`](evaluations/) | Checkpoint evaluation and FID reference statistics. |
 | [`visualization/`](visualization/) | Numerical analysis and plotting. |
+
+</div>
 
 ## 🚀 Usage
 
