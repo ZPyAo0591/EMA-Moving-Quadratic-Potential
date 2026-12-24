@@ -1,13 +1,12 @@
 #!/usr/bin/env python3
 """Build the exact FID reference caches used by EMA-MQP, without training.
 
-Place this file in the project root (beside main.py).
-Run: python build_fid_reference.py --datasets cifar10 mnist
+Run from the project root: python -m evaluations.build_fid_reference --datasets cifar10 mnist
 """
 import argparse
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 NATIVE_SIZE = {"cifar10": 32, "mnist": 28, "cifar100": 32}
 EXPECTED_COUNT = {"cifar10": 50_000, "mnist": 60_000, "cifar100": 50_000}
 

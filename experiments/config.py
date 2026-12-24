@@ -1,11 +1,15 @@
 """Plan utilities."""
-from .common import (
-    BETAS, BATCH_GRID,
-)
 
-import json, hashlib, math, sys, shlex, subprocess, zipfile
-from collections import defaultdict, Counter
+import json
+import hashlib
+import sys
+import shlex
+import subprocess
 from pathlib import Path
+
+BETAS = [.9,.95,.99,.995,.999,.9995,.9999]
+BATCH_GRID = [16,32,64,128,256,512]
+
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 DATA_ROOT = REPO_ROOT / "data"
@@ -17,25 +21,14 @@ MIN_PAPER_SEEDS = 3
 
 # Initial research budgets, not tuned hyperparameters or reported results.
 # Increase these before final benchmark runs if convergence requires it.
-EPOCHS = {"classification":200, "generation":200, "language":200}
-MNIST_EPOCHS = 100
-PTB_EPOCHS = 200
-WIKITEXT2_EPOCHS = 100
-DATASET_EPOCHS = {"mnist":MNIST_EPOCHS,"cifar10":200,"cifar100":200,
-                  "ptb":PTB_EPOCHS,"wikitext2":WIKITEXT2_EPOCHS}
-TASK_BATCH = {"classification":128, "generation":16, "language":32}
+DATASET_EPOCHS = {"mnist": 100, "cifar10": 200, "cifar100": 200,
+                  "ptb": 200, "wikitext2": 100}
+GENERATION_EPOCHS = 200
+TASK_BATCH = {"classification":128, "generation":128, "language":32}
 TASK_LR = {"classification":1e-3, "generation":1e-4, "language":3e-4}
 DECAYS = tuple(float(b) for b in BETAS)
 COVERAGE_DECAYS = (.9,.99,.999,.9999)
 LIGHT_DECAYS = (.9,.99,.999)  # three EMA copies for generation and language
-SELECTED_MODELS = {
-    "classification": ("mlp","lenet","vgg11","resnet18","densenet121_k12","vit_tiny"),
-    "generation": ("unet_28","unet_32","dit_s"),
-    "language": ("lstm_200","gpt2_tiny"),
-}
-SELECTED_DATASETS = {"classification": ("mnist","cifar10","cifar100"),
-                     "generation": ("cifar10","mnist"),
-                     "language": ("ptb","wikitext2")}
 PILOT_SEEDS = (PAPER_SEEDS[0],)  # smoke test only; never used for uncertainty bands
 FID_SAMPLES = 50_000
 FID_EVERY = 100
@@ -49,10 +42,10 @@ HEAVY_MODELS = {"resnet101","resnet152","densenet161","densenet201",
                 "vit_base","vit_large","vit_huge","unet_64","unet_128","unet_256",
                 "dit_b","dit_l","dit_xl","lstm_1500","gpt2_small","gpt2_medium","gpt2_large","gpt2_xl"}
 TIER_RANK={"pilot":0,"core":1,"extended":2}
-PLAN={}; DESIGNS={}
+PLAN={}
+DESIGNS={}
 
 def workload(task,model,dataset,conditional=False):
-    assert model in SELECTED_MODELS[task] and dataset in SELECTED_DATASETS[task]
     assert task=="generation" or not conditional
     return (task,model,dataset,bool(conditional))
 
@@ -62,41 +55,78 @@ def workload_label(w):
 
 def flags_for(w,**changes):
     task,model,data,cond=w
-    f=dict(train=True,eval=True,task=task,model=model,dataset=data,
-           augmentation="standard" if task=="classification" else "none",
-           in_chans=3,image_size=32,num_classes=10,patch_size=4,
-           class_cond=cond,drop_label_prob=.1,tie_weights=False,bptt=64,block_size=1024,
-           loss="mse" if task=="generation" else "cross_entropy",label_smoothing=0.,
-           optim="adamw",lr=TASK_LR[task],weight_decay=1e-4,momentum=.9,betas=[.9,.999],eps=1e-8,
-           scheduler="cosine",warmup_steps=0,final_lr=0.,decay_epoch=max(1,EPOCHS[task]//3),lr_gamma=.1,
-           total_epoch=EPOCHS[task],batch_size=TASK_BATCH[task],num_workers=2,
-           parallel=False,amp=True,precision="bf16",grad_accumulation=1,
-           ema_decay=list(DECAYS if model=="lenet" else COVERAGE_DECAYS if task=="classification" else LIGHT_DECAYS),
-           solver="euler",sample_size=16,sample_steps=20,sample_freq=0,
-           eval_every=FID_EVERY if task=="generation" else 5 if task=="classification" else 2,num_samples=FID_SAMPLES,
-           save_every=0,save_best=False)
-    if task!="generation":
-        f["total_epoch"]=DATASET_EPOCHS[data]
-        f["decay_epoch"]=max(1,f["total_epoch"]//3)
+    epochs = GENERATION_EPOCHS if task == "generation" else DATASET_EPOCHS[data]
+    f = dict(
+        train=True,
+        eval=True,
+        task=task,
+        model=model,
+        dataset=data,
+        augmentation='standard' if task == 'classification' else 'none',
+        in_chans=3,
+        image_size=32,
+        num_classes=10,
+        patch_size=4,
+        class_cond=cond,
+        drop_label_prob=0.1,
+        tie_weights=False,
+        bptt=64,
+        block_size=1024,
+        loss='mse' if task == 'generation' else 'cross_entropy',
+        label_smoothing=0.0,
+        optim='adamw',
+        lr=TASK_LR[task],
+        weight_decay=0.0 if task == 'generation' else 0.0001,
+        momentum=0.9,
+        betas=[0.9, 0.999],
+        eps=1e-08,
+        scheduler='cosine',
+        warmup_steps=0,
+        final_lr=0.0,
+        decay_epoch=max(1, epochs // 3),
+        lr_gamma=0.1,
+        total_epoch=epochs,
+        batch_size=TASK_BATCH[task],
+        num_workers=2,
+        parallel=False,
+        amp=True,
+        precision='bf16',
+        grad_accumulation=1,
+        ema_decay=list(DECAYS if model == 'lenet' else COVERAGE_DECAYS if task == 'classification' else LIGHT_DECAYS),
+        solver='euler',
+        sample_size=16,
+        sample_steps=20,
+        sample_freq=0,
+        eval_every=FID_EVERY if task == 'generation' else 5 if task == 'classification' else 2,
+        num_samples=FID_SAMPLES,
+        save_every=0,
+        save_best=False,
+    )
     if data in IMAGE_INFO:
         f["in_chans"],f["image_size"],f["num_classes"],_=IMAGE_INFO[data]
-        if model.startswith("unet_"): f["image_size"]=int(model.split("_")[-1])
+        if model.startswith("unet_"):
+            f["image_size"]=int(model.split("_")[-1])
         # DiT uses the native dataset resolution and 2x2 patches.
-        if model.startswith("dit_"): f["patch_size"]=2
+        if model.startswith("dit_"):
+            f["patch_size"]=2
     if model in HEAVY_MODELS:
         f["batch_size"]=min(f["batch_size"],8 if task=="generation" else 16 if task=="language" else 32)
         f["sample_size"]=min(f["sample_size"],f["batch_size"])
     f.update(changes)
 
-    if f["optim"]=="signsgd": assert f["momentum"]==0
+    if f["optim"]=="signsgd":
+        assert f["momentum"]==0
     assert len(f["ema_decay"])>=3 and len(set(f["ema_decay"]))==len(f["ema_decay"])
     assert all(0<b<1 for b in f["ema_decay"])
     assert f["batch_size"]>0 and f["total_epoch"]>0
     if task=="generation":
         assert f["eval_every"]>0 and f["total_epoch"]%f["eval_every"]==0
-        if model.startswith("unet_"): assert f["image_size"]==int(model.split("_")[-1])
-    if model.startswith(("vit_","dit_")): assert f["image_size"]%f["patch_size"]==0
-    if model.startswith("gpt2_"): assert f["bptt"]<=f["block_size"]
+        if model.startswith("unet_"):
+            assert f["image_size"]==int(model.split("_")[-1])
+    if model.startswith(("vit_","dit_")):
+        assert f["image_size"]%f["patch_size"]==0
+    if model.startswith("gpt2_"):
+        assert f["bptt"]<=f["block_size"]
     return f
 
 def add_case(w,tier="core",*,subset=0,subset_seed=2026,trace=False,**changes):
@@ -113,15 +143,16 @@ def add_case(w,tier="core",*,subset=0,subset_seed=2026,trace=False,**changes):
         p=PLAN[cid]
         assert p["flags"]==f and p["subset"]==subset
         p["trace"] |= bool(trace)
-        if TIER_RANK[tier]<TIER_RANK[p["tier"]]: p["tier"]=tier
+        if TIER_RANK[tier]<TIER_RANK[p["tier"]]:
+            p["tier"]=tier
     return cid
 
 def add_design(name,kind,w,items,tier="core",**meta):
     # items are (comparison label, case ID); each case is trained only once.
     assert name not in DESIGNS and len({cid for _,cid in items})==len(items)
     DESIGNS[name]=dict(name=name,kind=kind,workload=w,items=list(items),tier=tier,**meta)
-    for _,cid in items: PLAN[cid]["blocks"].append(name)
-
+    for _,cid in items:
+        PLAN[cid]["blocks"].append(name)
 
 
 # Stage 1: ten small, full-data classification/language workloads.
@@ -202,6 +233,14 @@ for w in [ANCHOR,BASELINE_WORKLOADS[7],GENERATION_WORKLOADS[0]]:
     PLAN[cid]["stage"]="pilot"
     PILOT_CASES.append(cid)
 
+SELECTED_MODELS = {
+    task: tuple(dict.fromkeys(w[1] for w in CORE_WORKLOADS + MNIST_GENERATION_WORKLOADS if w[0] == task))
+    for task in TASK_BATCH
+}
+SELECTED_DATASETS = {
+    task: tuple(dict.fromkeys(w[2] for w in CORE_WORKLOADS + MNIST_GENERATION_WORKLOADS if w[0] == task))
+    for task in TASK_BATCH
+}
 assert {p["flags"]["model"] for p in PLAN.values()}==set(sum((list(v) for v in SELECTED_MODELS.values()),[]))
 assert {p["flags"]["dataset"] for p in PLAN.values()}==set(sum((list(v) for v in SELECTED_DATASETS.values()),[]))
 assert {p["flags"]["optim"] for p in PLAN.values()}==set(v[0] for v in OPTIM_VARIANTS.values())
@@ -212,7 +251,7 @@ assert all(p["flags"]["dataset"]!="wikitext103" and p["subset"]==0 for p in PLAN
 MINIMAX_WORKLOAD = workload("classification", "resnet18", "cifar10")
 MINIMAX_LR_RATIOS = (.1, .3, 1., 3., 10.)
 MINIMAX_HORIZONS = (.25, .5, 1., 2., 4.)
-MINIMAX_BASE_BATCH = 64
+MINIMAX_BASE_BATCH = TASK_BATCH["classification"]
 MINIMAX_BASE_EPOCHS = 100
 MINIMAX_BASE_LR = TASK_LR["classification"]
 MINIMAX_CASES = {}
@@ -254,3 +293,142 @@ def describe_plan():
     print("Optional minimax runs:", 3*len(MINIMAX_CASES), "(one-factor blocks: 42 runs)")
     print("Optional MNIST generation runs:", 3*len(MNIST_GENERATION_CASES))
     print("No training launched. MNIST generation and minimax are opt-in.")
+
+
+'Pipeline utilities.'
+
+def cli_value(v):
+    if isinstance(v, bool):
+        return ['True' if v else 'False']
+    if isinstance(v, (tuple, list)):
+        return [str(x) for x in v]
+    return [str(v)]
+
+def launch_args(case, seed):
+    f = case['flags']
+    trace = bool(case['trace'])
+    schedule = bool(case['id'] == BASE_CASES[ANCHOR])
+    if case['subset']:
+        raise ValueError('The v5 plan uses full datasets only')
+    if schedule and (not trace):
+        raise ValueError('Schedule comparison requires tracing; keep both flags on')
+    argv = [sys.executable, '-m', 'hooks.notebook', '--mqp_snapshot_device', 'model'] if trace else [sys.executable, 'main.py']
+    if schedule:
+        argv.append('--mqp_schedule_compare')
+    for key, v in f.items():
+        argv += ['--' + key, *cli_value(v)]
+    argv += ['--seed', str(seed), '--data_dir', str(DATA_ROOT.resolve()), '--logdir', str((RUN_LOG_ROOT / case['id']).resolve())]
+    return argv
+
+def select_launch_cases(stage, blocks=()):
+    assert stage in STAGE_ORDER
+    cases = [p for p in PLAN.values() if p['stage'] == stage]
+    if stage == 'sweeps' and blocks:
+        cases += [PLAN[BASE_CASES[ANCHOR]]]
+    if stage == 'pilot':
+        cases = [p for p in cases if p['flags']['task'] != 'generation']
+    if blocks:
+        missing = set(blocks) - set(DESIGNS)
+        if missing:
+            raise ValueError(f'Unknown comparison blocks: {missing}')
+        ids = {cid for name in blocks for _, cid in DESIGNS[name]['items']}
+        if not ids <= set((p['id'] for p in cases)):
+            raise ValueError('Requested block is outside the selected stage.')
+        cases = [p for p in cases if p['id'] in ids]
+    cases = [p for p in cases if p['flags']['model'] not in HEAVY_MODELS]
+    return cases
+
+def check_observations(case, record):
+    from visualization.data import npz_data
+
+    f = case['flags']
+    ckpt = record['path'].parent / 'checkpoints' / f"{f['task']}_{f['model']}_{f['dataset']}_{f['total_epoch']}.pth"
+    if not ckpt.is_file():
+        raise FileNotFoundError(f'Final checkpoint required for deferred evaluation: {ckpt}')
+    if case['trace']:
+        x, schedule, meta = npz_data(record)
+        if case['id'] == BASE_CASES[ANCHOR] and (not schedule):
+            raise ValueError(f"Missing EMA schedule evaluations: {record['path']}")
+
+def execute_runs(runs, *, dry_run=False):
+    from visualization.data import scan_run_logs, case_matches, complete_record, load
+
+    roots = [RUN_LOG_ROOT, *EXISTING_LOG_ROOTS]
+    records = scan_run_logs(roots)
+    if not dry_run:
+        if len(runs) > 450:
+            raise RuntimeError('Selected run count exceeds 450; review and raise explicitly.')
+        for case, seed in runs:
+            matched = [r for r in records if case_matches(case, r) and r['cfg']['seed'] == seed]
+            done = [r for r in matched if complete_record(case, r)]
+            if len(done) > 1:
+                raise RuntimeError(f"Ambiguous duplicate seed: {case['id']} / {seed}")
+            if done:
+                check_observations(case, done[0])
+                print('Already complete:', case['id'], seed)
+                continue
+            if matched:
+                raise RuntimeError(f"Incomplete run exists for {case['id']} seed {seed}; resolve or resume separately.")
+            import time
+            started = time.perf_counter()
+            result = subprocess.run(launch_args(case, seed), cwd=REPO_ROOT.resolve(), check=False)
+            elapsed_hours = (time.perf_counter() - started) / 3600
+            print(f"Run elapsed: {elapsed_hours:.3f} h | {case['id']} | seed={seed}")
+            if result.returncode:
+                print('Training failed:', case['id'], seed, 'returncode', result.returncode)
+                raise RuntimeError('Training failed; inspect the run before continuing.')
+            records = scan_run_logs(roots)
+            if result.returncode == 0:
+                finished = [r for r in records if case_matches(case, r) and r['cfg']['seed'] == seed and complete_record(case, r)]
+                if len(finished) != 1:
+                    raise RuntimeError(f"Run exited without one complete matched log: {case['id']} / {seed}")
+                check_observations(case, finished[0])
+                timing = finished[0]['path'].with_name('run_walltime.json')
+                timing.write_text(json.dumps(dict(case_id=case['id'], seed=seed, elapsed_hours=elapsed_hours), indent=2), encoding='utf-8')
+    return load(roots=roots)
+
+def main():
+    import argparse
+    parser = argparse.ArgumentParser(description='Run the configured research experiments.')
+    parser.add_argument('stage', nargs='?', default='core', choices=('core', *STAGE_ORDER))
+    parser.add_argument('--dry-run', action='store_true')
+    parser.add_argument('--one-factor', action='store_true', help='Only the three minimax one-factor blocks.')
+    args = parser.parse_args()
+    if args.one_factor and args.stage != 'minimax':
+        parser.error('--one-factor requires minimax')
+    stages = ('baseline', 'sweeps', 'generation') if args.stage == 'core' else (args.stage,)
+    for stage in stages:
+        blocks = ("minimax_batch", "minimax_lr", "minimax_horizon") if args.one_factor else ()
+        cases = select_launch_cases(stage, blocks)
+        seeds = PILOT_SEEDS if stage == "pilot" else PAPER_SEEDS
+        runs = [(case, seed) for case in cases for seed in seeds]
+        print(f"Selected stage: {stage} | cases: {len(cases)} | runs: {len(runs)}")
+        for case, seed in runs[:2]:
+            print(shlex.join(launch_args(case, seed)))
+
+        if args.dry_run:
+            print("DRY RUN: no training or downloads requested.")
+        else:
+            import torch
+
+            if not torch.cuda.is_available():
+                raise RuntimeError("The research plan requires CUDA.")
+            if any(case["flags"]["amp"] and case["flags"]["precision"] == "bf16" for case, _ in runs):
+                if not torch.cuda.is_bf16_supported():
+                    raise RuntimeError("Selected training protocol requires CUDA BF16 support.")
+            if any(case["flags"]["optim"] == "muon" for case, _ in runs):
+                if not hasattr(torch.optim, "Muon"):
+                    raise RuntimeError("Muon requires PyTorch >= 2.9.")
+
+        records = execute_runs(runs, dry_run=args.dry_run)
+        if not args.dry_run:
+            from evaluations import research
+
+            if stage in ('baseline', 'sweeps', 'minimax'):
+                research.evaluate_generalization(records, include_minimax=stage == 'minimax')
+            if stage in ('generation', 'generation_mnist'):
+                research.evaluate_generation(records, stage=stage)
+
+
+if __name__ == "__main__":
+    main()

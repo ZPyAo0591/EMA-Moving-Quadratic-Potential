@@ -1,1 +1,1 @@
-"""Theory demonstrations and real-run visualization interfaces."""
+"""Shared data analysis and plotting for research experiments."""

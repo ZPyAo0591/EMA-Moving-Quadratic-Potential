@@ -1,110 +1,88 @@
-# EMA-Moving-Potential
-Exponential Moving Average as Gradient Descent on a Moving Quadratic Potential: Lean 4 Formalization and Interactive Visualization
+<div align="center">
 
-## Training and visualization
+<h1>Exponential Moving Average: Gradient Descent on Moving Quadratic Potentials</h1>
+
+<p><strong>Formalization and Numerical Experiments</strong></p>
+
+<p>
+  <img src="https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python" />
+  <img src="https://img.shields.io/badge/PyTorch-EE4C2C?style=flat-square&logo=pytorch&logoColor=white" alt="PyTorch" />
+  <img src="https://img.shields.io/badge/Jupyter-F37626?style=flat-square&logo=jupyter&logoColor=white" alt="Jupyter" />
+  <img src="https://img.shields.io/badge/Storage-NPZ-013243?style=flat-square&logo=numpy&logoColor=white" alt="NPZ Storage" />
+</p>
+
+</div>
+
+## 🧩 Project Organization
+
+| Module | Description |
+| :--- | :--- |
+| [`main.py`](main.py) | Training entry point. |
+| [`experiments/`](experiments/) | Experiment configurations and launcher. |
+| [`models/`](models/) | Classification, language, and generation models. |
+| [`datasets/`](datasets/) | Dataset loading and preprocessing. |
+| [`optimizers/`](optimizers/) | Optimization algorithms. |
+| [`tools/`](tools/) | Training and EMA utilities. |
+| [`hooks/`](hooks/) | Non-intrusive training statistics. |
+| [`evaluations/`](evaluations/) | Checkpoint evaluation and FID reference statistics. |
+| [`visualization/`](visualization/) | Numerical analysis and plotting. |
+
+## 🚀 Usage
 
 ```bash
 pip install -r requirements.txt
-bash run.sh  # optional smoke tests, not the paper training plan
+
+# Core experiments (69 runs)
+bash run.sh
+
+# Inspect experiment commands
+bash run.sh core --dry-run
+
+# Optional experiments
+bash run.sh generation_mnist
+bash run.sh minimax --one-factor
 ```
 
-- `python main.py ...`: ordinary training.
-- `python -m hooks.notebook ...`: training with research statistics.
-- `demo_visualization.ipynb`: executed CPU theory experiments; one call per figure block.
-- `visualization.ipynb`: staged training, matched real results and checkpoint evaluation.
-
-Both training entry points write to `./results/` by default. Run names use a configuration hash and seed, not a timestamp; the timestamp is stored in `config.yaml`. Existing runs are protected from overwrite.
-
-### FID reference cache
-
-For CIFAR-10 at 32×32, the default is `./reference_batches/fid_stats_cifar_train.npz`.
-For MNIST at its native 28×28 resolution, the default is `./reference_batches/fid_stats_mnist_28_train.npz`.
-Other datasets/resolutions receive distinct default names. Override with `--ref_batch PATH`.
-To precompute both caches without training, run `python build_fid_reference.py --datasets cifar10 mnist`
-in the same dependency environment as the training runs.
-The first FID-enabled run computes the clean full training-split Inception statistics and saves the exact float64 feature sums, outer-product sums and count. Subsequent runs (including CFG evaluation) restore these statistics. Generated features are always recomputed. The cache records the dataset, resolution, feature protocol and dependency versions; incompatible caches are rejected. External mean/covariance-only NPZ files are not automatically accepted. No precomputed reference data are bundled.
-
-### Notebook interfaces
-
-```python
-from visualization import demo
-demo.generalization_sweeps()
-```
-
-```python
-from visualization import pipeline, results
-pipeline.configure(stage="baseline", run_training=False)
-pipeline.scan()
-results.performance()
-results.generalization(evaluate=False)
-```
-
-Set `run_training=True` deliberately to launch a stage; use `evaluate=True` only when the corresponding final checkpoints exist. `save_stats=True` enables the planned Hook traces and baseline schedule comparison. The research plan retains 69 training runs, including 27 traced runs. The demo uses only CPU controls and never reads real results.
-
-## Final data contract
-
-| Analysis | Data retained | Scope |
-|---|---|---|
-| Top-1 / PPL / FID trajectories and response curves | `config.yaml`, `metrics.csv` | All planned configurations and EMA decays |
-| B.1 tracking, B.2 historical potential, C.1 finite-time spectral tightness | `research/scalar_trace.npz` | 27 designated runs, fixed beta=.99, successful optimizer steps |
-| Linear/cosine EMA schedule comparison | Four schedule arrays in the same NPZ | Three LeNet/AdamW baseline seeds; performance, not per-step dynamic-beta spectral traces |
-| Generalization-gap decomposition | Final checkpoint (online + every EMA), then `research/generalization.json` | Clean full training/test CE for the four core comparison blocks |
-| Conditional generation with CFG | Final checkpoint, FID reference cache, then `cfg_fid_scale2.json` | Six conditional generation runs |
-| Empirical optimal memory and improvement points | Optional minimax-stage `config.yaml` and `metrics.csv` | ResNet18/CIFAR-10, seven EMA decays per trajectory |
-
-Keep the original `config.yaml`, `metrics.csv`, final checkpoint, and research NPZ together. The core plan requires all 69 runs (23 configurations × 3 seeds); `save_stats=True` and `schedule_compare=True` must be enabled from the start for the designated traces. The launcher rejects incomplete/duplicate logs, missing final checkpoints when launching, and invalid trace archives. A completed core run does not require retraining for the specified offline CE or CFG evaluations. Use `results.generalization(evaluate=True)` and, in the generation stage, `results.generation(evaluate=True)` to produce the deferred observations. The core audit covers 16 real figure groups, not the optional extension.
-
-## Generation model settings
-
-DiT uses `--patch_size 2` by default (196 tokens for MNIST, 256 for CIFAR-10);
-ViT classification retains its existing CLI/plan default of 4. UNet does not
-use patches. `unet_28` is a native 28×28 preset with two downsampling steps,
-and channel multipliers (1, 2, 2). Input channels are supplied by the dataset configuration (`--in_chans 1` for MNIST).
+For individual training runs:
 
 ```bash
-python main.py --task generation --dataset mnist --model unet_28 --image_size 28 --in_chans 1 --num_classes 10 --loss mse
-python main.py --task generation --dataset mnist --model dit_s --image_size 28 --in_chans 1 --num_classes 10 --patch_size 2 --loss mse
+python main.py ...
+python -m hooks.notebook ...
 ```
 
-For the optional four MNIST configurations (UNet-28 and DiT-S, each
-conditional and unconditional, three seeds), use:
+See the [Training Hooks](hooks/README.md) documentation for statistics collection.
 
-```python
-pipeline.configure(stage="generation_mnist", run_training=False)
-pipeline.scan()
-results.performance()
-results.generation(evaluate=False)
+## 📊 Visualization
+
+| Notebook | Description |
+| :--- | :--- |
+| [`demo_visualization.ipynb`](demo_visualization.ipynb) | Theory controls and CPU simulations. |
+| [`visualization.ipynb`](visualization.ipynb) | Analysis of real training and checkpoint results. |
+
+Open either notebook and select **Run All**. The real-results notebook requires completed experiments; it does not launch training or substitute synthetic observations for missing results.
+
+## 📂 Data Format
+
+```text
+results/
+└── <run_dir>/
+    ├── config.yaml
+    ├── metrics.csv
+    ├── checkpoints/
+    └── research/
+        └── scalar_trace.npz
 ```
 
-Set `run_training=True` to launch the 12 additional runs. Once the conditional
-checkpoints are complete, select the same stage and use
-`results.generation(evaluate=True)` for the optional CFG comparison.
-MNIST and CIFAR-10 FID panels and reference caches remain separate.
-The 69-run core audit excludes this optional stage. Its existing CIFAR-10
-DiT configurations now use patch size 2, so previous patch-size-4 DiT logs
-do not match the revised plan. To resume an old patch-size-4 checkpoint,
-explicitly retain `--patch_size 4` and the original configuration.
-`EMA_MNIST_SMOKE=1 bash run.sh` includes the optional MNIST smoke cases.
+Run directories are identified by configuration and seed. Timestamps are stored in `config.yaml`. Existing runs are not overwritten.
 
-## Optional empirical optimal-memory extension
+## 🛠️ Requirements
 
-The default 69-run protocol is unchanged. The optional `minimax` stage uses ResNet18/CIFAR-10 with batch sizes 16, 32, 64, 128, 256, 512; LR multipliers .1, .3, 1, 3, 10 around .001; and epoch-budget multipliers .25, .5, 1, 2, 4 around 100 epochs. These are design choices, not tuned settings. Each configuration has three seeds and seven EMA decays (.9, .95, .99, .995, .999, .9995, .9999) on one online trajectory. Each horizon is a separate cosine-schedule training run. Start with the 14 unique one-factor configurations (42 runs), or explicitly opt into the full 150 configurations (450 runs).
+- Python dependencies listed in [`requirements.txt`](requirements.txt).
+- BF16-capable CUDA GPU for formal training experiments.
+- FID reference statistics are computed on the first FID-enabled run, or prepared separately:
 
-```python
-pipeline.configure(stage="minimax",
-                   blocks=("minimax_batch", "minimax_lr", "minimax_horizon"),
-                   run_training=False, max_runs=42)
-pipeline.scan()
-results.minimax()
-results.generalization(evaluate=False, include_minimax=True)
+```bash
+python -m evaluations.build_fid_reference --datasets cifar10 mnist
 ```
 
-Set `run_training=True` only after reviewing the selected workload. The full factorial requires removing `blocks` and explicitly raising `max_runs` to 450. The optional plots report test-set grid optima, positive measured gains, in-sample alignment and scaling fits, and a descriptive pointwise envelope. They do not claim held-out hyperparameter selection, a continuous improvement interval, or identification of theoretical drift/variance coefficients. T is a nominal optimizer-step budget computed from batch size and epochs. Fits are omitted if there are too few independent interior optima. Optional clean CE evaluations reuse the same final checkpoints.
-
-## Limits and validation
-
-The ordinary training data are sufficient for the specified real figure interfaces, not every mathematical control in the demo. Conditional update covariance at a fixed state, replace-one coupled trajectories, independent dataset resampling, exact high-order influences, and certified D.87 constants require dedicated experimental protocols. Dataset-size sweeps and dynamic-beta per-step traces are not part of the current real plan. No paper-wide theorem validation is claimed.
-
-The package contains source code and the executed CPU theory notebook, not
-trained checkpoints or precomputed FID reference statistics. Real NN
-training and FID-50k evaluation must be run in the training environment.
+Trained checkpoints and precomputed FID statistics are not included.
