@@ -58,7 +58,7 @@ See the [Training Hooks](hooks/README.md) documentation for statistics collectio
 
 | Notebook | Description |
 | :--- | :--- |
-| [`demo_visualization.ipynb`](demo_visualization.ipynb) | Controlled numerical experiments illustrating theoretical results and expected empirical phenomena. |
+| [`demo_visualization.ipynb`](demo_visualization.ipynb) | Controlled simulations illustrating theoretical results and expected phenomena. |
 | [`visualization.ipynb`](visualization.ipynb) | Visualization and analysis of empirical results from neural network training. |
 
 Open either notebook and select **Run All**. The real-results notebook requires completed experiments; it does not launch training or substitute synthetic observations for missing results.
