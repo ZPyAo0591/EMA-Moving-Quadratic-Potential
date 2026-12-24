@@ -15,7 +15,6 @@
 
 ## 🧩 Project Organization
 
-<div align="center">
 
 | Module | Description |
 | :--- | :--- |
@@ -29,7 +28,6 @@
 | [`evaluations/`](evaluations/) | Checkpoint evaluation and FID reference statistics. |
 | [`visualization/`](visualization/) | Numerical analysis and plotting. |
 
-</div>
 
 ## 🚀 Usage
 
