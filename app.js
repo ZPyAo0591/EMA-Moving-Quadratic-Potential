@@ -688,21 +688,46 @@ function switchTab(tab) {
 /* ============================================================================
    True Viewport Auto-Fit + Smooth Cursor/Pinch Zoom & Drag Pan
    ============================================================================ */
-function applyTransform() {
+let committedZoom = 1;
+let rafId = null;
+let zoomCommitTimer = null;
+let pendingCommit = false;
+
+function flushTransform() {
   if (SUPPORTS_CSS_ZOOM && stagePan) {
-    stagePan.style.left = `${Math.round(panX)}px`;
-    stagePan.style.top = `${Math.round(panY)}px`;
-    stageWorld.style.zoom = zoom.toFixed(4);
-    stageWorld.style.transform = 'none';
-  } else {
-    if (stagePan) {
-      stagePan.style.left = '0px';
-      stagePan.style.top = '0px';
+    // 60fps GPU-composited pan (no layout reflow during drag)
+    stagePan.style.transform = `translate3d(${Math.round(panX)}px, ${Math.round(panY)}px, 0)`;
+
+    if (pendingCommit) {
+      committedZoom = zoom;
+      stageWorld.style.zoom = committedZoom.toFixed(4);
+      stageWorld.style.transform = 'none';
+      pendingCommit = false;
+    } else if (Math.abs(zoom - committedZoom) > 0.0005) {
+      // Smooth GPU scale while actively zooming; re-rasterize crisply right after pause
+      const ratio = zoom / committedZoom;
+      stageWorld.style.transform = `scale(${ratio.toFixed(4)})`;
+      clearTimeout(zoomCommitTimer);
+      zoomCommitTimer = setTimeout(() => applyTransform(true), 110);
     }
+  } else {
     stageWorld.style.zoom = '';
-    stageWorld.style.transform = `translate(${Math.round(panX)}px, ${Math.round(panY)}px) scale(${zoom.toFixed(4)})`;
+    stageWorld.style.transform = `translate3d(${Math.round(panX)}px, ${Math.round(panY)}px, 0) scale(${zoom.toFixed(4)})`;
   }
   zoomReadout.textContent = `${Math.round(zoom * 100)}%`;
+}
+
+function applyTransform(immediate = false) {
+  if (immediate) {
+    pendingCommit = true;
+    clearTimeout(zoomCommitTimer);
+  }
+  if (!rafId) {
+    rafId = requestAnimationFrame(() => {
+      rafId = null;
+      flushTransform();
+    });
+  }
 }
 
 function fitToView() {
@@ -714,10 +739,10 @@ function fitToView() {
   zoom = Math.min(scaleX, scaleY, 1.15);
   panX = (rect.width - WORLD_W * zoom) / 2;
   panY = (rect.height - WORLD_H * zoom) / 2;
-  applyTransform();
+  applyTransform(true);
 }
 
-function setZoomAtClientPoint(nextZoom, clientX, clientY) {
+function setZoomAtClientPoint(nextZoom, clientX, clientY, immediate = false) {
   const rect = canvasPane.getBoundingClientRect();
   const cx = (clientX ?? (rect.left + rect.width / 2)) - rect.left;
   const cy = (clientY ?? (rect.top + rect.height / 2)) - rect.top;
@@ -726,7 +751,7 @@ function setZoomAtClientPoint(nextZoom, clientX, clientY) {
   panX = cx - (cx - panX) * ratio;
   panY = cy - (cy - panY) * ratio;
   zoom = clamped;
-  applyTransform();
+  applyTransform(immediate);
 }
 
 function setupPanZoom() {
@@ -787,8 +812,8 @@ function setupPanZoom() {
     setZoomAtClientPoint(zoom * factor, e.clientX, e.clientY);
   }, { passive: false });
 
-  document.getElementById('btn-zoom-in').addEventListener('click', () => setZoomAtClientPoint(zoom * 1.18));
-  document.getElementById('btn-zoom-out').addEventListener('click', () => setZoomAtClientPoint(zoom / 1.18));
+  document.getElementById('btn-zoom-in').addEventListener('click', () => setZoomAtClientPoint(zoom * 1.18, undefined, undefined, true));
+  document.getElementById('btn-zoom-out').addEventListener('click', () => setZoomAtClientPoint(zoom / 1.18, undefined, undefined, true));
   document.getElementById('btn-fit').addEventListener('click', fitToView);
 }
 
