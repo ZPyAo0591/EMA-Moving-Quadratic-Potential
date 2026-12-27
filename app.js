@@ -415,7 +415,9 @@ let panX = 0;
 let panY = 0;
 
 /* DOM Elements */
+const stagePan = document.getElementById('stage-pan');
 const stageWorld = document.getElementById('stage-world');
+const SUPPORTS_CSS_ZOOM = typeof CSS !== 'undefined' && CSS.supports && CSS.supports('zoom', '1.5');
 const lanesLayer = document.getElementById('lanes-layer');
 const edgesLayer = document.getElementById('edges-layer');
 const nodesLayer = document.getElementById('nodes-layer');
@@ -687,7 +689,19 @@ function switchTab(tab) {
    True Viewport Auto-Fit + Smooth Cursor/Pinch Zoom & Drag Pan
    ============================================================================ */
 function applyTransform() {
-  stageWorld.style.transform = `translate(${panX.toFixed(1)}px, ${panY.toFixed(1)}px) scale(${zoom.toFixed(4)})`;
+  if (SUPPORTS_CSS_ZOOM && stagePan) {
+    stagePan.style.left = `${Math.round(panX)}px`;
+    stagePan.style.top = `${Math.round(panY)}px`;
+    stageWorld.style.zoom = zoom.toFixed(4);
+    stageWorld.style.transform = 'none';
+  } else {
+    if (stagePan) {
+      stagePan.style.left = '0px';
+      stagePan.style.top = '0px';
+    }
+    stageWorld.style.zoom = '';
+    stageWorld.style.transform = `translate(${Math.round(panX)}px, ${Math.round(panY)}px) scale(${zoom.toFixed(4)})`;
+  }
   zoomReadout.textContent = `${Math.round(zoom * 100)}%`;
 }
 

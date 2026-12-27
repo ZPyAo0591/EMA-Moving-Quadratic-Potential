@@ -242,14 +242,17 @@ html, body {
 
 .canvas-pane.is-panning { cursor: grabbing; }
 
-.stage-world {
+.stage-pan {
   position: absolute;
   top: 0;
   left: 0;
+}
+
+.stage-world {
+  position: relative;
   width: 1780px;
   height: 900px;
   transform-origin: 0 0;
-  will-change: transform;
 }
 
 .edges-svg {
@@ -336,7 +339,7 @@ html, body {
   border-radius: 12px;
   cursor: pointer;
   font-family: var(--font-sans);
-  transition: opacity 0.16s ease, box-shadow 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+  transition: opacity 0.16s ease, box-shadow 0.15s ease, border-color 0.15s ease;
   background: var(--branch-fill);
   border: 1.3px solid var(--branch-stroke);
   color: var(--text-primary);
@@ -350,7 +353,6 @@ html, body {
 
 .node-card:hover {
   box-shadow: 0 4px 12px rgba(17, 17, 17, 0.12);
-  transform: translateY(-1px);
 }
 
 .node-card.is-selected {
