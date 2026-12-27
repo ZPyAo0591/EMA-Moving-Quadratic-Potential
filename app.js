@@ -566,6 +566,7 @@ function matchesFilter(node) {
   if (activeFilter === 'all') return true;
   if (activeFilter === 'core') return node.kind === 'main' || node.kind === 'trunk' || node.kind === 'aux';
   if (activeFilter === 'main') return node.kind === 'main';
+  if (activeFilter === 'prunable') return node.kind === 'branch' || node.kind === 'cut';
   if (activeFilter === 'todo') return node.edits.length > 0;
   return true;
 }

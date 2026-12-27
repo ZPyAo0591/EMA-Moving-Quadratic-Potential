@@ -28,13 +28,15 @@
   --branch-badge-bg: #f1f5f9;
   --branch-badge-text: #475569;
 
-  --aux-fill: #f8fafc;
-  --aux-stroke: #64748b;
-  --aux-badge-bg: #e2e8f0;
-  --aux-badge-text: #334155;
+  --aux-fill: #f0fdfa;
+  --aux-stroke: #0f766e;
+  --aux-badge-bg: #ccfbf1;
+  --aux-badge-text: #115e59;
 
-  --cut-fill: #f1f5f9;
-  --cut-stroke: #94a3b8;
+  --cut-fill: #fffbeb;
+  --cut-stroke: #d97706;
+  --cut-badge-bg: #fef3c7;
+  --cut-badge-text: #b45309;
 
   --todo-bg: #ecfdf5;
   --todo-border: #6ee7b7;
@@ -472,7 +474,7 @@ html, body {
 .role-badge.is-trunk  { background: var(--trunk-badge-bg); color: var(--trunk-badge-text); }
 .role-badge.is-branch { background: var(--branch-badge-bg); color: var(--branch-badge-text); }
 .role-badge.is-aux    { background: var(--aux-badge-bg); color: var(--aux-badge-text); }
-.role-badge.is-cut    { background: var(--branch-badge-bg); color: var(--branch-badge-text); }
+.role-badge.is-cut    { background: var(--cut-badge-bg); color: var(--cut-badge-text); }
 
 .meta-pill {
   font-size: 11px;

@@ -10,7 +10,7 @@
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"
           onload="window.__rerenderAllMath && window.__rerenderAllMath()"
           onerror="var s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js';s.crossOrigin='anonymous';s.onload=function(){window.__rerenderAllMath && window.__rerenderAllMath();};document.head.appendChild(s);"></script>
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=4">
 </head>
 <body>
   <div class="app-shell">
@@ -27,8 +27,9 @@
       <div class="toolbar">
         <div class="filter-group" role="group" aria-label="Filter theorem nodes">
           <button type="button" class="filter-btn is-active" data-filter="all">All 38</button>
-          <button type="button" class="filter-btn" data-filter="core">Core Chain (31)</button>
           <button type="button" class="filter-btn" data-filter="main">8p Main (13)</button>
+          <button type="button" class="filter-btn" data-filter="core">Core Chain (31)</button>
+          <button type="button" class="filter-btn" data-filter="prunable">Prunable (7)</button>
           <button type="button" class="filter-btn" data-filter="todo">TODO / WD (7)</button>
         </div>
 
@@ -46,9 +47,9 @@
     <div class="legend-strip" aria-label="Legend">
       <div class="legend-items">
         <span class="legend-item"><span class="swatch swatch-main"></span><strong>8p Main Text</strong> (13)</span>
-        <span class="legend-item"><span class="swatch swatch-trunk"></span><strong>Required Bridge</strong> (6, cannot cut)</span>
-        <span class="legend-item"><span class="swatch swatch-branch"></span><strong>Optional Branch</strong> (6, safe to cut)</span>
+        <span class="legend-item"><span class="swatch swatch-trunk"></span><strong>Supporting Bridges</strong> (6, cannot cut)</span>
         <span class="legend-item"><span class="swatch swatch-aux"></span><strong>Auxiliary Lemmas</strong> (12 needed)</span>
+        <span class="legend-item"><span class="swatch swatch-branch"></span><strong>Optional Side Twigs</strong> (6, safe to cut)</span>
         <span class="legend-item"><span class="swatch swatch-cut"></span><strong>Demote / Trim</strong> (1)</span>
         <span class="legend-item"><span class="star-mark">*</span>Action TODO</span>
       </div>
@@ -135,6 +136,6 @@
     </main>
   </div>
 
-  <script defer src="app.js"></script>
+  <script defer src="app.js?v=4"></script>
 </body>
 </html>
