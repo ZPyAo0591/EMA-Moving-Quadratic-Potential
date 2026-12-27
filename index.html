@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>EMA Theory Roadmap — LaTeX Times Dependency Tree</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=STIX+Two+Text:ital,wght@0,400;0,600;0,700;1,400;1,600&display=swap" rel="stylesheet">
+  <title>EMA Theory Roadmap — Interactive Dependency Tree</title>
+  <!-- KaTeX for authentic LaTeX math rendering (graceful offline fallback included) -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -18,7 +18,7 @@
           <h1>EMA Theory Roadmap</h1>
           <span class="version-pill">38 Results · General EMA Law</span>
         </div>
-        <p class="brand-sub">App. A Setting → App. B Optimization → [C: Functional Approx ∥ D: Gen. &amp; Stability] → App. F General Law</p>
+        <p class="brand-sub">Appendix A Setting → Appendix B Optimization → [C: Functional Approximation ∥ D: Stability-Driven Generalization] → Appendix E General Law</p>
       </div>
 
       <div class="toolbar">
@@ -33,7 +33,7 @@
           <button type="button" class="icon-btn" id="btn-zoom-out" title="Zoom out" aria-label="Zoom out">−</button>
           <span class="zoom-readout" id="zoom-readout">100%</span>
           <button type="button" class="icon-btn" id="btn-zoom-in" title="Zoom in" aria-label="Zoom in">+</button>
-          <button type="button" class="icon-btn icon-btn-text" id="btn-fit" title="Fit diagram to viewport">Fit</button>
+          <button type="button" class="icon-btn icon-btn-text" id="btn-fit" title="Fit entire tree to viewport">Fit</button>
           <button type="button" class="icon-btn icon-btn-text desktop-only" id="btn-toggle-sidebar" title="Toggle inspector panel">Panel</button>
         </div>
       </div>
@@ -45,50 +45,49 @@
         <span class="legend-item"><span class="swatch swatch-main"></span><strong>8p Main Text</strong> (13)</span>
         <span class="legend-item"><span class="swatch swatch-trunk"></span><strong>Required Bridge</strong> (6, cannot cut)</span>
         <span class="legend-item"><span class="swatch swatch-branch"></span><strong>Optional Branch</strong> (6, safe to cut)</span>
-        <span class="legend-item"><span class="swatch swatch-aux"></span><strong>Aux. Lemmas</strong> (12 needed)</span>
+        <span class="legend-item"><span class="swatch swatch-aux"></span><strong>Auxiliary Lemmas</strong> (12 needed)</span>
         <span class="legend-item"><span class="swatch swatch-cut"></span><strong>Demote / Trim</strong> (1)</span>
         <span class="legend-item"><span class="star-mark">*</span>Action TODO</span>
       </div>
-      <div class="hint-text">Scroll / Pinch to zoom · Drag to pan · Click node for exact deps</div>
+      <div class="hint-text">Scroll / Pinch to zoom · Drag to pan · Click any card for exact dependencies</div>
     </div>
 
     <!-- Main Responsive Split Workspace -->
     <main class="workspace" id="workspace">
-      <!-- Interactive Tree Viewport -->
+      <!-- Unlimited Interactive HTML + SVG Canvas -->
       <section class="canvas-pane" id="canvas-pane" aria-label="Interactive theorem dependency tree">
-        <svg id="dag-svg" class="dag-svg" viewBox="0 0 1240 650" preserveAspectRatio="xMidYMid meet" role="img" aria-label="EMA paper dependency tree">
-          <defs>
-            <marker id="arrow-main" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto">
-              <path d="M 2 1.5 L 8 5 L 2 8.5" fill="none" stroke="#b91c34" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
-            </marker>
-            <marker id="arrow-trunk" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto">
-              <path d="M 2 1.5 L 8 5 L 2 8.5" fill="none" stroke="#1d4ed8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-            </marker>
-            <marker id="arrow-branch" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="7.5" markerHeight="7.5" orient="auto">
-              <path d="M 2 1.5 L 8 5 L 2 8.5" fill="none" stroke="#94a3b8" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
-            </marker>
-            <marker id="arrow-highlight" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto">
-              <path d="M 2 1.5 L 8 5 L 2 8.5" fill="none" stroke="#0f172a" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
-            </marker>
-          </defs>
-          <g id="viewport-group">
-            <g id="lanes-layer"></g>
+        <div class="stage-world" id="stage-world">
+          <div id="lanes-layer"></div>
+          <svg id="edges-svg" class="edges-svg" width="1780" height="900" viewBox="0 0 1780 900" aria-hidden="true">
+            <defs>
+              <marker id="arrow-main" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto">
+                <path d="M 2 1.5 L 8 5 L 2 8.5" fill="none" stroke="#b91c34" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+              </marker>
+              <marker id="arrow-trunk" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="8.5" markerHeight="8.5" orient="auto">
+                <path d="M 2 1.5 L 8 5 L 2 8.5" fill="none" stroke="#1d4ed8" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+              </marker>
+              <marker id="arrow-branch" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto">
+                <path d="M 2 1.5 L 8 5 L 2 8.5" fill="none" stroke="#94a3b8" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+              </marker>
+              <marker id="arrow-highlight" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="9.5" markerHeight="9.5" orient="auto">
+                <path d="M 2 1.5 L 8 5 L 2 8.5" fill="none" stroke="#111111" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </marker>
+            </defs>
             <g id="edges-layer"></g>
-            <g id="nodes-layer"></g>
-          </g>
-        </svg>
+          </svg>
+          <div id="nodes-layer"></div>
+        </div>
       </section>
 
       <!-- Right Inspector (Desktop) / Collapsible Bottom Sheet (Mobile) -->
       <aside class="inspector-pane" id="inspector-pane" aria-live="polite">
-        <!-- Mobile Sheet Toggle Bar -->
         <button type="button" class="sheet-handle mobile-only" id="btn-sheet-toggle" aria-label="Expand or collapse details">
           <span class="handle-pill"></span>
-          <span class="sheet-handle-label" id="sheet-handle-label">Algorithm 1 · Tap to expand details</span>
+          <span class="sheet-handle-label" id="sheet-handle-label">Algorithm 1 · Tap to expand</span>
         </button>
 
         <div class="inspector-tabs" role="tablist">
-          <button type="button" class="tab-btn is-active" id="tab-node" role="tab" aria-selected="true">Selected Node</button>
+          <button type="button" class="tab-btn is-active" id="tab-node" role="tab" aria-selected="true">Selected Result</button>
           <button type="button" class="tab-btn" id="tab-todos" role="tab" aria-selected="false">All TODOs (7)</button>
         </div>
 
@@ -96,8 +95,8 @@
         <div class="inspector-body" id="panel-node">
           <div class="detail-badges">
             <span class="role-badge" id="detail-badge">8-Page Main Text</span>
-            <span class="meta-pill" id="detail-stage">Stage IV · General Law</span>
-            <span class="meta-pill" id="detail-page">p. 53</span>
+            <span class="meta-pill" id="detail-stage">Stage IV · Appendix E</span>
+            <span class="meta-pill" id="detail-page">p. 45</span>
           </div>
 
           <h2 class="detail-title" id="detail-title">Algorithm 1</h2>
@@ -124,13 +123,13 @@
 
         <!-- Global TODO Summary Panel -->
         <div class="inspector-body is-hidden" id="panel-todos">
-          <p class="todo-intro">Click any item below to jump directly to its node in the tree.</p>
+          <p class="todo-intro">Click any item below to jump directly to its card in the tree.</p>
           <div class="global-todo-list" id="global-todo-list"></div>
         </div>
       </aside>
     </main>
   </div>
 
-  <script src="app.js"></script>
+  <script defer src="app.js"></script>
 </body>
 </html>
