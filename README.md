@@ -1,17 +1,16 @@
-# EMA Theory Roadmap (Interactive Dependency Tree)
+# EMA Theory Roadmap (LaTeX Times Interactive Tree)
 
-Interactive visual roadmap of all **38 numbered theoretical results** in *Exponential Moving Average: Gradient Descent on Moving Quadratic Potentials*, structured around the paper's core diamond flow:
+Interactive visual roadmap of all **38 numbered theoretical results** in *Exponential Moving Average: Gradient Descent on Moving Quadratic Potentials*, styled in LaTeX Times (`STIX Two Text` / `Times New Roman`) typography and ready for zero-build GitHub Pages deployment.
 
-1. **Stage I · Appendix A (Setting)**: Variational moving-quadratic lens (`Def. A.1* → Lem. A.3 → Prop. A.4`) and regularity + decoupled weight decay setup (`Def. A.1* → Ass. A.2* → Prop. A.5*`).
-2. **Stage II · Appendix B (Optimization Engine)**: Tracking lag (`Lem. B.1`) and historical covariance identity (`Prop. B.2: c_T = 1/2 tr(Σ_T)`) feeding `Thm. B.3 → Thm. B.4`.
-3. **Stage III · Two Parallel Branches**:
-   - **Branch 1 — Functional Approximation** (`App. C → Prop. F.1`): derives **Law 2** ($1-\beta_t \propto \sqrt{\alpha_t}$).
-   - **Branch 2 — Generalization & Stability** (`App. D → Prop. F.3*`): with decoupled weight decay ($\lambda > 0$), derives **Law 1** ($1-\beta_\infty \asymp b/N$).
-4. **Stage IV · General EMA Law** (`Prop. F.4 → Algorithm 1`): both branches converge into the zero-hyperparameter General EMA Law.
-5. **Stage V · Auxiliary Lemma Bank** (`App. E · Lem. E.1–E.13*`): click any lemma to highlight every downstream theorem that depends on it.
+## 4-Tier Classification (Verified Against Proof Dependencies)
 
-## Deploy to GitHub Pages (Zero Build Step)
+- **Red — 8-Page ICML Main Text (13 items)**: `Def. A.1*`, `Ass. A.2*`, `Prop. A.4`, `Prop. A.5*`, `Prop. B.2`, `Thm. B.4`, `Thm. C.2`, `Prop. F.1`, `Thm. D.4*`, `Rem. D.5*`, `Prop. F.3*`, `Prop. F.4`, `Algorithm 1`.
+- **Blue — Required Appendix Bridges (6 items, cannot delete)**: `Lem. A.3`, `Lem. B.1`, `Thm. B.3`, `Lem. C.1`, `Thm. C.5`, `Thm. D.2`. Load-bearing proof bridges between Red theorems.
+- **White — Optional Side Branches (6 items, safe to cut)**: `Cor. C.3`, `Rem. C.4`, `Cor. F.2`, `Thm. D.1`, `Thm. D.3`, `Cor. D.6`. Verified zero downstream dependency from any Red or Blue theorem—removing all 6 leaves the derivation chain to `Algorithm 1` 100% intact.
+- **Appendix E — Auxiliary Lemmas (12 necessary + 1 trim)**: `Lem. E.1–E.12` support the Red/Blue chain; for `Lem. E.13*`, keep the 1-line `Eq. (E.51)` (`RR ≤ WR`) and trim the heavy cube-root block.
 
-1. Unzip `ema-theory-roadmap.zip` and push `index.html`, `styles.css`, and `app.js` to the root (or `/docs`) of a GitHub repository.
-2. Go to **Settings → Pages**, select **Deploy from a branch** (`main` / `root`), and click **Save**.
-3. Share the generated `https://<username>.github.io/<repo>/` link with collaborators.
+## Deploy to GitHub Pages
+
+1. Unzip `ema-theory-roadmap.zip` and push `index.html`, `styles.css`, and `app.js` to your repository root (or `/docs`).
+2. In GitHub: **Settings → Pages → Deploy from a branch** (`main` / `root`) → **Save**.
+3. Open on desktop (mouse wheel zoom, drag pan, collapsible right panel) or mobile (pinch-to-zoom, collapsible bottom sheet).
