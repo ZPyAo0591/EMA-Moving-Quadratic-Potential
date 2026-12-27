@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>EMA Theory Roadmap — Dependency Tree &amp; ICML Revision Map</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header & Controls -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-title-row">
+          <h1>EMA Theory Roadmap</h1>
+          <span class="version-pill">38 Results · General EMA Law</span>
+        </div>
+        <p class="brand-sub">App. A Setting → App. B Optimization → [C: Functional Approx ∥ D: Gen. &amp; Stability] → App. F General Law</p>
+      </div>
+
+      <div class="toolbar">
+        <div class="filter-group" role="group" aria-label="Filter theorem nodes">
+          <button type="button" class="filter-btn is-active" data-filter="all">All 38</button>
+          <button type="button" class="filter-btn" data-filter="main">8p Main (12)</button>
+          <button type="button" class="filter-btn" data-filter="todo">TODO / WD (7)</button>
+          <button type="button" class="filter-btn" data-filter="aux">App. E (13)</button>
+        </div>
+
+        <div class="zoom-group" role="group" aria-label="Zoom controls">
+          <button type="button" class="icon-btn" id="btn-zoom-out" title="Zoom out" aria-label="Zoom out">−</button>
+          <span class="zoom-readout" id="zoom-readout">100%</span>
+          <button type="button" class="icon-btn" id="btn-zoom-in" title="Zoom in" aria-label="Zoom in">+</button>
+          <button type="button" class="icon-btn icon-btn-text" id="btn-fit" title="Fit diagram to screen">Fit</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Legend Strip -->
+    <div class="legend-strip" aria-label="Legend">
+      <div class="legend-items">
+        <span class="legend-item"><span class="swatch swatch-main"></span>8-Page ICML Main Text (Red)</span>
+        <span class="legend-item"><span class="swatch swatch-trunk"></span>Appendix Proof Backbone</span>
+        <span class="legend-item"><span class="swatch swatch-branch"></span>Appendix Side Branch / Aux. Lemma</span>
+        <span class="legend-item"><span class="swatch swatch-cut"></span>Demote / Trim</span>
+        <span class="legend-item"><span class="star-mark">*</span>Action TODO (Click to view edits)</span>
+      </div>
+      <div class="hint-text">Scroll to zoom · Drag to pan · Click any node to highlight dependencies</div>
+    </div>
+
+    <!-- Main Responsive Split Workspace -->
+    <main class="workspace">
+      <!-- Interactive Tree Viewport -->
+      <section class="canvas-pane" id="canvas-pane" aria-label="Interactive theorem dependency tree">
+        <svg id="dag-svg" class="dag-svg" viewBox="0 0 1240 640" role="img" aria-label="EMA paper dependency tree from Setting and Optimization branching into Functional Approximation and Generalization and Stability, converging into General Law">
+          <defs>
+            <marker id="arrow-main" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto">
+              <path d="M 2 1.5 L 8 5 L 2 8.5" fill="none" stroke="#c81e3a" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+            </marker>
+            <marker id="arrow-trunk" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto">
+              <path d="M 2 1.5 L 8 5 L 2 8.5" fill="none" stroke="#2563eb" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </marker>
+            <marker id="arrow-branch" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="7.5" markerHeight="7.5" orient="auto">
+              <path d="M 2 1.5 L 8 5 L 2 8.5" fill="none" stroke="#94a3b8" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+            </marker>
+            <marker id="arrow-highlight" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto">
+              <path d="M 2 1.5 L 8 5 L 2 8.5" fill="none" stroke="#0f172a" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+            </marker>
+          </defs>
+          <g id="viewport-group">
+            <g id="lanes-layer"></g>
+            <g id="edges-layer"></g>
+            <g id="nodes-layer"></g>
+          </g>
+        </svg>
+      </section>
+
+      <!-- Right Inspector (Desktop) / Bottom Inspector (Mobile) -->
+      <aside class="inspector-pane" aria-live="polite">
+        <div class="inspector-tabs" role="tablist">
+          <button type="button" class="tab-btn is-active" id="tab-node" role="tab" aria-selected="true">Selected Node</button>
+          <button type="button" class="tab-btn" id="tab-todos" role="tab" aria-selected="false">All TODOs (7)</button>
+        </div>
+
+        <!-- Selected Node Details -->
+        <div class="inspector-body" id="panel-node">
+          <div class="detail-badges">
+            <span class="role-badge" id="detail-badge">8-Page Main Text</span>
+            <span class="meta-pill" id="detail-stage">Stage I · App. A</span>
+            <span class="meta-pill" id="detail-page">p. 7</span>
+          </div>
+
+          <h2 class="detail-title" id="detail-title">Assumption A.2</h2>
+          <p class="detail-subtitle" id="detail-subtitle">Objective regularity &amp; stochastic updates</p>
+          <p class="detail-desc" id="detail-desc"></p>
+
+          <div class="dep-section">
+            <div class="section-label">Direct Upstream (Depends On)</div>
+            <div class="chip-list" id="detail-parents"></div>
+          </div>
+
+          <div class="dep-section">
+            <div class="section-label">Direct Downstream (Feeds Into)</div>
+            <div class="chip-list" id="detail-children"></div>
+          </div>
+
+          <div class="edit-box" id="edit-box">
+            <div class="edit-box-header" id="edit-title">Action TODOs</div>
+            <ul class="edit-list" id="edit-list"></ul>
+          </div>
+        </div>
+
+        <!-- Global TODO Summary Panel -->
+        <div class="inspector-body is-hidden" id="panel-todos">
+          <p class="todo-intro">Click any item below to jump directly to its node in the tree.</p>
+          <div class="global-todo-list" id="global-todo-list"></div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
