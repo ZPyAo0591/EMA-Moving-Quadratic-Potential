@@ -9,13 +9,25 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 const WORLD_W = 1780;
 const WORLD_H = 900;
 
+/* KaTeX macros matching paper LaTeX preamble (\bm is not built into KaTeX by default) */
+const KATEX_MACROS = {
+  '\\bm': '\\boldsymbol{#1}',
+  '\\E': '\\mathbb{E}',
+  '\\R': '\\mathbb{R}'
+};
+
 /* Render inline $...$ LaTeX expressions via KaTeX (graceful fallback offline) */
 function renderTexString(str) {
   if (!str) return '';
   return str.replace(/\$([^$]+)\$/g, (_, tex) => {
     if (window.katex) {
       try {
-        return window.katex.renderToString(tex, { throwOnError: false, displayMode: false });
+        return window.katex.renderToString(tex, {
+          throwOnError: false,
+          strict: false,
+          displayMode: false,
+          macros: KATEX_MACROS
+        });
       } catch (_) {}
     }
     return `<i>${tex}</i>`;
@@ -104,7 +116,7 @@ const NODES = {
     desc: 'Maps SGD/Momentum, Clipped SGD, and AdamW into the unified update framework (parallel to Property A.4).',
     edits: [
       'Add 2-line induction for AdamW projection-free boundedness under decoupled WD: $\\|\\bm{w}_t\\|_\\infty \\le \\max\\{\\|\\bm{w}_0\\|_\\infty, \\Gamma/\\lambda\\}$ ($\\varepsilon$-free).',
-      'Distinguish worst-case $1/\\varepsilon$ from trajectory-level effective sensitivity $\\kappa_{t,\\mathrm{eff}} \\propto (\\underline{v}_t^{1/2} + \\varepsilon)^{-1}$.',
+      'Refine the Adam-type $\\kappa_t$ remark to distinguish the worst-case $1/\\varepsilon$ bound in Eq. (A.34) from typical non-zero $\\hat{\\bm{v}}_t$ trajectories.',
       'Keep Muon / signSGD / normalized $\\ell_p$ proofs in Appendix A.'
     ]
   },
@@ -222,14 +234,14 @@ const NODES = {
     ]
   },
   D5: {
-    id: 'D5', name: 'Remark D.5*', shortDesc: 'WD contraction & AdamW', math: '$r = 1 - \\alpha(\\lambda - \\varrho) < 1$, $\\kappa_{t,\\mathrm{eff}}$',
+    id: 'D5', name: 'Remark D.5*', shortDesc: 'WD contraction & AdamW', math: '$r = 1 - \\alpha(\\lambda - \\varrho) < 1$, $\\delta_t = 2\\alpha_t\\kappa_t G/b_t$',
     x: 1032, y: 412, w: 192, h: 84, kind: 'main', stage: 'Branch 2 · Stability → Gen.', badge: '8-Page Main Text', page: 'p. 38',
     pruning: 'required', pruningText: 'Core Main Text (§4.2): Supplies contraction rate r < 1 via decoupled weight decay.',
     title: 'Remark D.5', subtitle: 'Stability regimes and optimizer specializations',
     desc: 'Main text (§4.2): instantiates contraction rate $r$ for SGD and AdamW without global strong convexity.',
     edits: [
       'Replace global $\\lambda$-strongly convex SGD with decoupled weight decay $\\lambda > 0$ + local $\\varrho$-weakly convex basin ($\\varrho < \\lambda$), giving $r = 1 - \\alpha(\\lambda - \\varrho) < 1$.',
-      'Add trajectory-level small-$\\kappa_{t,\\mathrm{eff}}$ AdamW specialization.',
+      'Specialize $\\delta_t = 2\\alpha_t\\kappa_t G / b_t$ to AdamW under decoupled weight decay $\\lambda > 0$.',
       'Fix all 5 broken Eq. (??) references on pp. 38–39 → Eq. (D.44).'
     ]
   },
@@ -805,3 +817,12 @@ window.addEventListener('DOMContentLoaded', () => {
 });
 window.addEventListener('resize', () => fitToView());
 window.addEventListener('orientationchange', () => setTimeout(fitToView, 180));
+
+/* Re-render all KaTeX math if KaTeX loads via fallback CDN */
+window.__rerenderAllMath = () => {
+  if (!window.katex) return;
+  buildLanes();
+  buildNodes();
+  buildGlobalTodos();
+  renderState();
+};
