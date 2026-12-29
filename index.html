@@ -2,140 +2,229 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>EMA Theory Roadmap — Interactive Dependency Tree</title>
-  <!-- KaTeX for authentic LaTeX math rendering (with automatic CDN fallback) -->
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous"
-        onerror="this.onerror=null;this.href='https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css'">
-  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"
-          onload="window.__rerenderAllMath && window.__rerenderAllMath()"
-          onerror="var s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js';s.crossOrigin='anonymous';s.onload=function(){window.__rerenderAllMath && window.__rerenderAllMath();};document.head.appendChild(s);"></script>
-  <link rel="stylesheet" href="styles.css?v=4">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Exponential Moving Average: Gradient Descent on Moving Quadratic Potentials</title>
+  <link rel="stylesheet" href="assets/css/tokens.css?v=34">
+  <link rel="stylesheet" href="assets/css/styles.css?v=34">
+  <link rel="stylesheet" href="assets/css/design-system.css?v=34">
+  <script src="assets/js/math-config.js?v=34"></script>
+  <script defer src="assets/vendor/mathjax-tex-svg.js"></script>
+  <script defer src="assets/js/math-render.js?v=34"></script>
+  <link rel="stylesheet" href="assets/css/navigation.css?v=34">
+  <link rel="stylesheet" href="assets/css/overview.css?v=34">
 </head>
-<body>
-  <div class="app-shell">
-    <!-- Top Header & Controls -->
-    <header class="topbar">
-      <div class="brand">
-        <div class="brand-title-row">
-          <h1>EMA Theory Roadmap</h1>
-          <span class="version-pill">38 Results · General EMA Law</span>
-        </div>
-        <p class="brand-sub">Appendix A Setting → Appendix B Optimization → [C: Functional Approximation ∥ D: Stability-Driven Generalization] → Appendix E General Law</p>
-      </div>
+<body class="overview-body">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <nav class="site-nav" aria-label="Primary navigation">
+    <a class="site-brand" href="./">
+      <span class="site-brand-dot"></span>
+      <span>EMA · Moving Quadratic Potentials</span>
+    </a>
+    <div class="site-nav-links">
+      <a class="nav-link is-active" aria-current="page" href="./">Overview</a>
+      <a class="nav-link" href="./roadmap/">Theory Roadmap</a>
+      <a class="nav-link" href="./schedule/">Schedule Explorer</a>
+    </div>
+  </nav>
+<noscript><p class="runtime-notice">JavaScript is required for rendered equations and interactive tools. Static text remains available.</p></noscript>
 
-      <div class="toolbar">
-        <div class="filter-group" role="group" aria-label="Filter theorem nodes">
-          <button type="button" class="filter-btn is-active" data-filter="all">All 38</button>
-          <button type="button" class="filter-btn" data-filter="main">8p Main (13)</button>
-          <button type="button" class="filter-btn" data-filter="core">Core Chain (31)</button>
-          <button type="button" class="filter-btn" data-filter="prunable">Prunable (7)</button>
-          <button type="button" class="filter-btn" data-filter="todo">TODO / WD (7)</button>
-        </div>
-
-        <div class="zoom-group" role="group" aria-label="Zoom and layout controls">
-          <button type="button" class="icon-btn" id="btn-zoom-out" title="Zoom out" aria-label="Zoom out">−</button>
-          <span class="zoom-readout" id="zoom-readout">100%</span>
-          <button type="button" class="icon-btn" id="btn-zoom-in" title="Zoom in" aria-label="Zoom in">+</button>
-          <button type="button" class="icon-btn icon-btn-text" id="btn-fit" title="Fit entire tree to viewport">Fit</button>
-          <button type="button" class="icon-btn icon-btn-text desktop-only" id="btn-toggle-sidebar" title="Toggle inspector panel">Panel</button>
-        </div>
+  <main class="page-container overview-page" id="main-content" tabindex="-1">
+    <header class="hero">
+      <span class="venue-pill">Project Showcase · Unified Theory &amp; Zero-Hyperparameter EMA</span>
+      <h1>Exponential Moving Average: Gradient Descent on Moving Quadratic Potentials</h1>
+      <p class="hero-sub">
+        A unified finite-time theory of weight EMA for SGD and AdamW without global strong convexity, leading to a stability-calibrated, horizon-free EMA schedule with no tunable EMA hyperparameters.
+      </p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="./roadmap/">Explore theory roadmap →</a>
+        <a class="btn btn-outline" href="./schedule/">Explore schedules →</a>
+        <a class="text-link hero-quiet" href="#algorithm">Algorithm 1 ↓</a>
+        <a class="text-link hero-quiet" href="#bibtex">Citation ↓</a>
       </div>
     </header>
 
-    <!-- Legend Strip -->
-    <div class="legend-strip" aria-label="Legend">
-      <div class="legend-items">
-        <span class="legend-item"><span class="swatch swatch-main"></span><strong>8p Main Text</strong> (13)</span>
-        <span class="legend-item"><span class="swatch swatch-trunk"></span><strong>Supporting Bridges</strong> (6, cannot cut)</span>
-        <span class="legend-item"><span class="swatch swatch-aux"></span><strong>Auxiliary Lemmas</strong> (12 needed)</span>
-        <span class="legend-item"><span class="swatch swatch-branch"></span><strong>Optional Side Twigs</strong> (6, safe to cut)</span>
-        <span class="legend-item"><span class="swatch swatch-cut"></span><strong>Demote / Trim</strong> (1)</span>
-        <span class="legend-item"><span class="star-mark">*</span>Action TODO</span>
+    <nav class="reading-nav" aria-label="On this page">
+      <span class="reading-label">ON THIS PAGE</span>
+      <a href="#foundation">Variational insight</a><a href="#theory">Two pillars</a><a href="#algorithm">Algorithm 1</a><a href="#prop-e1">Theory details</a><a href="#bibtex">Citation</a>
+    </nav>
+    <section class="section-block" id="foundation" tabindex="-1">
+      <div class="section-heading"><span class="eyebrow">01 / FOUNDATION</span><h2 class="section-title">Core Variational Insight</h2></div>
+      <p class="section-lead">
+        EMA trades suppression of parameter fluctuations against delayed adaptation to training progress. To understand this trade-off, we characterize deterministic EMA schedules as exact gradient descent on a moving quadratic potential whose historical energy controls both prediction error and generalization stability.
+      </p>
+      <div class="card card-accent-main">
+        <span class="card-tag tag-opt">Property A.4 · Headline Variational Lens</span>
+        <h3>EMA is Exact Gradient Descent on a Moving Quadratic Potential</h3>
+        <div class="formula-banner">
+          <div class="foundation-equation">$$\widetilde{\bm{w}}_{t+1} = \widetilde{\bm{w}}_t - (1 - \beta_t)\nabla \phi_t(\widetilde{\bm{w}}_t)$$</div><div class="foundation-equation">$$\phi_t(\bm{z}) = \frac{1}{2}\|\bm{z} - \bm{w}_{t+1}\|_2^2$$</div>
+        </div>
+        <p>
+          Aggregating $\phi_t$ across the trajectory defines the historical quadratic potential $Q_T(\bm{z}; \bm{H}) = \frac{1}{2}\sum_{t=0}^T q_{T,t}\|\bm{z}-\bm{w}_t\|_{\bm{H}}^2$, which decomposes into the tracking gap plus the weighted historical covariance $\frac{1}{2}\operatorname{tr}(\bm{H}\bm{\Sigma}_T)$ (Proposition B.2). This single variational object bridges optimization, prediction-space approximation, and replace-one algorithmic stability.
+        </p>
       </div>
-      <div class="hint-text">Scroll / Pinch to zoom · Drag to pan · Click any card for exact dependencies</div>
+    </section>
+
+
+    <section class="section-block theory-section" id="theory" tabindex="-1">
+      <div class="section-heading"><span class="eyebrow">02 / THEORY</span><h2 class="section-title">Two-Pillar Finite-Time Theory</h2></div>
+      <p class="section-lead">Two complementary results calibrate the shape and scale of the EMA gain. Each has a distinct theoretical scope.</p>
+      <div class="theory-pair">
+        <article class="theory-pillar pillar-shape">
+          <div class="pillar-heading">
+            <div class="pillar-kicker">Appendix C <span aria-hidden="true">→</span> Prop. E.1</div>
+            <h3>Shape Law</h3>
+            <p class="pillar-question">How should the gain decay?</p>
+          </div>
+          <div class="pillar-equation">$$1-\beta_{T-1}^\star\sim\sqrt{2c}\,T^{-p/2}$$</div>
+          <div class="pillar-explanation">
+            <p class="pillar-condition">Polynomial progress envelope, $0&lt;p&lt;2$.</p>
+            <p>Prediction diversity competes with tracking lag. The Schur-relaxed risk bound yields a detached-suffix optimum and its terminal scaling.</p>
+          </div>
+          <a class="text-link pillar-link" href="#prop-e1">Derivation &amp; boundary cases <span aria-hidden="true">↓</span></a>
+        </article>
+        <article class="theory-pillar pillar-scale">
+          <div class="pillar-heading">
+            <div class="pillar-kicker">Appendix D <span aria-hidden="true">→</span> Prop. E.3</div>
+            <h3>Scale Law</h3>
+            <p class="pillar-question">How large should the gain be?</p>
+          </div>
+          <div class="pillar-equation">$$1-\beta_\infty=\frac{2b}{N\bigl(\sqrt{1-1/N}+\sqrt{\log(e+N/b)}\bigr)^2+b}$$</div>
+          <div class="pillar-explanation">
+            <p class="pillar-condition">Contractive constant-step minibatch SGD.</p>
+            <p>Decoupled weight decay enables contraction. Matching retained exposure to the stability target calibrates the gain for both WR and RR.</p>
+          </div>
+          <a class="text-link pillar-link" href="#prop-e2">Sampling assumptions &amp; bounds <span aria-hidden="true">↓</span></a>
+        </article>
+      </div>
+      <div class="theory-join">
+        <div class="join-text"><span class="join-label">PROP. E.4</span><strong>From shape and scale to one schedule</strong>
+          <p>An effective-time floor connects the two results in a horizon-free EMA law.</p></div>
+        <a class="btn btn-outline" href="#algorithm">Algorithm 1 ↓</a>
+      </div>
+    </section>
+    <section class="section-block" id="algorithm" tabindex="-1">
+      <div class="section-heading"><span class="eyebrow">03 / METHOD</span><h2 class="section-title">Zero-Hyperparameter General EMA Law</h2></div>
+      <p class="section-lead">
+        Calibrating the detached-suffix scaling $\sqrt{\alpha_t}$ to the universal stability ceiling $1-\beta_\infty$ (Proposition E.3) and using an effective-time floor gives a horizon-free schedule with no tunable EMA hyperparameters (Proposition E.4). Remark E.2 explains why the implemented schedule is not pointwise optimal for every unknown task.
+      </p>
+      <div class="algo-box">
+        <div class="algo-header">
+          <span>Algorithm 1 · Hyperparameter-Free Minimax EMA Schedule</span>
+          <a class="text-link" href="./schedule/">Explore legacy schedule →</a>
+        </div>
+        <div class="algo-body">
+          <div class="algo-line"><span class="algo-num">1</span><div><strong>Input:</strong> Initial weights $\bm{w}_0$, update directions $\{\bm{u}_t\}$, step sizes $\{\alpha_t\}$, dataset size $N$, batch size $b$.</div></div>
+          <div class="algo-line"><span class="algo-num">2</span><div>Initialize $\widetilde{\bm{w}}_0 \gets \bm{w}_0$ and compute universal stability calibration</div></div>
+          <div class="algo-line"><span class="algo-num">3</span><div class="algo-step"><span class="algo-math">$1 - \beta_\infty \gets \dfrac{2b}{N\bigl(\sqrt{1 - 1/N} + \sqrt{\log(e + N/b)}\bigr)^2 + b}$</span><span class="algo-comment">asymptotic $1/N^2$ calibration (WR/RR)</span></div></div>
+          <div class="algo-line"><span class="algo-num">4</span><div><strong>for</strong> $t = 0, 1, \ldots$ <strong>do</strong></div></div>
+          <div class="algo-line"><span class="algo-num">5</span><div class="algo-math">$\bm{w}_{t+1} \gets \bm{w}_t - \alpha_t \bm{u}_t$</div></div>
+          <div class="algo-line"><span class="algo-num">6</span><div class="algo-step"><span class="algo-math">$1-\beta_t\gets\max\left\{\frac{\sqrt{\alpha_t/\max_{s\le t}\alpha_s}}{\sum_{k=0}^{t}\sqrt{\alpha_k/\max_{s\le k}\alpha_s}},(1-\beta_\infty)\sqrt{\frac{\alpha_t}{\max_{s\le t}\alpha_s}}\right\}$</span><span class="algo-comment">effective-time floor and KKT scaling</span></div></div>
+          <div class="algo-line"><span class="algo-num">7</span><div class="algo-math">$\widetilde{\bm{w}}_{t+1} \gets \beta_t \widetilde{\bm{w}}_t + (1 - \beta_t)\bm{w}_{t+1}$</div></div>
+          <div class="algo-line"><span class="algo-num">8</span><div><strong>end for</strong></div></div>
+          <div class="algo-line"><span class="algo-num">9</span><div><strong>Output:</strong> Final EMA iterate $\widetilde{\bm{w}}_T$.</div></div>
+        </div>
+      </div>
+    </section>
+
+
+    <div class="detail-heading">
+      <div class="section-heading"><span class="eyebrow">04 / THEORY DETAILS</span><h2 class="section-title">Assumptions and guarantees</h2></div>
+      <nav class="detail-nav" aria-label="Theory details">
+        <a href="#prop-e1">E.1 · Shape</a><a href="#prop-e2">E.3 · Scale</a><a href="#prop-e3">E.4 · Schedule</a>
+      </nav>
     </div>
-
-    <!-- Main Responsive Split Workspace -->
-    <main class="workspace" id="workspace">
-      <!-- Unlimited Interactive HTML + SVG Canvas -->
-      <section class="canvas-pane" id="canvas-pane" aria-label="Interactive theorem dependency tree">
-        <div class="stage-pan" id="stage-pan">
-        <div class="stage-world" id="stage-world">
-          <div id="lanes-layer"></div>
-          <svg id="edges-svg" class="edges-svg" width="1780" height="900" viewBox="0 0 1780 900" aria-hidden="true">
-            <defs>
-              <marker id="arrow-main" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto">
-                <path d="M 2 1.5 L 8 5 L 2 8.5" fill="none" stroke="#b91c34" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-              </marker>
-              <marker id="arrow-trunk" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="8.5" markerHeight="8.5" orient="auto">
-                <path d="M 2 1.5 L 8 5 L 2 8.5" fill="none" stroke="#1d4ed8" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-              </marker>
-              <marker id="arrow-branch" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto">
-                <path d="M 2 1.5 L 8 5 L 2 8.5" fill="none" stroke="#94a3b8" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
-              </marker>
-              <marker id="arrow-highlight" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="9.5" markerHeight="9.5" orient="auto">
-                <path d="M 2 1.5 L 8 5 L 2 8.5" fill="none" stroke="#111111" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-              </marker>
-            </defs>
-            <g id="edges-layer"></g>
-          </svg>
-          <div id="nodes-layer"></div>
+    <section class="section-block proof-section" id="prop-e1" tabindex="-1">
+      <div class="section-heading"><span class="eyebrow proof-shape">APPENDIX E.1</span><h2 class="section-title">Proposition E.1 · Finite-Time Minimax Functional</h2></div>
+      <p class="proof-scope"><strong>Scope.</strong> Under Theorem C.3, with $(\mu s_{\min}^2-m_P)V&gt;0$, $r\in[0,1)$ and $\mathbb E[L_P(w_s)-L_P(w_{s+1})]\le\bar\Delta_s$ for $\bar\Delta_s&gt;0$. The objective is the Schur-bounded risk-lag lower bound, not the exact population risk.</p>
+      <div class="equation-block"><div class="equation-caption">Weight functional <span>(E.1)</span></div>
+        <div class="formula-banner math-scroll">$$\min_{\substack{q_{T,t}\ge0\\\sum_{t=0}^Tq_{T,t}=1}}\left\{\begin{aligned}
+        &amp;\frac{1+r}{1-r}\frac{(\mu s_{\min}^2-m_P)V}{2}\sum_{t=0}^Tq_{T,t}^2\\
+        &amp;+\sum_{t=0}^Tq_{T,t}\sum_{s=t}^{T-1}\bar\Delta_s
+        \end{aligned}\right\}$$</div>
+      </div>
+      <h3 class="proof-subtitle">Terminal Scaling</h3>
+      <p>For $\bar\Delta_t=\Delta_0(t+1)^{-p}$, with $\Delta_0&gt;0$ and $p\in[0,2]$, let $c=(1-r)\Delta_0/[(1+r)(\mu s_{\min}^2-m_P)V]$.</p>
+      <div class="scaling-table" role="table" aria-label="Terminal scaling cases">
+        <div class="scaling-header" role="row"><span role="columnheader">Progress regime</span><span role="columnheader">Optimal terminal gain $1-\beta_{T-1}^\star$ · (E.2)</span></div>
+        <div class="scaling-row" role="row"><div role="cell"><strong>$p=0$</strong><small>Discrete suffix, $T\ge M$</small></div><div class="scaling-math math-scroll" role="cell">$$\frac1M+\frac{c(M-1)}2=\sqrt{2c}+O(c)$$</div></div>
+        <div class="scaling-row" role="row"><div role="cell"><strong>$0&lt;p&lt;2$</strong><small>Interior power law</small></div><div class="scaling-math math-scroll" role="cell">$$\sqrt{2c}\,T^{-p/2}(1+o(1))$$</div></div>
+        <div class="scaling-row" role="row"><div role="cell"><strong>$p=2$</strong><small>Boundary exponent</small></div><div class="scaling-math math-scroll" role="cell">$$\frac{u-1}{(u-1-\log u)T}(1+o(1))$$</div></div>
+      </div>
+      <p>Here $M\in\mathbb N$ uniquely satisfies $cM(M-1)&lt;2\le cM(M+1)$, and $u&gt;1$ solves $u-1-\log u=c^{-1}$. The $O(c)$ term is as $c\to0$.</p>
+      <h3 class="proof-subtitle">Detached-suffix realization</h3>
+      <p>The unique minimizer is supported on $\{T_0,\ldots,T\}$. Its successive weights satisfy, for $T_0\le t&lt;T$,</p>
+      <div class="formula-banner math-scroll">$$q_{T,t+1}^\star-q_{T,t}^\star=\frac{(1-r)\bar\Delta_t}{(1+r)(\mu s_{\min}^2-m_P)V}.$$</div>
+      <p>For $T_0\ge1$, reset $\beta_{T_0-1}^\star=0$; earlier decay values may be arbitrary in $[0,1)$. On the suffix ($T_0\le t&lt;T$),</p>
+      <div class="formula-banner math-scroll">$$1-\beta_t^\star=\frac{q_{T,t+1}^\star}{\sum_{j=0}^{t+1}q_{T,j}^\star}.$$</div>
+      <div class="scope-note"><strong>Boundary case.</strong> At $p=0$, $c=2/[T(T+1)]$, the solution is $1-\beta_t^\star=2/(t+2)$. This is not Algorithm 1. <strong>Remark E.2.</strong> Distinct task-specific minimizers of (E.1) imply a strictly positive worst-case surrogate optimality gap (E.6); a schedule using only training configuration cannot be pointwise optimal for all such tasks.</div>
+    </section>
+    <section class="section-block proof-section" id="prop-e2" tabindex="-1">
+      <div class="section-heading"><span class="eyebrow proof-scale">APPENDIX E.2</span><h2 class="section-title">Proposition E.3 · Sampling Guarantees</h2></div>
+      <p class="proof-scope"><strong>Scope.</strong> Decoupled weight decay ($\lambda&gt;\rho\ge0$, Theorem D.2 and Corollary D.3) gives projection-free boundedness and contraction $r=1-\alpha(\lambda-\rho)\in[0,1)$ in contractive minibatch SGD. Proposition E.3 assumes constant step size, constant EMA $\beta\in(0,1)$ and $q_\infty^{(2)}=(1-\beta)/(1+\beta)&lt;\alpha(\lambda-\rho)$.</p>
+      <p>For equal-size RR minibatches ($N/b\in\mathbb N$), Eq. (E.9) bounds the centered exposure variance by</p>
+      <div class="equation-block"><div class="equation-caption">Centered exposure variance <span>(E.9)</span></div><div class="formula-banner math-scroll">$$\begin{aligned}&amp;\frac{1}{N}\sum_j\left[\sum_{\ell=1}^N a_{j,\ell}^2-\frac1N\left(\sum_{\ell=1}^N a_{j,\ell}\right)^2\right]\\&amp;\qquad\le\frac{1-b/N}{N}M_{T,2}.\end{aligned}$$</div></div>
+      <p>The centered variance vanishes at $b=N$. At $\eta=(e+N/b)^{-1}$, the ceiling (E.7) yields the following normalized asymptotic contributions:</p>
+      <div class="sampling-comparison">
+        <div><span>WITH REPLACEMENT · WR</span><strong>$\sqrt{2}/N$</strong><small>Combined bound</small><p>Stochastic exposure term: at most $1/N^2$.</p></div>
+        <div><span>RANDOM RESHUFFLING · RR</span><strong>$\sqrt{3}/N$</strong><small>Combined bound</small><p>Stochastic exposure term: at most $2/N^2$.</p></div>
+      </div>
+      <div class="scope-note"><strong>Interpretation.</strong> Both sampling schemes attain $O(1/N)$ high-probability stability under the stated conditions. These are normalized stability contributions, not the entire generalization bound.</div>
+    </section>
+    <section class="section-block proof-section" id="prop-e3" tabindex="-1">
+      <div class="section-heading"><span class="eyebrow proof-schedule">APPENDIX E.3</span><h2 class="section-title">Proposition E.4 · Schedule Guarantees</h2></div>
+      <p class="proof-scope"><strong>Scope.</strong> With $1-\beta_\infty\in(0,1)$ from Eq. (E.7), nonnegative learning rates with $\alpha_0&gt;0$, $T\ge1$, and the gain in Eq. (E.10), with $0/0=0$. The schedule starts with $\beta_0=0$ and freezes at $\alpha_t=0$.</p>
+      <div class="formula-banner math-scroll">$$\begin{gathered}1-\beta_t=\max\left\{\frac{\sqrt{\alpha_t/\max_{s\le t}\alpha_s}}{\sum_{k=0}^{t}\sqrt{\alpha_k/\max_{s\le k}\alpha_s}},(1-\beta_\infty)\sqrt{\frac{\alpha_t}{\max_{s\le t}\alpha_s}}\right\},\\ \beta_{m:T}\le\frac{\sum_{k=0}^{m-1}\sqrt{\alpha_k/\max_{s\le k}\alpha_s}}{\sum_{k=0}^{T-1}\sqrt{\alpha_k/\max_{s\le k}\alpha_s}}\quad(0\le m&lt;T).\end{gathered}$$</div>
+      <p>Under constant positive step sizes, $1-\beta_t=\max\{1/(t+1),1-\beta_\infty\}$. Inserting zero-step-size updates leaves the EMA and effective-time state unchanged.</p>
+      <h3 class="proof-subtitle">Tracking lag</h3>
+      <p>Under bounded updates (Assumption A.2(4)), the tracking bound is independent of the schedule shape:</p>
+      <div class="formula-banner math-scroll">$$\|\widetilde{\bm w}_T-\bm w_T\|\le\frac{G\max_{s&lt;T}\alpha_s}{1-\beta_\infty}.$$</div>
+      <h3 class="proof-subtitle">Squared-weight mass</h3>
+      <div class="equation-block"><div class="equation-caption"><span>Finite-time bound, $T\ge1$</span><span>(E.11)</span></div><div class="formula-banner math-scroll">$$\begin{gathered}\frac1T\le q_T^{(2)}\le q_\infty^{(2)}+\frac{1-q_\infty^{(2)}}{\sum_{k=0}^{T-1}\sqrt{\alpha_k/\max_{s\le k}\alpha_s}},\\ q_\infty^{(2)}=\frac{1-\beta_\infty}{1+\beta_\infty}.\end{gathered}$$</div></div>
+      <p>For constant positive step sizes, let $m=\lfloor(1-\beta_\infty)^{-1}\rfloor$. Then $q_T^{(2)}=1/T$ for $T\le m$, and $q_T^{(2)}=q_\infty^{(2)}+\beta_\infty^{2(T-m)}(1/m-q_\infty^{(2)})$ for $T&gt;m$. If $\sum_{k=0}^{\infty}\sqrt{\alpha_k/\max_{s\le k}\alpha_s}=\infty$, then $\mathbb{E}p_T(P)\to0$ under Assumption A.2(1) with nonnegative summable progress. If additionally $\alpha_t/\max_{s\le t}\alpha_s\to0$, then $q_T^{(2)},\chi_T^\star(r)\to0$ for fixed $r&lt;1$.</p>
+      <div class="scope-note"><strong>Interpretation.</strong> The stability calibration is asymptotic; Eq. (E.11) supplies the finite-time mass bound. Neither result asserts task-specific risk optimality or extends the constant-step stability proof to arbitrary learning rates.</div>
+    </section>
+    <section class="section-block companion-section">
+      <div class="section-heading"><span class="eyebrow">05 / EXPLORE</span><h2 class="section-title">Interactive Companion Pages</h2></div>
+      <div class="card-grid-2">
+        <div class="card card-accent-teal">
+          <span class="card-tag tag-opt">Sub-Page 1 · 30 Theoretical Results</span>
+          <h3>Interactive Theory Dependency Tree</h3>
+          <p>
+            Inspect the proof graph across Appendices A–F with LaTeX equations, stage filters, and instant upstream/downstream dependency highlighting—from variational foundations to Algorithm 1.
+          </p>
+          <a class="btn btn-outline" href="./roadmap/" style="margin-top:6px;">Open Theory Roadmap →</a>
         </div>
+        <div class="card card-accent-blue">
+          <span class="card-tag tag-sched">Sub-Page 2 · Legacy $\beta_t$ Calculator</span>
+          <h3>Legacy EMA &amp; Mass-Matched Constant $\beta$ Explorer</h3>
+          <p>
+            Explore the earlier bias-normalized schedule with dataset size $N$, batch size $b$, horizon $E$, and Constant / Cosine / Step LR. The original numerical engine is retained for comparison; it does not simulate the current effective-time Algorithm 1.
+          </p>
+          <a class="btn btn-outline" href="./schedule/" style="margin-top:6px;">Open Schedule Explorer →</a>
         </div>
-      </section>
+      </div>
+    </section>
 
-      <!-- Right Inspector (Desktop) / Collapsible Bottom Sheet (Mobile) -->
-      <aside class="inspector-pane" id="inspector-pane" aria-live="polite">
-        <button type="button" class="sheet-handle mobile-only" id="btn-sheet-toggle" aria-label="Expand or collapse details">
-          <span class="handle-pill"></span>
-          <span class="sheet-handle-label" id="sheet-handle-label">Algorithm 1 · Tap to expand</span>
-        </button>
+    <section class="section-block" id="bibtex" tabindex="-1">
+      <div class="section-heading"><span class="eyebrow">06 / REFERENCE</span><h2 class="section-title">Citation</h2></div>
+      <p class="section-lead">Anonymous manuscript under review. This provisional citation does not imply acceptance or publication. No public paper or code URL is supplied.</p>
+      <div class="bibtex-box">
+        <div class="bibtex-toolbar"><span>BibTeX</span><button type="button" class="copy-btn" id="btn-copy-bib">Copy</button><span class="copy-status" id="copy-status" role="status"></span></div>
+<pre tabindex="0">@unpublished{ema_moving_quadratic_potentials,
+  title     = {Exponential Moving Average: Gradient Descent on Moving Quadratic Potentials},
+  author    = {Anonymous Authors},
+  note      = {Under review at the International Conference on Machine Learning (ICML)},
+  year      = {2026}
+}</pre>
+      </div>
+    </section>
 
-        <div class="inspector-tabs" role="tablist">
-          <button type="button" class="tab-btn is-active" id="tab-node" role="tab" aria-selected="true">Selected Result</button>
-          <button type="button" class="tab-btn" id="tab-todos" role="tab" aria-selected="false">All TODOs (7)</button>
-        </div>
+    <footer class="site-footer">
+      Exponential Moving Average: Gradient Descent on Moving Quadratic Potentials · Interactive Project Page
+    </footer>
+  </main>
 
-        <!-- Selected Node Details -->
-        <div class="inspector-body" id="panel-node">
-          <div class="detail-badges">
-            <span class="role-badge" id="detail-badge">8-Page Main Text</span>
-            <span class="meta-pill" id="detail-stage">Stage IV · Appendix E</span>
-            <span class="meta-pill" id="detail-page">p. 45</span>
-          </div>
-
-          <h2 class="detail-title" id="detail-title">Algorithm 1</h2>
-          <p class="detail-subtitle" id="detail-subtitle">General EMA Law (Minimax Schedule)</p>
-          <p class="detail-desc" id="detail-desc"></p>
-
-          <div class="pruning-note" id="pruning-note"></div>
-
-          <div class="dep-section">
-            <div class="section-label">Direct Upstream (Depends On)</div>
-            <div class="chip-list" id="detail-parents"></div>
-          </div>
-
-          <div class="dep-section">
-            <div class="section-label">Direct Downstream (Feeds Into)</div>
-            <div class="chip-list" id="detail-children"></div>
-          </div>
-
-          <div class="edit-box" id="edit-box">
-            <div class="edit-box-header" id="edit-title">Action TODOs</div>
-            <ul class="edit-list" id="edit-list"></ul>
-          </div>
-        </div>
-
-        <!-- Global TODO Summary Panel -->
-        <div class="inspector-body is-hidden" id="panel-todos">
-          <p class="todo-intro">Click any item below to jump directly to its card in the tree.</p>
-          <div class="global-todo-list" id="global-todo-list"></div>
-        </div>
-      </aside>
-    </main>
-  </div>
-
-  <script defer src="app.js?v=4"></script>
+  <script defer src="assets/js/overview.js?v=34"></script>
+  <script defer src="assets/js/navigation.js?v=34"></script>
 </body>
 </html>

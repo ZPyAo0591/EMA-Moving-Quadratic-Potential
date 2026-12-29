@@ -1,0 +1,103 @@
+
+/* V33: local Schedule Explorer styles; shared Ocean Blue tokens are unchanged. */
+.schedule-page .page-container{max-width:var(--workspace-width);padding-top:24px}
+.explorer-intro{margin-bottom:18px}
+.explorer-kicker{font-size:10px;font-weight:700;letter-spacing:.12em;color:var(--opt-ink);margin-bottom:6px}
+.explorer-intro h1{font-size:clamp(24px,2.6vw,32px);line-height:1.2;margin:0 0 8px;color:var(--text-primary)}
+.explorer-intro .section-lead{max-width:950px;margin:0 0 12px}
+.law-strip{display:flex;align-items:center;gap:16px;padding:9px 14px;border:1px solid var(--border-subtle);border-left:3px solid var(--opt-edge);border-radius:8px;background:#fff;min-width:0}
+.law-strip>span{font-size:12px;font-weight:600;color:var(--opt-ink);white-space:nowrap}
+.law-formula{overflow-x:auto;min-width:0;padding:3px 0}
+.schedule-page .kpi-grid{margin:0 0 16px}
+.schedule-page .kpi-card:nth-child(n){border-top-color:var(--border-strong);padding:12px 14px}
+.schedule-page .kpi-card:nth-child(2){border-top-color:var(--opt-edge)}
+.schedule-page .kpi-card .kpi-val{font-size:clamp(15px,1.6vw,22px);letter-spacing:-.025em;white-space:normal;overflow-wrap:anywhere}
+.schedule-page .kpi-sub{font-size:11px;line-height:1.5}
+.schedule-page .schedule-workspace{grid-template-columns:270px minmax(0,1fr);gap:14px;align-items:start}
+.schedule-page .schedule-config{padding:15px}
+.config-heading,.plot-heading,.sample-heading,.horizon-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.config-heading h2,.plot-heading h2,.method-card h2{font-size:15px;margin:0 0 8px}
+#calc-status{font-size:11px;color:var(--opt-ink)}
+.config-label{font-size:12px;font-weight:650;margin:10px 0 7px}
+.config-label span{display:block;font-size:10px;font-weight:400;color:var(--text-muted)}
+.schedule-config .preset-row{grid-template-columns:1fr 1fr;gap:5px;margin-bottom:15px}
+.schedule-config .chip-btn{border-radius:6px;text-align:center;padding:6px 4px}
+.schedule-config .slider-head{align-items:center;gap:6px}
+.schedule-config input[type=number],.sample-heading input{width:104px;max-width:100%;font:inherit;font-variant-numeric:tabular-nums;color:var(--text-primary);background:white;border:1px solid var(--border-strong);border-radius:6px;padding:5px 6px;text-align:right}
+.range-label,.sample-scale{display:flex;justify-content:space-between;gap:8px;font-size:10px;color:var(--text-muted)}
+.schedule-config .slider-item{gap:4px}
+#input-error{font-size:11px;color:var(--text-primary);margin:0}
+#input-error:empty{display:none}
+.lr-options,.metric-options{display:flex;flex-wrap:wrap;gap:3px;background:var(--bg-subtle);border:1px solid var(--border-subtle);padding:3px;border-radius:8px}
+.lr-options .filter-btn{flex:1;text-align:center}
+.config-help,.plot-note,.plot-caption,.table-note{font-size:11px;color:var(--text-muted);line-height:1.5;margin:7px 0}
+.config-summary{border-top:1px solid var(--border-subtle);padding-top:12px;margin-top:13px;display:grid;gap:4px;font-size:12px;font-variant-numeric:tabular-nums}
+.config-summary p{font-size:11px;line-height:1.5;margin:4px 0 0;color:var(--text-secondary)}
+.schedule-page .plot-card{padding:14px 14px 12px}
+.plot-heading{align-items:center;margin-bottom:10px}
+.plot-heading h2{margin-bottom:2px;font-size:17px}
+.plot-heading p,.sample-heading p{margin:0;font-size:11px;color:var(--text-muted)}
+.metric-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:8px}
+.metric-bar [hidden]{display:none!important}
+.series-legend{display:flex;flex-wrap:wrap;gap:5px 9px;margin:7px 0 3px}
+.series-toggle{display:flex;align-items:center;gap:5px;font:inherit;font-size:11px;color:var(--text-secondary);border:1px solid transparent;background:none;padding:3px 4px;cursor:pointer;border-radius:4px}
+.series-toggle svg{width:27px;height:10px;flex-shrink:0}
+.series-toggle[aria-pressed=false]{opacity:.45;text-decoration:line-through}
+.series-toggle:focus-visible,.horizon-btn:focus-visible{outline:2px solid var(--action);outline-offset:2px}
+.schedule-workspace .plot-stage{height:440px}
+.plot-stage.is-updating{opacity:.55}
+.plot-caption{margin:0 0 12px}
+.sample-panel{border-top:1px solid var(--border-subtle);padding-top:12px}
+.sample-heading{align-items:center}
+.sample-heading h3,.method-grid h3{font-size:13px;margin:0 0 4px}
+.sample-heading label{display:flex;align-items:center;gap:5px;font-size:11px;white-space:nowrap}
+.sample-heading input{width:100px}
+#sample-index{width:100%;margin:10px 0 0;accent-color:var(--action)}
+.sample-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:10px}
+.sample-grid>div{min-width:0;background:var(--bg-subtle);border-radius:6px;padding:8px}
+.sample-grid span{display:block;font-size:10px;color:var(--text-muted)}
+.sample-grid strong{display:block;font-size:12px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.horizon-heading{align-items:center;margin-bottom:10px}
+.horizon-heading .section-title{margin-bottom:5px}
+.horizon-heading .section-lead{margin:0}
+.mass-readout{flex-shrink:0;border-left:2px solid var(--opt-edge);padding:4px 10px;font-size:11px;display:grid;gap:4px;color:var(--text-secondary)}
+.mass-readout strong{color:var(--text-primary);font-variant-numeric:tabular-nums}
+.horizon-btn{border:0;background:transparent;color:var(--opt-ink);font:inherit;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:3px;padding:3px 0;text-align:left}
+.schedule-page .data-table{min-width:850px}
+.schedule-page .data-table td,.schedule-page .data-table th{padding:9px 12px}
+.schedule-page .data-table tr.is-current{background:var(--opt-fill)}
+.method-card{background:#fff;border:1px solid var(--border-subtle);border-radius:10px;padding:16px;margin:20px 0}
+.method-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px 22px}
+.method-grid>div{min-width:0}
+.method-grid p{font-size:12px;line-height:1.7;margin:0;color:var(--text-secondary);overflow-wrap:anywhere}
+@media(max-width:900px){
+ .schedule-page .schedule-workspace{grid-template-columns:1fr}
+ .schedule-config .sliders-card{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .schedule-config .preset-row{display:flex}
+ .schedule-config .preset-row button{flex:1}
+ .lr-options{max-width:340px}
+ .schedule-workspace .plot-stage{height:420px}
+}
+@media(max-width:600px){
+ .schedule-page .page-container{padding:16px 12px}
+ .law-strip{display:block;padding:8px 10px}
+ .law-formula{font-size:13px}
+ .schedule-page .kpi-grid{gap:7px}
+ .schedule-page .kpi-card:nth-child(n){padding:10px}
+ .schedule-page .kpi-card .kpi-val{font-size:16px}
+ .schedule-page .kpi-label{font-size:11px}
+ .schedule-page .kpi-sub{font-size:10px}
+ .schedule-config .sliders-card{grid-template-columns:1fr}
+ .schedule-config .preset-row{display:grid;grid-template-columns:1fr 1fr}
+ .schedule-page .plot-card{padding:10px 7px}
+ .plot-heading{align-items:flex-start;gap:6px}
+ .plot-heading h2{font-size:15px}
+ .plot-actions{justify-content:flex-end}
+ .plot-actions .chip-btn{padding:4px 6px}
+ .series-toggle{font-size:10px}
+ .schedule-workspace .plot-stage{height:385px}
+ .sample-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .horizon-heading{display:block}
+ .mass-readout{margin-top:10px}
+ .method-grid{grid-template-columns:1fr}
+}

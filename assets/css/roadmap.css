@@ -1,0 +1,85 @@
+/* Round 4A: scoped roadmap layout; shared Ocean Blue tokens remain untouched. */
+.roadmap-page .stage-world {width:1790px;height:950px}
+.roadmap-page .canvas-pane {background-color:var(--bg-app);background-image:radial-gradient(#A8B9CC40 .75px,transparent .75px);background-size:22px 22px}
+.roadmap-page .lane-box {padding:12px 15px;border-radius:12px;--lane-bg:#fff}
+.roadmap-page .lane-func {--lane-bg:color-mix(in srgb,var(--func-fill) 30%,white)}
+.roadmap-page .lane-stab {--lane-bg:color-mix(in srgb,var(--stab-fill) 30%,white)}
+.roadmap-page .lane-final {--lane-bg:color-mix(in srgb,var(--sched-fill) 40%,white)}
+.roadmap-page .lane-aux {--lane-bg:color-mix(in srgb,var(--aux-fill) 45%,white)}
+.roadmap-page .lane-title {font-size:16px;line-height:1.2;letter-spacing:-.02em}
+.roadmap-page .lane-sub {font-size:12px;line-height:1.25;margin-top:5px}
+.roadmap-page .node-card {padding:9px 10px;justify-content:center;gap:3px;overflow:visible;box-shadow:none}
+.roadmap-page .node-card .node-name {font-size:15px;line-height:1.15}
+.roadmap-page .node-card .node-short {font-size:12.5px;line-height:1.2;margin:0}
+.roadmap-page .node-card .node-math {font-size:12px;line-height:1.2;margin:0;padding:0;overflow:visible;white-space:normal}
+.roadmap-page .node-card .node-math mjx-container {display:inline-block;max-width:100%;vertical-align:middle}
+.roadmap-page .node-card .node-math svg {max-width:100%;height:auto}
+.roadmap-page .node-card.kind-aux {--node-ink:var(--aux-ink);--node-edge:var(--aux-edge);border:1px dashed var(--aux-border);border-left:3px solid var(--aux-edge)}
+.roadmap-page .node-card.kind-aux .node-name {color:var(--aux-ink)}
+.roadmap-page .node-card.kind-trunk {border-color:var(--node-border);border-left:3px solid var(--node-border)}
+.roadmap-page .node-card[data-id="ALG1"] .node-name {font-size:17px}
+.roadmap-page .node-card[data-id="ALG1"] .node-math {font-size:13px}
+.roadmap-page .node-card.is-selected {outline:2px solid var(--action);outline-offset:2px;box-shadow:none}
+.roadmap-page .node-card.is-neighbor:not(.is-selected) {box-shadow:0 0 0 1px var(--node-edge)}
+.roadmap-page .node-card.is-dimmed:not(.is-selected) {opacity:.38}
+.roadmap-page .edge-path {stroke-width:1.45;opacity:.72}
+.roadmap-page .edge-path.edge-trunk {stroke-width:1.2;opacity:.65}
+.roadmap-page .edge-path.is-dimmed {opacity:.13}
+.roadmap-page .edge-path.is-highlight {stroke-width:2.4;opacity:1}
+.roadmap-page .edge-path.extra-edge {opacity:0;stroke-dasharray:5 5}
+.roadmap-page .edge-path.extra-edge.is-highlight {opacity:.88;stroke-width:2}
+.roadmap-page .legend-strip {gap:8px}
+.roadmap-page .hint-text {font-size:11px}
+.roadmap-page .toolbar .icon-btn-text {white-space:nowrap}
+@media(max-width:860px){
+  .roadmap-page .hint-text {display:none}
+  .roadmap-page .node-card {box-shadow:none}
+}
+
+.roadmap-page .zoom-group button[aria-pressed="true"] {background:var(--bg-surface);color:var(--action);box-shadow:inset 0 0 0 1px var(--border-strong)}
+.roadmap-page .role-badge.pillar-aux {background:var(--aux-fill);color:var(--aux-ink)}
+
+.roadmap-page .core-view-note {display:none;position:absolute;bottom:12px;left:16px;max-width:calc(100% - 32px);padding:6px 10px;background:var(--bg-surface);border:1px solid var(--border-subtle);border-radius:7px;color:var(--text-secondary);font-size:12px;pointer-events:none}
+.roadmap-page .canvas-pane.is-core-view .core-view-note {display:block}
+.roadmap-page .canvas-pane.is-core-view :is(.lane-aux,.kind-aux,.aux-edge) {visibility:hidden}
+
+/* V32: curved routes and compact, accessible interaction controls. */
+.roadmap-page .edge-path{stroke-linecap:round;stroke-linejoin:round;opacity:.88}
+.roadmap-page .edge-path.edge-trunk{opacity:.76;stroke-width:1.45}
+.roadmap-page .edge-path.is-dimmed{opacity:.11}
+.roadmap-page .edge-path.extra-edge{opacity:0}
+.roadmap-page .edge-path.is-highlight{opacity:1;stroke-width:2.5;filter:drop-shadow(0 0 1px white)}
+.roadmap-page .edge-path.extra-edge.is-highlight{opacity:.94;stroke-width:2.1}
+.roadmap-page .search-group{display:flex;align-items:center;gap:5px;min-width:0}
+.roadmap-page .search-group input,.roadmap-page .search-group select,.roadmap-page #mobile-filter{min-width:0;height:32px;border:1px solid var(--control-border);border-radius:7px;background:white;color:var(--text-primary);font:inherit;padding:4px 7px}
+.roadmap-page .search-group input{width:150px;user-select:text!important;-webkit-user-select:text!important}
+.roadmap-page .search-group select{max-width:150px}
+.roadmap-page #mobile-filter{display:none}
+.roadmap-page .visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.roadmap-page .canvas-pane:focus-visible,.roadmap-page #mini-map:focus-visible{outline:2px solid var(--focus);outline-offset:-3px}
+@media(max-width:860px){
+ .roadmap-page .brand-sub,.roadmap-page .version-pill{display:none}
+ .roadmap-page .topbar{padding:7px 10px;gap:6px}
+ .roadmap-page .toolbar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;width:100%}
+ .roadmap-page .filter-group{display:none}
+ .roadmap-page #mobile-filter{display:block;width:100%}
+ .roadmap-page .search-group{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}
+ .roadmap-page .search-group input,.roadmap-page .search-group select{width:100%;max-width:none}
+ .roadmap-page .trace-control{width:100%;min-width:0}
+ .roadmap-page .trace-control select{width:100%;min-width:0}
+ .roadmap-page .trace-control span{display:none}
+ .roadmap-page .zoom-group{grid-column:1/-1;justify-self:start}
+ .roadmap-page .legend-strip{padding:4px 10px}
+ .roadmap-page .legend-items{gap:5px 10px}
+ .roadmap-page .inspector-pane{height:min(43dvh,calc(100% - 110px))}
+ .roadmap-page .core-view-note{bottom:48px;font-size:10px}
+}
+
+.roadmap-page #legend-toggle{display:none}
+@media(max-width:860px){
+ .roadmap-page .toolbar{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ .roadmap-page .zoom-group{grid-column:1/-1;grid-row:3;justify-self:start}
+ .roadmap-page #legend-toggle{display:block;grid-column:2;grid-row:3;justify-self:end}
+ .roadmap-page:not(.mobile-legend-open) .legend-strip{display:none}
+ .roadmap-page .inspector-pane{height:min(43dvh,calc(100% - 125px))}
+}

@@ -1,0 +1,164 @@
+
+/* Round 3: Overview-only composition. Ocean Blue tokens are unchanged.
+   The two pillars share intrinsic grid tracks, not fixed card heights.
+   Proof equations can scroll locally; algorithm lines wrap and never scroll. */
+.overview-page {--reading-width: 82ch;}
+.page-container.overview-page {padding-top:44px;padding-bottom:48px}
+.overview-page .hero {padding:16px 0 36px;margin-bottom:12px}
+.overview-page .hero h1 {max-width:980px;margin:0 auto 18px;font-size:clamp(30px,3.6vw,47px);text-wrap:balance}
+.overview-page .hero-sub {max-width:76ch;margin:0 auto 24px;text-wrap:pretty}
+.overview-page .venue-pill {font-size:11px;letter-spacing:.065em;margin-bottom:18px}
+.overview-page .hero-actions {gap:10px 14px;align-items:center}
+.hero-quiet {padding:8px 5px;min-height:38px;display:inline-flex;align-items:center}
+.overview-page .reading-nav {margin-bottom:36px}
+.overview-page .section-block {margin-bottom:54px}
+.overview-page .section-heading {margin-bottom:14px}
+.overview-page .section-lead {max-width:var(--reading-width);text-wrap:pretty}
+.overview-page .card-accent-main {padding:22px 26px}
+.overview-page .card-accent-main .formula-banner {display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:0 32px;padding:12px 18px}
+.foundation-equation {min-width:0;max-width:100%}
+.overview-page .card-accent-main p {max-width:100ch;line-height:1.75}
+.overview-page .theory-pair {
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  grid-template-rows:repeat(4,auto);
+  align-items:stretch;
+  background:var(--bg-surface);border:1px solid var(--border-subtle);border-radius:var(--radius-md);
+  gap:0;overflow:visible;
+}
+.overview-page .theory-pillar,.overview-page .theory-pillar+.theory-pillar {
+  --pillar-ink:var(--func-ink);--pillar-fill:var(--func-fill);
+  display:grid;grid-template-rows:subgrid;grid-row:span 4;
+  gap:0;min-width:0;padding:20px 24px 18px;
+  border:0;border-top:3px solid var(--func-edge);border-radius:11px 0 0 11px;
+}
+.overview-page .theory-pillar+.theory-pillar {
+  --pillar-ink:var(--stab-ink);--pillar-fill:var(--stab-fill);
+  border-top-color:var(--stab-edge);border-left:1px solid var(--border-subtle);
+  border-radius:0 11px 11px 0;
+}
+.overview-page .pillar-heading {padding-bottom:14px}
+.overview-page .pillar-kicker {color:var(--pillar-ink);font-size:12px;letter-spacing:.015em}
+.overview-page .theory-pillar h3 {margin:6px 0 2px;font-size:24px}
+.overview-page .pillar-question {font-size:14px;margin:0;color:var(--text-secondary)}
+.overview-page .pillar-equation,.overview-page .pillar-scale .pillar-equation {
+  background:var(--pillar-fill);color:var(--text-primary);display:flex;align-items:center;justify-content:center;
+  padding:10px 12px;min-width:0;border-radius:7px;font-size:16px;
+}
+.pillar-equation mjx-container {min-width:0;max-width:100%}
+.overview-page .pillar-explanation {padding-top:12px}
+.overview-page .pillar-explanation p {margin:0 0 9px;font-size:14px;line-height:1.65}
+.overview-page .pillar-explanation .pillar-condition {font-size:12px!important;font-weight:600;margin:0 0 7px!important;color:var(--pillar-ink)!important}
+.overview-page .pillar-link {align-self:end;justify-self:start;display:inline-flex;align-items:center;gap:6px;color:var(--pillar-ink);padding:5px 0;min-height:30px}
+.overview-page .theory-join {display:flex;justify-content:space-between;align-items:center;gap:14px 20px;padding:15px 18px;margin-top:14px;background:var(--sched-fill);border:1px solid var(--sched-border-light)}
+.join-text {min-width:0;flex:1 1 270px}
+.join-text .join-label {display:block;margin-bottom:3px;color:var(--sched-ink);font-size:10px;letter-spacing:.09em;font-weight:700}
+.join-text strong {display:block;color:var(--text-primary);font-size:15px}
+.join-text p {margin:3px 0 0;font-size:13px;line-height:1.5}
+.theory-join .btn {flex:none;color:var(--sched-ink);border-color:var(--sched-border)}
+/* Algorithm: separate line number, equation, and note. No scrollbars in rows. */
+.overview-page .algo-box {overflow:visible;border-color:var(--sched-border);border-radius:var(--radius-md)}
+.overview-page .algo-header {padding:13px 20px;border-radius:11px 11px 0 0;gap:8px 16px;font-size:14px}
+.overview-page .algo-header .text-link {color:var(--sched-ink)}
+.overview-page .algo-body {padding:16px 20px 18px}
+.overview-page .algo-line {display:grid;grid-template-columns:22px minmax(0,1fr);align-items:baseline;gap:10px;padding:4px 0}
+.overview-page .algo-line>div {min-width:0;overflow:visible;line-height:1.7}
+.overview-page .algo-step {display:flex;align-items:center;flex-wrap:wrap;gap:4px 18px}
+.overview-page .algo-math {display:block;max-width:100%;min-width:0;font-size:16px;line-height:1.6}
+.overview-page .algo-step .algo-math {flex:0 1 auto}
+.overview-page .algo-math mjx-container {max-width:100%;overflow:visible}
+.overview-page .algo-comment {margin:0;font-size:12px;color:var(--text-muted);line-height:1.45;flex:0 1 auto}
+.overview-page .algo-comment::before {content:"▷ ";color:var(--sched-edge)}
+/* Detail reading rhythm and explicit equation references. */
+.detail-heading {display:flex;justify-content:space-between;align-items:end;flex-wrap:wrap;gap:8px 16px;margin-bottom:12px}
+.detail-heading .section-heading {margin:0}
+.detail-nav {display:flex;gap:6px 14px;flex-wrap:wrap}
+.detail-nav a {font-size:13px;font-weight:600;color:var(--opt-ink);text-decoration:none;padding:6px 0}
+.detail-nav a:hover {text-decoration:underline;text-underline-offset:3px}
+.overview-page .proof-section {padding-top:24px;border-top:1px solid var(--border-subtle);margin-bottom:38px}
+.overview-page .proof-section .section-title {font-size:22px}
+.proof-shape {color:var(--func-ink)} .proof-scale {color:var(--stab-ink)} .proof-schedule {color:var(--sched-ink)}
+.overview-page .proof-section p {max-width:var(--reading-width);margin:0 0 12px;line-height:1.72;font-size:14.5px}
+.overview-page .proof-scope {margin-bottom:16px!important}
+.overview-page .proof-subtitle {margin:24px 0 9px;font-size:16px;line-height:1.4}
+.equation-block {margin:14px 0 18px}
+.equation-caption {display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--text-muted);font-size:12px;font-weight:600;margin-bottom:5px}
+.equation-caption span {font-variant-numeric:tabular-nums;font-weight:500}
+.overview-page .formula-banner {padding:12px 16px;margin:10px 0 15px;background:var(--bg-subtle)}
+.equation-block .formula-banner {margin:0}
+.overview-page .math-scroll {overflow-x:auto;overflow-y:hidden;max-width:100%;scrollbar-width:thin;overscroll-behavior-x:contain}
+.overview-page .math-scroll mjx-container[jax="SVG"][display="true"] {width:max-content;min-width:100%;max-width:none;text-align:center}
+.overview-page .math-scroll mjx-container svg {max-width:none;height:auto}
+.math-scroll[data-overflow="true"]:focus-visible {outline:2px solid var(--focus);outline-offset:2px}
+.math-scroll-hint {font-size:11px;color:var(--text-muted);margin:4px 0 0;text-align:right}
+.scaling-table {background:var(--bg-surface);border:1px solid var(--border-subtle);border-radius:var(--radius-md);margin:14px 0 16px;overflow:hidden}
+.scaling-header,.scaling-row {display:grid;grid-template-columns:minmax(0, .85fr) minmax(0,1.6fr);align-items:center}
+.scaling-header {background:var(--func-fill);font-size:12px;color:var(--func-ink);font-weight:650;padding:10px 16px;gap:14px}
+.scaling-row {padding:12px 16px;gap:14px;border-top:1px solid var(--border-subtle)}
+.scaling-row strong {display:block;font-weight:600}
+.scaling-row small {display:block;font-size:12px;color:var(--text-muted);margin-top:3px}
+.scaling-math {min-width:0;font-size:16px}
+.scope-note {border-left:3px solid var(--sched-edge);padding:9px 14px;background:var(--sched-fill);border-radius:0 6px 6px 0;color:var(--text-secondary);font-size:13.5px;line-height:1.65;margin:16px 0 0}
+.scope-note strong {color:var(--text-primary)}
+.overview-page .sampling-comparison {border:1px solid var(--stab-border-light);border-radius:var(--radius-md);background:var(--bg-surface);margin:14px 0;overflow:hidden}
+.overview-page .sampling-comparison>div {padding:16px 20px;gap:4px}
+.overview-page .sampling-comparison span {font-size:11px;letter-spacing:.04em}
+.overview-page .sampling-comparison strong {color:var(--stab-ink);font-size:26px}
+.overview-page .sampling-comparison p {font-size:13px;margin:6px 0 0}
+.companion-section .card-grid-2 {align-items:stretch}
+.companion-section .card {display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.companion-section .card p {flex:1}
+.companion-section .card .btn {margin-top:0!important}
+.overview-page .bibtex-box {padding:0;overflow:visible;background:var(--bg-surface)}
+.bibtex-toolbar {display:flex;align-items:center;gap:12px;min-height:44px;padding:8px 14px;border-bottom:1px solid var(--border-subtle);background:var(--bg-subtle);border-radius:11px 11px 0 0;font-family:var(--font-sans);font-weight:600}
+.bibtex-toolbar .copy-btn {position:static;margin-left:auto;min-height:30px}
+.copy-status:empty {display:none}
+.copy-status {font-size:11px;font-weight:400;color:var(--text-secondary)}
+.overview-page .bibtex-box pre {margin:0;padding:14px 16px;max-width:100%;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;line-height:1.65}
+@supports not (grid-template-rows:subgrid) {
+ .overview-page .theory-pillar,.overview-page .theory-pillar+.theory-pillar {grid-row:auto;grid-template-rows:auto auto auto auto;align-content:start}
+ .overview-page .theory-pair {grid-template-rows:auto}
+}
+@media(max-width:760px) {
+ .page-container.overview-page {padding:22px 16px 40px}
+ .overview-page .hero {padding:10px 0 24px}
+ .overview-page .hero h1 {font-size:clamp(28px,6vw,36px);margin-bottom:14px}
+ .overview-page .hero-sub {font-size:14px;margin-bottom:18px}
+ .overview-page .venue-pill {font-size:10px;line-height:1.5;max-width:100%;white-space:normal}
+ .overview-page .hero-actions {gap:5px 10px}
+ .overview-page .hero-actions .btn {padding:8px 12px;min-height:42px}
+ .hero-quiet {min-height:40px}
+ .overview-page .reading-nav {margin-bottom:26px}
+ .overview-page .section-block {margin-bottom:38px}
+ .overview-page .card-accent-main {padding:16px}
+ .overview-page .card-accent-main .formula-banner {padding:10px}
+ .overview-page .theory-pair {grid-template-columns:minmax(0,1fr);grid-template-rows:auto;gap:0}
+ .overview-page .theory-pillar,.overview-page .theory-pillar+.theory-pillar {grid-row:auto;grid-template-rows:auto;gap:0;padding:16px;border-radius:11px 11px 0 0}
+ .overview-page .theory-pillar+.theory-pillar {border-left:0;border-radius:0 0 11px 11px;box-shadow:none}
+ .overview-page .pillar-heading {padding-bottom:10px}
+ .overview-page .pillar-equation {padding:8px;font-size:15px}
+ .overview-page .theory-join {padding:13px 14px}
+ .overview-page .theory-join .btn {min-height:40px}
+ .overview-page .algo-header {padding:12px 14px}
+ .overview-page .algo-body {padding:12px 10px}
+ .overview-page .algo-line {grid-template-columns:16px minmax(0,1fr);gap:7px;padding:5px 0}
+ .overview-page .algo-math {font-size:15px}
+ .overview-page .algo-comment {display:block;flex-basis:100%;font-size:11.5px}
+ .overview-page .proof-section .section-title {font-size:20px}
+ .overview-page .proof-section p {font-size:14px}
+ .overview-page .formula-banner {padding:10px 12px}
+ .scaling-header {display:none}
+ .scaling-row {grid-template-columns:minmax(0,1fr);gap:5px;padding:12px 14px}
+ .scaling-row:first-of-type {border-top:0}
+ .scaling-row>div:first-child {display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+ .scaling-math {font-size:15px}
+ .overview-page .sampling-comparison>div {padding:12px}
+ .overview-page .sampling-comparison span {font-size:10px;line-height:1.4}
+ .overview-page .sampling-comparison p {font-size:12px}
+}
+
+@media(min-width:761px){.overview-page .algo-math{padding-left:12px}}
+@media(max-width:400px){.overview-page .algo-math{font-size:14px}}
+@media(max-width:760px){
+ .scaling-header{display:grid;position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);padding:0;white-space:nowrap}
+ .bibtex-toolbar{flex-wrap:wrap}
+}
