@@ -1,0 +1,25 @@
+runner: synthetic
+seeds: [0, 1, 2, 3, 4]
+base:
+  dtype: float64
+  ema_p: 2
+  horizons: [8, 16, 32, 64, 128, 256]
+  N: 4096
+  batch_size: 64
+  lr: 0.05
+  ema_decay: [0.99, 0.995, 0.999, 0.9995, 0.9999]
+cases:
+  exact_landscape: {experiment: exact_minimax, enabled: false, objective: null, constraint: null}
+  stability_lag_frontier: {experiment: stability_lag_frontier}
+  weight_mass: {experiment: finite_time_weight_mass}
+  lr_weighted_tracking:
+    experiment: lr_weighted_tracking
+    schedules: [constant, multistep, cosine, wsd, zero_lr]
+  power_family:
+    experiment: power_family
+    p_values: [1.0, 1.5, 2.0, 3.0, 4.0]
+  calibration:
+    experiment: finite_sample_calibration
+    N_values: [256, 1024, 4096, 16384]
+    batch_values: [4, 16, 64, 256]
+protocol: {figure: G4, definition_source: Appendix E, verify_current_theorem: true}

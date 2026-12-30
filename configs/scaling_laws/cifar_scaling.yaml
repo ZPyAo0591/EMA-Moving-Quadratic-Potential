@@ -1,0 +1,92 @@
+runner: train
+seeds: [0, 1, 2]
+
+base:
+  task: classification
+  data_dir: ./data
+  model: resnet18
+  in_chans: 3
+  image_size: 32
+  augmentation: standard
+  global_batch_size: 128
+  grad_accumulation: 1
+  total_epoch: 200
+  optim: sgd
+  lr: 0.1
+  momentum: 0.9
+  weight_decay: 0.0005
+  scheduler: constant
+  warmup_steps: 0
+  loss: cross_entropy
+  label_smoothing: 0.0
+  num_workers: 4
+  amp: false
+  precision: bf16
+  ema_decay: [0.99, 0.995, 0.999, 0.9995, 0.9999]
+  ema_methods: [ours, calibrated_constant, averaging_only, calibration_only, no_lr_scaling, one_epoch_calibration]
+  ema_p: 2
+  eval_every: 5
+  save_best: false
+  train_size: 45000
+  val_size: 5000
+  split_seed: 2026
+  split_strategy: stratified_nested
+  sampling: rr
+  ema_p_values: [1.0, 1.5, 2.0, 3.0, 4.0]
+
+cases:
+  reference: {}
+  n5000: {train_size: 5000}
+  n10000: {train_size: 10000}
+  n25000: {train_size: 25000}
+  b64: {global_batch_size: 64}
+  b256: {global_batch_size: 256}
+  b512: {global_batch_size: 512}
+  lr0.5x: {lr: 0.05}
+  lr2x: {lr: 0.2}
+  ratio_5000_64: {train_size: 5000, global_batch_size: 64}
+  ratio_10000_128: {train_size: 10000, global_batch_size: 128}
+  ratio_22500_64: {train_size: 22500, global_batch_size: 64}
+  n5000_steps: {train_size: 5000, total_epoch: 1800}
+  b512_steps: {global_batch_size: 512, total_epoch: 800}
+  cosine_25: {scheduler: cosine, total_epoch: 25, final_lr_ratio: 0.01}
+  cosine_50: {scheduler: cosine, total_epoch: 50, final_lr_ratio: 0.01}
+  cosine_100: {scheduler: cosine, total_epoch: 100, final_lr_ratio: 0.01}
+  cosine_200: {scheduler: cosine, total_epoch: 200, final_lr_ratio: 0.01}
+  multistep_200:
+    scheduler: multistep
+    milestone_fractions: [0.5, 0.75]
+    lr_gamma: 0.1
+
+matrix:
+  dataset:
+    cifar10: {dataset: cifar10, num_classes: 10}
+    cifar100: {dataset: cifar100, num_classes: 100}
+
+protocol:
+  figures: [G5, G6]
+  ema:
+    update: optimizer_step
+    initialization: online
+    precision: fp32
+    shared_trajectory: true
+    include_calibrated_decay: true
+    expand_grid_at_boundary: true
+  selection:
+    mode: validation
+    split: val
+    metric: nll
+    across_seeds: mean
+    near_optimal_tolerance: 0.005
+  prefix_eval_epochs: [25, 50, 100, 200]
+  clean_eval: true
+  bn_policy: recalibrate
+  reference_scaling:
+    reference_case: reference
+    coefficient: null
+    enabled: false
+  dynamic_baselines:
+    warmup_ema: {enabled: false, status: pending_verified_definition}
+    power_ema: {enabled: false, status: pending_verified_definition}
+    bema: {enabled: false, status: pending_verified_definition}
+  checkpoint_epochs: [25, 50, 100, 200]

@@ -1,0 +1,100 @@
+# Table 2: ViT-B/16 on ImageNet-1K.
+# ViT: https://arxiv.org/abs/2010.11929
+# https://github.com/google-research/vision_transformer
+# DeiT: https://arxiv.org/abs/2012.12877
+# Recipe: https://github.com/facebookresearch/deit/blob/main/main.py
+# DeiT defaults: 300 epochs, AdamW, base LR 5e-4 (scaled by batch size),
+# WD 0.05, cosine, 5 warmup epochs, smoothing 0.1, drop path 0.1,
+# Mixup 0.8, CutMix 1.0, random erasing 0.25, EMA 0.99996.
+# Optimizers: AdamW (https://arxiv.org/abs/1711.05101),
+# https://github.com/loshchil/AdamW-and-SGDW
+# Lion (https://arxiv.org/abs/2302.06675), https://github.com/google/automl/tree/master/lion
+# Muon (https://kellerjordan.github.io/posts/muon/), https://github.com/KellerJordan/Muon
+# Muon scaling: https://arxiv.org/abs/2502.16982
+# Benchmark: patch size 16, global batch 1024, 150/300 epochs, 3 seeds.
+# LR, warmup, schedule and EMA grid are benchmark settings.
+
+runner: train
+seeds: [0, 1, 2]
+base:
+  task: classification
+  dataset: imagenet
+  data_dir: ./data
+  model: vit_base
+  in_chans: 3
+  image_size: 224
+  num_classes: 1000
+  augmentation: randaugment
+  global_batch_size: 1024
+  grad_accumulation: 1
+  total_epoch: 300
+  optim: adamw
+  lr: 0.001
+  momentum: 0.0
+  weight_decay: 0.0
+  scheduler: cosine
+  loss: cross_entropy
+  label_smoothing: 0.1
+  num_workers: 4
+  amp: true
+  precision: bf16
+  ema_decay: [0.99, 0.995, 0.999, 0.9995, 0.9999]
+  ema_methods: [ours]
+  ema_p: 2
+  eval_every: 5
+  save_best: false
+  pretrained: false
+  train: true
+  eval: true
+  patch_size: 16
+  randaugment_n: 2
+  randaugment_m: 9
+  interpolation: bicubic
+  mixup_alpha: 0.8
+  cutmix_alpha: 1.0
+  mixup_prob: 1.0
+  random_erasing: 0.25
+  drop_path: 0.1
+  grad_clip: 1.0
+  warmup_epochs: 10
+cases:
+  sgdm: {optim: sgd, lr: 0.01, weight_decay: 0.01, momentum: 0.9, nesterov: true}
+  adamw:
+    optim: adamw
+    lr: 0.001
+    weight_decay: 0.05
+    betas: [0.9, 0.999]
+    eps: 1.0e-08
+  lion:
+    optim: lion
+    lr: 0.0002
+    weight_decay: 0.25
+    betas: [0.9, 0.99]
+  muon:
+    optim: muon
+    lr: 0.001
+    weight_decay: 0.05
+    momentum: 0.95
+    nesterov: true
+    ns_steps: 5
+    eps: 1.0e-07
+    muon_adjust_lr_fn: match_rms_adamw
+    betas: [0.9, 0.999]
+matrix:
+  horizon:
+    '150': {total_epoch: 150}
+    '300': {total_epoch: 300}
+  schedule:
+    multistep:
+      scheduler: multistep
+      milestone_fractions: [0.5, 0.75]
+      lr_gamma: 0.1
+    cosine: {scheduler: cosine, final_lr_ratio: 0.01}
+protocol:
+  ema: {update: optimizer_step, initialization: online, precision: fp32, shared_trajectory: true, include_calibrated_decay: true,
+    expand_grid_at_boundary: true, selection_per_horizon: true}
+  selection: {mode: hindsight_oracle, split: test, metric: accuracy, across_seeds: mean}
+  metrics: [accuracy, nll]
+  bn_policy: copy
+  report: mean_std
+  recipe_status: pilot_then_freeze

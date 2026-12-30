@@ -1,0 +1,67 @@
+# Experiment Configurations
+
+| Directory | Experiments |
+| :--- | :--- |
+| `theory_verification/` | Optimization dynamics, functional approximation, generalization and stability. |
+| `scaling_laws/` | Finite-time minimax, N/b/LR/horizon sweeps, EMA ablations and augmentation. |
+| `benchmark_eval/` | Vision, flow-matching generation and deferred language benchmarks. |
+
+## YAML Format
+
+```yaml
+runner: train
+seeds: [0, 1, 2]
+base:
+  task: classification
+  dataset: cifar100
+  model: resnet18
+  global_batch_size: 128
+  lr: 0.1
+  total_epoch: 200
+  ema_p: 2
+cases:
+  reference: {}
+  batch64: {global_batch_size: 64}
+  lr_half: {lr: 0.05}
+```
+
+- `base`: shared parameters.
+- `cases`: named overrides; one-factor sweeps use separate cases.
+- `matrix`: independent named axes for intended Cartesian products.
+- `seeds`: training or simulation seeds.
+- `protocol`: evaluation, hooks, checkpoint and reporting settings.
+- `enabled: false`: deferred experiment or unfinished definition.
+
+## Usage
+
+```bash
+python main.py --config configs/scaling_laws/cifar_scaling.yaml --list_cases
+python main.py --config configs/scaling_laws/cifar_scaling.yaml --case b64/cifar100 --seed 0
+torchrun --nproc_per_node=8 main.py --config configs/benchmark_eval/imagenet_resnet50.yaml --case adamw/150/cosine --seed 0
+```
+
+`global_batch_size` is the effective batch per optimizer update.
+`batch_size` is resolved per rank and per microbatch. Prefix horizons
+and EMA methods share the underlying training trajectory.
+
+## Protocols
+
+- Theory/scaling: MNIST 50K training pool + 10K validation; CIFAR 45K
+  training pool + 5K validation. Subsets and paired sampling belong to
+  the experiment runner, not the standard dataset loader.
+- Benchmark: full official training splits; best constant EMA is a
+  hindsight oracle selected by mean evaluation accuracy or FID.
+- Constant EMA and Algorithm 1 share the online trajectory. Use p=2
+  by default, the finite-sample calibration, and optimizer-step updates.
+- Generation: one 400K-step trajectory per model, FID-50K at
+  100K/200K/300K/400K, constant LR without warmup. RK4 uses 25 steps
+  (100 model evaluations without CFG). ImageNet H5 stores mean/std;
+  confirm the VAE checkpoint and latent scaling before training.
+- Language: disabled. Exact minimax objective and dynamic baseline
+  definitions must be verified before enabling the corresponding cases.
+- All training recipes are pilot starting points, not tuned results.
+
+## Execution
+
+`main.py` runs `train`, `replace_one` and `fork` configurations.
+Controlled synthetic calculations are available in `demo_visualization.ipynb`.

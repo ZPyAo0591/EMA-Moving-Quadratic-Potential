@@ -16,3 +16,7 @@ tqdm>=4.66.3,<5
 scipy>=1.10
 matplotlib>=3.8
 ipykernel>=6
+h5py>=3.10
+
+# Optional for ImageNet latent decoding: diffusers>=0.35,<1
+# Optional for Llama models: transformers>=5,<6

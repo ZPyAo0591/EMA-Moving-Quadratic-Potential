@@ -1,36 +1,109 @@
-import torch
+"""Passive EMA bank; update only after a successful optimizer update.
+
+Algorithm 1, Proposition E.4 of the accompanying paper.
+"""
+import math
 from copy import deepcopy
+
+import torch
 from .utils import unwrap_model
 
 
-class EMA:
-    def __init__(self, model, decay, buffers="copy"):
-        if not 0 <= decay < 1:
-            raise ValueError("EMA decay must be in [0, 1)")
-        if buffers not in ("copy", "ema"):
-            raise ValueError("EMA buffer policy must be 'copy' or 'ema'")
+def calibrated_update_weight(N, b):
+    if not 1 <= b <= N or N < 2:
+        raise ValueError("EMA calibration requires 2 <= N and 1 <= b <= N")
+    return 2 * b / (N * (math.sqrt(1 - 1 / N) + math.sqrt(math.log(math.e + N / b))) ** 2 + b)
 
+
+class EMA:
+    def __init__(self, model, decay=None, buffers="copy", *, method="constant", N=None, b=None, p=2, name=None):
+        if method == "constant" and (decay is None or not 0 <= decay < 1):
+            raise ValueError("Constant EMA decay must be in [0, 1)")
+        if buffers not in ("copy", "ema") or p < 1:
+            raise ValueError("Invalid EMA buffer policy or exponent")
+        self.method = method
         self.decay = decay
         self.buffers = buffers
+        self.p = float(p)
+        self.N, self.b = N, b
+        self.delta = None if method == "constant" else calibrated_update_weight(N, b)
+        if method == "one_epoch_calibration":
+            self.delta = -math.expm1(-b / N)
+        if method not in ("constant", "ours", "calibrated_constant", "averaging_only", "calibration_only", "no_lr_scaling", "one_epoch_calibration"):
+            raise ValueError(f"Unknown EMA method: {method}")
+        self.name = name or (
+            f"ema_{float(decay)}" if method == "constant"
+            else f"ours_p{self.p:g}" if method == "ours" else method
+        )
+        self.lr_max = self.clock = 0.0
+        self.steps = 0
+        self.beta = float(decay) if method == "constant" else 1.0
         self.ema_model = deepcopy(unwrap_model(model)).eval().requires_grad_(False)
 
+    def rate(self, lr):
+        if self.method == "constant":
+            return 1 - self.decay
+        if self.method == "calibrated_constant":
+            return self.delta
+        if lr is None or lr < 0 or not math.isfinite(lr):
+            raise ValueError("Dynamic EMA requires the actual nonnegative optimizer LR")
+        self.lr_max = max(self.lr_max, lr)
+        if lr == 0:
+            return 0.0
+        a = 1.0 if self.method == "no_lr_scaling" else (lr / self.lr_max) ** (1 / self.p)
+        self.clock += a
+        early, late = a / self.clock, self.delta * a
+        if self.method == "averaging_only":
+            return early
+        if self.method == "calibration_only":
+            return late
+        return max(early, late)
+
     @torch.no_grad()
-    def update(self, model):
+    def update(self, model, lr=None):
         online = unwrap_model(model)
-        rate = 1 - self.decay
+        rate = self.rate(lr)
+        self.beta = 1 - rate
+        self.steps += 1
+        if rate == 0:
+            return self.beta
         for average, current in zip(self.ema_model.parameters(), online.parameters(), strict=True):
             average.lerp_(current, rate)
-
         for average, current in zip(self.ema_model.buffers(), online.buffers(), strict=True):
             if self.buffers == "ema" and average.is_floating_point():
                 average.lerp_(current, rate)
             else:
                 average.copy_(current)
+        return self.beta
 
     def state_dict(self):
-        return {"model": self.ema_model.state_dict(), "decay": self.decay}
+        return {"model": self.ema_model.state_dict(), "decay": self.decay, "method": self.method,
+                "name": self.name, "buffers": self.buffers, "N": self.N, "b": self.b, "p": self.p,
+                "lr_max": self.lr_max, "clock": self.clock, "steps": self.steps, "beta": self.beta}
 
     def load_state_dict(self, state):
-        if state.get("decay", self.decay) != self.decay:
-            raise ValueError(f"EMA checkpoint decay does not match {self.decay:g}")
+        for key in ("decay", "method", "name", "buffers", "N", "b", "p"):
+            if key in state and state[key] != getattr(self, key):
+                raise ValueError(f"EMA checkpoint {key} does not match {self.name}")
         self.ema_model.load_state_dict(state["model"])
+        for key in ("lr_max", "clock", "steps", "beta"):
+            if key in state:
+                setattr(self, key, state[key])
+
+
+def build_emas(args, model, N, b):
+    bank = [EMA(model, decay) for decay in args.ema_decay]
+    methods = list(getattr(args, "ema_methods", ()) or ())
+    if getattr(args, "protocol", {}).get("ema", {}).get("include_calibrated_decay") and "calibrated_constant" not in methods:
+        methods.append("calibrated_constant")
+    if not methods:
+        return bank
+    for method in methods:
+        bank.append(EMA(model, method=method, N=N, b=b, p=args.ema_p))
+    if "ours" in methods:
+        for p in getattr(args, "ema_p_values", ()) or ():
+            if float(p) != float(args.ema_p):
+                bank.append(EMA(model, method="ours", N=N, b=b, p=p, name=f"ours_p{p:g}"))
+    if len({e.name for e in bank}) != len(bank):
+        raise ValueError("Duplicate EMA names")
+    return bank

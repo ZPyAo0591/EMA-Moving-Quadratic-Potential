@@ -1,8 +1,6 @@
 import argparse
-import csv
-import hashlib
-import math
 import random
+import os
 from datetime import datetime
 from pathlib import Path
 
@@ -37,32 +35,6 @@ def save_config(args, *, precision=None):
         config["timestamp"] = datetime.now().astimezone().isoformat(timespec="seconds")
     with path.open("w", encoding="utf-8") as f:
         yaml.safe_dump(config, f, sort_keys=False)
-
-
-def generate_logdir(args):
-    logdir, error = None, None
-    if dist_util.is_main_process():
-        config = {k: v for k, v in vars(args).items()
-                  if k not in {"logdir", "resume", "timestamp"}}
-        digest = hashlib.sha256(yaml.safe_dump(config, sort_keys=True).encode("utf-8")).hexdigest()[:12]
-        name = f"{args.dataset}_{args.model}_{args.optim}_seed{args.seed}_{digest}"
-        folder = Path(args.logdir) / args.task / name
-        try:
-            folder.mkdir(parents=True, exist_ok=False)
-        except FileExistsError:
-            error = f"Run directory already exists: {folder.resolve()}. Use --resume, a different --logdir, or remove the old run explicitly."
-        else:
-            logdir = str(folder.resolve())
-            args.logdir = logdir
-            save_config(args)
-    if args.parallel:
-        result = [logdir, error]
-        dist.broadcast_object_list(result, src=0)
-        logdir, error = result
-    if error is not None:
-        raise FileExistsError(error)
-    args.logdir = logdir
-    return Path(logdir)
 
 
 def set_random_seed(args, seed):
@@ -111,188 +83,186 @@ def unwrap_model(model):
     return model
 
 
-def save_checkpoint(args, epoch, state, name=None):
-    if dist_util.is_main_process():
-        checkpoint_dir = Path(args.logdir) / "checkpoints"
-        checkpoint_dir.mkdir(parents=True, exist_ok=True)
-        filename = name or f"{args.task}_{args.model}_{args.dataset}_{epoch}.pth"
-        path = checkpoint_dir / filename
-        torch.save(state, path)
-        print(f"Checkpoint saved: {path}")
+def read_checkpoints(path):
+    return torch.load(path, map_location="cpu", weights_only=True, mmap=os.name != "nt")
 
 
-def load_checkpoint(path):
-    checkpoint = torch.load(path, map_location="cpu", weights_only=True)
-    if dist_util.is_main_process():
-        print(f"Checkpoint loaded: {path}")
-    return checkpoint
+def checkpoint_run_directory(path):
+    folder = Path(path).resolve().parent
+    return folder.parent if folder.name == "checkpoints" and not (folder / "config.yaml").is_file() else folder
 
 
-def metrics_row(task, epoch, train_loss=None, ema_decays=()):
-    row = dict(epoch=epoch, train_loss=train_loss)
-    if task == "generation":
-        row["metric (fid)"] = None
-        for decay in ema_decays:
-            row[f"metric (fid)_ema_{decay}"] = None
+def load_checkpoint(path, key="last", *, resume=False):
+    archive = read_checkpoints(path)
+    if "model" in archive:
+        if key != "last":
+            raise KeyError("Legacy checkpoint files contain a single training state")
+        state = archive
     else:
-        if task == "language":
-            row["val_loss"] = None
-        row["test_loss"] = None
-        metric = "top1" if task == "classification" else "perplexity"
-        splits = ("test", "val") if task == "language" else ("test",)
-        row.update({f"{split}_metric ({metric})": None for split in ("train", *splits)})
-        for decay in ema_decays:
-            row.update({f"{split}_metric ({metric})_ema_{decay}": None for split in splits})
-    return row
+        state = archive[key]
+        if resume:
+            state = dict(state)
+            state["best_metrics"] = {
+                name[5:]: snapshot["best_metrics"][name[5:]]
+                for name, snapshot in archive.items()
+                if name.startswith("best_") and snapshot["step"] <= state["step"]
+            }
+    if isinstance(state["ema"], list):
+        state = dict(state, ema={ema["name"]: ema for ema in state["ema"]})
+    if dist_util.is_main_process():
+        print(f"Checkpoint loaded: {path} [{key}]")
+    return state
 
 
-def update_metrics(row, split, metrics, decay=None):
-    prefix = f"{split}_" if split is not None else ""
-    suffix = "" if decay is None else f"_ema_{decay}"
-    for key, value in metrics.items():
-        if key == "loss":
-            if decay is None:
-                row[f"{prefix}loss"] = value
-        else:
-            row[f"{prefix}metric ({key}){suffix}"] = value
+# One numeric archive per run.
+class RunLog:
+    def __init__(self, directory, *, resume=False):
+        import json
+        self.path = Path(directory) / "data" / "results.npz"
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.tables = {}
+        if resume:
+            with np.load(self.path, allow_pickle=False) as z:
+                schema = json.loads(z["meta_json"].item())
+                if schema["version"] != 1:
+                    raise ValueError("Unknown results.npz version")
+                for table, keys in schema["tables"].items():
+                    self.tables[table] = {key: z[f"{table}__{key}"].tolist() for key in keys}
 
+    def append(self, table, **row):
+        columns = self.tables.setdefault(table, {})
+        n = len(next(iter(columns.values()))) if columns else 0
+        for key in row:
+            if key not in columns:
+                columns[key] = ["" if isinstance(row[key], str) else float("nan")] * n
+        for key, col in columns.items():
+            value = row.get(key, "" if col and isinstance(col[0], str) else float("nan"))
+            if torch.is_tensor(value):
+                value = value.detach().item()
+            if isinstance(value, np.generic):
+                value = value.item()
+            if not isinstance(value, (int, float, bool, str)):
+                raise TypeError(f"RunLog only accepts scalar data: {table}.{key}")
+            col.append(value)
 
-def read_metrics(path):
-    if not Path(path).exists():
-        return []
-    with open(path, "r", encoding="utf-8", newline="") as f:
-        return list(csv.DictReader(f))
+    def lengths(self):
+        return {name: len(next(iter(cols.values()))) for name, cols in self.tables.items() if cols}
 
+    def restore(self, lengths):
+        for table in list(self.tables):
+            if table not in lengths:
+                del self.tables[table]
+            else:
+                if self.lengths()[table] < lengths[table]:
+                    raise ValueError("Results archive is shorter than the checkpoint")
+                self.tables[table] = {k: v[:lengths[table]] for k, v in self.tables[table].items()}
+        if self.lengths() != lengths:
+            raise ValueError("Results archive/checkpoint mismatch")
 
-def write_metrics(path, rows):
-    if not dist_util.is_main_process() or not rows:
-        return
-    with open(path, "w", encoding="utf-8", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
-        writer.writeheader()
-        writer.writerows(rows)
-
-
-def eval_metrics(args, row, evaluate, val=False, test=False, fid=False, **kwargs):
-    for _, decay, predictor in kwargs["predictors"]:
-        if fid:
-            update_metrics(row, None, evaluate(args, predictor, fid=True, **kwargs), decay)
-        else:
-            for split, enabled in (("val", val), ("test", test)):
-                loader = kwargs[f"{split}_loader"]
-                if enabled and loader is not None:
-                    update_metrics(row, split, evaluate(args, predictor, loader=loader, **kwargs), decay)
-
-@torch.no_grad()
-def save_samples(args, predictors, image_shape, epoch, device, logdir, *, num_classes=None):
-    if not dist_util.is_main_process():
-        return
-
-    from torchvision.utils import save_image
-    from .flow_matching import FlowMatching
-
-    flow = FlowMatching()
-
-    # Use the same noise and labels at each epoch without changing training RNG.
-    generator = torch.Generator(device=device).manual_seed(args.seed)
-    noise = torch.randn((args.sample_size, *image_shape), device=device, generator=generator)
-    model_kwargs = {}
-    if num_classes is not None:
-        model_kwargs["y"] = torch.randint(
-            num_classes, (args.sample_size,), device=device, generator=generator
-        )
-
-    folder = Path(logdir) / "samples"
-    folder.mkdir(exist_ok=True)
-
-    for label, decay, model in predictors:
-        model = unwrap_model(model)
-        name = label if decay is None else f"{label}_{decay}"
-        was_training = model.training
-        model.eval()
+    def flush(self):
+        import json, os, tempfile
+        arrays = {}
+        for table, cols in self.tables.items():
+            for key, col in cols.items():
+                array = np.asarray(col)
+                if array.dtype.kind not in "biufU":
+                    raise TypeError(f"Unsafe NPZ dtype for {table}.{key}")
+                arrays[f"{table}__{key}"] = array
+        arrays["meta_json"] = np.asarray(json.dumps(dict(version=1, tables={k: list(v) for k, v in self.tables.items()})))
+        fd, tmp = tempfile.mkstemp(dir=self.path.parent, suffix=".npz")
         try:
-            samples = flow.sample(
-                model, noise, device, num_steps=args.sample_steps,
-                solver=args.solver, **model_kwargs
-            )
+            with os.fdopen(fd, "wb") as stream:
+                np.savez(stream, **arrays)
+                stream.flush()
+                os.fsync(stream.fileno())
+            os.replace(tmp, self.path)
         finally:
-            model.train(was_training)
+            Path(tmp).unlink(missing_ok=True)
 
-        # Convert training image range [-1, 1] to [0, 1].
-        images = (samples + 1) / 2
-        save_image(images, folder / f"epoch_{epoch:04d}_{name}.png")
 
-def resume_training(args, **kwargs):
-    checkpoint = kwargs["checkpoint"]
-    if checkpoint is None:
-        return 1, [], {}
+def configured_run_directory(root, config, case, seed):
+    path = Path(config).with_suffix("")
+    parts = path.parts
+    group = Path(*parts[parts.index("configs") + 1:]) if "configs" in parts else Path(path.name)
+    case = Path(case or "default")
+    if case.is_absolute() or ".." in case.parts:
+        raise ValueError("Unsafe case name")
+    return Path(root) / group / case / f"seed_{seed:03d}"
 
-    start_epoch = checkpoint["epoch"] + 1
-    rank = dist.get_rank() if args.parallel else 0
-    restore_rng(checkpoint["rng_states"][rank], kwargs["device"], kwargs["train_loader"])
 
-    rows = []
+def create_run_directory(args):
+    """YAML path / case / seed, or a named manual run; never model-based."""
+    import uuid
+    root = Path(args.logdir)
+    if getattr(args, "config", None):
+        folder = configured_run_directory(root,args.config,args.case,args.seed)
+    else:
+        name = args.run_name or datetime.now().strftime("%Y%m%d_%H%M%S") + "_" + uuid.uuid4().hex[:6]
+        if Path(name).name != name or name in (".", ".."):
+            raise ValueError("run_name must be a single directory name")
+        folder = root / "manual" / name / f"seed_{args.seed:03d}"
+    if getattr(args, "branch_name", None):
+        folder = folder / args.branch_name
+    result = [None, None]
     if dist_util.is_main_process():
-        rows = [row for row in read_metrics(Path(args.logdir) / "metrics.csv")
-                if int(row["epoch"]) < start_epoch]
-        assert all(row.keys() == metrics_row(args.task, 0, ema_decays=args.ema_decay).keys()
-                   for row in rows), "CSV columns do not match the current experiment"
-
-    return start_epoch, rows, checkpoint.get("best_metrics", {}).copy()
-
-
-def update_best_metrics(args, row, best_metrics, predictors):
-    if not args.eval or not args.save_best or args.task == "generation":
-        return []
-
-    classification = args.task == "classification"
-    metric = "test_metric (top1)" if classification else "val_metric (perplexity)"
-    names = []
-
-    for label, decay, _ in predictors:
-        name = label if decay is None else f"{label}_{decay}"
-        key = metric if decay is None else f"{metric}_ema_{decay}"
-        score = row.get(key)
-        previous = best_metrics.get(name, -math.inf if classification else math.inf)
-        if score is not None and math.isfinite(score) and (score > previous if classification else score < previous):
-            best_metrics[name] = score
-            names.append(f"best_{name}.pth")
-
-    return names
-
-
-def save_checkpoints(args, epoch, periodic, best_names, best_metrics, **kwargs):
-    save = periodic or bool(best_names)
-
-    # Rank zero decides whether a best-only checkpoint is needed.
-    if args.parallel and not periodic and args.eval and args.save_best and args.task != "generation":
-        flags = [save]
-        dist.broadcast_object_list(flags, src=0)
-        save = flags[0]
-
-    if not save:
-        return
-
-    rank_rng = capture_rng(kwargs["device"], kwargs["train_loader"])
-    rng_states = [rank_rng]
+        try:
+            folder.mkdir(parents=True, exist_ok=False)
+            (folder / "data").mkdir()
+            result[0] = str(folder.resolve())
+        except OSError as exc:
+            result[1] = str(exc)
     if args.parallel:
-        rng_states = [None] * dist.get_world_size() if dist_util.is_main_process() else None
-        dist.gather_object(rank_rng, rng_states, dst=0)
+        dist.broadcast_object_list(result, src=0)
+    if result[1]:
+        raise RuntimeError(result[1])
+    args.logdir = result[0]
+    return Path(args.logdir)
 
+
+def atomic_checkpoint(path, state):
+    import os, tempfile
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=path.parent, suffix=".pth")
+    os.close(fd)
+    try:
+        torch.save(state, tmp)
+        os.replace(tmp, path)
+    finally:
+        Path(tmp).unlink(missing_ok=True)
+
+
+def save_training_checkpoint(args, ctx, epoch, epoch_step, complete, *, numbered=False, names=()):
+    trainer=ctx["trainer"]
+    rank_rng=capture_rng(ctx["device"],ctx["train_loader"])
+    states=[rank_rng]
+    if args.parallel:
+        states=[None]*args.world_size if dist_util.is_main_process() else None
+        dist.gather_object(rank_rng,states,dst=0)
     if dist_util.is_main_process():
-        state = dict(
-            epoch=epoch,
-            model=unwrap_model(kwargs["model"]).state_dict(),
-            ema=[ema.state_dict() for ema in kwargs["ema_models"]],
-            optimizers=[optimizer.state_dict() for optimizer in kwargs["optimizers"]],
-            schedulers=[scheduler.state_dict() for scheduler in kwargs["schedulers"]],
-            scaler=kwargs["trainer"].scaler.state_dict(),
-            rng_states=rng_states,
-            best_metrics=best_metrics,
-        )
-        if periodic:
-            save_checkpoint(args, epoch, state)
-        for name in best_names:
-            save_checkpoint(args, epoch, state, name=name)
+        log=ctx["log"]
+        log.flush()
+        state=dict(epoch=epoch,epoch_step=epoch_step,epoch_complete=complete,step=trainer.step,
+                   model=unwrap_model(ctx["model"]).state_dict(),ema={e.name:e.state_dict() for e in ctx["emas"]},
+                   optimizers=[o.state_dict() for o in trainer.optimizers],schedulers=[s.state_dict() for s in ctx["schedulers"]],
+                   scaler=trainer.scaler.state_dict(),rng_states=states,hidden=trainer.hidden,
+                   log_lengths=log.lengths(),hook_state=ctx["hooks"].state_dict() if ctx["hooks"] else None,
+                   best_metrics=ctx["best_metrics"],examples_or_tokens=ctx["examples_or_tokens"])
+        path = Path(args.logdir) / "checkpoints.pth"
+        archive = read_checkpoints(path) if path.is_file() else {}
 
+        # Discard snapshots beyond the resume point before saving the new trajectory.
+        if args.resume and not ctx.get("checkpoint_rebased", False):
+            archive = {key: value for key, value in archive.items()
+                       if value["step"] <= ctx["checkpoint"]["step"]}
+            ctx["checkpoint_rebased"] = True
+
+        archive["last"] = state
+        if numbered:
+            archive[f"step_{trainer.step:08d}"] = state
+            if complete:
+                archive[f"epoch_{epoch:04d}"] = state
+        for name in names:
+            archive[name] = state
+        atomic_checkpoint(path, archive)
     dist_util.dist_barrier()

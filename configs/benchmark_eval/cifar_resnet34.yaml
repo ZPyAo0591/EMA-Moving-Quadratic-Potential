@@ -1,0 +1,95 @@
+# Table 2: ResNet-34 on CIFAR-10/100.
+# ResNet: https://arxiv.org/abs/1512.03385
+# CIFAR implementation: https://github.com/ZPyAo0591/SGDF-Optimizer
+# SGDF: https://arxiv.org/abs/2311.02818
+# AdaBelief: https://arxiv.org/abs/2010.07468
+# https://github.com/juntang-zhuang/Adabelief-Optimizer
+# AdaBelief CIFAR reference (AdaBelief optimizer): LR 1e-3, WD 5e-4,
+# betas (0.9, 0.999), eps 1e-8.
+# Optimizers: AdamW (https://arxiv.org/abs/1711.05101),
+# https://github.com/loshchil/AdamW-and-SGDW
+# Lion (https://arxiv.org/abs/2302.06675), https://github.com/google/automl/tree/master/lion
+# Muon (https://kellerjordan.github.io/posts/muon/), https://github.com/KellerJordan/Muon
+# Muon scaling: https://arxiv.org/abs/2502.16982
+# Benchmark: batch 128, 100/200/300 epochs, MultiStep/Cosine, 3 seeds.
+# Optimizer-specific recipes and the EMA grid are our benchmark settings.
+
+runner: train
+seeds: [0, 1, 2]
+base:
+  task: classification
+  dataset: cifar10
+  data_dir: ./data
+  model: resnet34
+  in_chans: 3
+  image_size: 32
+  num_classes: 10
+  augmentation: standard
+  global_batch_size: 128
+  grad_accumulation: 1
+  total_epoch: 200
+  optim: adamw
+  lr: 0.001
+  momentum: 0.0
+  weight_decay: 0.0
+  scheduler: cosine
+  loss: cross_entropy
+  label_smoothing: 0.0
+  num_workers: 4
+  amp: true
+  precision: bf16
+  ema_decay: [0.99, 0.995, 0.999, 0.9995, 0.9999]
+  ema_methods: [ours]
+  ema_p: 2
+  eval_every: 5
+  save_best: false
+  pretrained: false
+  train: true
+  eval: true
+  stem: cifar
+  warmup_epochs: 5
+cases:
+  sgdm: {optim: sgd, lr: 0.1, weight_decay: 0.0005, momentum: 0.9, nesterov: true}
+  adamw:
+    optim: adamw
+    lr: 0.001
+    weight_decay: 0.01
+    betas: [0.9, 0.999]
+    eps: 1.0e-08
+  lion:
+    optim: lion
+    lr: 0.0002
+    weight_decay: 0.05
+    betas: [0.9, 0.99]
+  muon:
+    optim: muon
+    lr: 0.001
+    weight_decay: 0.01
+    momentum: 0.95
+    nesterov: true
+    ns_steps: 5
+    eps: 1.0e-07
+    muon_adjust_lr_fn: match_rms_adamw
+    betas: [0.9, 0.999]
+matrix:
+  dataset:
+    cifar10: {dataset: cifar10, num_classes: 10}
+    cifar100: {dataset: cifar100, num_classes: 100}
+  horizon:
+    '100': {total_epoch: 100}
+    '200': {total_epoch: 200}
+    '300': {total_epoch: 300}
+  schedule:
+    multistep:
+      scheduler: multistep
+      milestone_fractions: [0.5, 0.75]
+      lr_gamma: 0.1
+    cosine: {scheduler: cosine, final_lr_ratio: 0.01}
+protocol:
+  ema: {update: optimizer_step, initialization: online, precision: fp32, shared_trajectory: true, include_calibrated_decay: true,
+    expand_grid_at_boundary: true, selection_per_horizon: true}
+  selection: {mode: hindsight_oracle, split: test, metric: accuracy, across_seeds: mean}
+  metrics: [accuracy, nll]
+  bn_policy: recalibrate
+  report: mean_std
+  recipe_status: pilot_then_freeze

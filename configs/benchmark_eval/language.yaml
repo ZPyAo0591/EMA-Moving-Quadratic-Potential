@@ -1,0 +1,478 @@
+# Table 3: language modeling on WikiText-103, OpenWebText and FineWeb-Edu.
+# LSTM: https://doi.org/10.1162/neco.1997.9.8.1735
+# https://github.com/pytorch/examples/tree/main/word_language_model
+# GPT-2: https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf
+# https://github.com/openai/gpt-2
+# GPT-2 training reference: https://github.com/karpathy/nanoGPT/blob/master/train.py
+# nanoGPT 124M: context 1024, AdamW LR 6e-4, WD 0.1, betas (0.9, 0.95),
+# clip 1.0, dropout 0, warmup 2000 steps, final LR 6e-5.
+# Original nanoGPT budget: 491520 tokens/update, 600K updates (~300B tokens).
+# Llama: https://arxiv.org/abs/2302.13971
+# https://github.com/meta-llama/llama
+# WikiText: https://arxiv.org/abs/1609.07843
+# FineWeb-Edu: https://arxiv.org/abs/2406.17557
+# WSD: https://arxiv.org/abs/2404.06395, https://github.com/OpenBMB/MiniCPM
+# Optimizers: AdamW (https://arxiv.org/abs/1711.05101),
+# https://github.com/loshchil/AdamW-and-SGDW
+# Lion (https://arxiv.org/abs/2302.06675), https://github.com/google/automl/tree/master/lion
+# Muon (https://kellerjordan.github.io/posts/muon/), https://github.com/KellerJordan/Muon
+# Muon scaling: https://arxiv.org/abs/2502.16982
+# Benchmark: reduced model sizes and token budgets, 3 seeds.
+# Cosine/WSD, 5% warmup, 75% stable and 20% linear decay for WSD.
+# These budgets and the EMA grid are benchmark settings, not upstream defaults.
+
+runner: train
+enabled: false
+seeds: [0, 1, 2]
+base:
+  task: language
+  data_dir: ./data
+  language_format: tokens
+  tokenizer: gpt2
+  augmentation: none
+  tie_weights: true
+  grad_accumulation: 1
+  grad_clip: 1.0
+  amp: true
+  precision: bf16
+  loss: cross_entropy
+  label_smoothing: 0.0
+  ema_decay: [0.99, 0.995, 0.999, 0.9995, 0.9999]
+  ema_methods: [ours]
+  ema_p: 2
+  warmup_fraction: 0.05
+  final_lr_ratio: 0.1
+  save_best: false
+cases:
+  lstm_adamw_100000000:
+    model: lstm_3l
+    dataset: wikitext103
+    bptt: 256
+    block_size: 256
+    global_batch_size: 64
+    total_tokens: 100000000
+    dropout: 0.2
+    optim: adamw
+    lr: 0.001
+    weight_decay: 0.01
+    betas: [0.9, 0.95]
+    eps: 1.0e-08
+  lstm_adamw_200000000:
+    model: lstm_3l
+    dataset: wikitext103
+    bptt: 256
+    block_size: 256
+    global_batch_size: 64
+    total_tokens: 200000000
+    dropout: 0.2
+    optim: adamw
+    lr: 0.001
+    weight_decay: 0.01
+    betas: [0.9, 0.95]
+    eps: 1.0e-08
+  lstm_lion_100000000:
+    model: lstm_3l
+    dataset: wikitext103
+    bptt: 256
+    block_size: 256
+    global_batch_size: 64
+    total_tokens: 100000000
+    dropout: 0.2
+    optim: lion
+    lr: 0.0002
+    weight_decay: 0.05
+    betas: [0.9, 0.99]
+  lstm_lion_200000000:
+    model: lstm_3l
+    dataset: wikitext103
+    bptt: 256
+    block_size: 256
+    global_batch_size: 64
+    total_tokens: 200000000
+    dropout: 0.2
+    optim: lion
+    lr: 0.0002
+    weight_decay: 0.05
+    betas: [0.9, 0.99]
+  lstm_muon_100000000:
+    model: lstm_3l
+    dataset: wikitext103
+    bptt: 256
+    block_size: 256
+    global_batch_size: 64
+    total_tokens: 100000000
+    dropout: 0.2
+    optim: muon
+    lr: 0.001
+    weight_decay: 0.01
+    momentum: 0.95
+    nesterov: true
+    ns_steps: 5
+    eps: 1.0e-07
+    muon_adjust_lr_fn: match_rms_adamw
+    betas: [0.9, 0.95]
+  lstm_muon_200000000:
+    model: lstm_3l
+    dataset: wikitext103
+    bptt: 256
+    block_size: 256
+    global_batch_size: 64
+    total_tokens: 200000000
+    dropout: 0.2
+    optim: muon
+    lr: 0.001
+    weight_decay: 0.01
+    momentum: 0.95
+    nesterov: true
+    ns_steps: 5
+    eps: 1.0e-07
+    muon_adjust_lr_fn: match_rms_adamw
+    betas: [0.9, 0.95]
+  gpt30m_adamw_100000000:
+    model: gpt2_mini
+    dataset: wikitext103
+    bptt: 256
+    block_size: 256
+    global_batch_size: 64
+    total_tokens: 100000000
+    dropout: 0.1
+    optim: adamw
+    lr: 0.001
+    weight_decay: 0.1
+    betas: [0.9, 0.95]
+    eps: 1.0e-08
+  gpt30m_adamw_200000000:
+    model: gpt2_mini
+    dataset: wikitext103
+    bptt: 256
+    block_size: 256
+    global_batch_size: 64
+    total_tokens: 200000000
+    dropout: 0.1
+    optim: adamw
+    lr: 0.001
+    weight_decay: 0.1
+    betas: [0.9, 0.95]
+    eps: 1.0e-08
+  gpt30m_lion_100000000:
+    model: gpt2_mini
+    dataset: wikitext103
+    bptt: 256
+    block_size: 256
+    global_batch_size: 64
+    total_tokens: 100000000
+    dropout: 0.1
+    optim: lion
+    lr: 0.0002
+    weight_decay: 0.5
+    betas: [0.9, 0.99]
+  gpt30m_lion_200000000:
+    model: gpt2_mini
+    dataset: wikitext103
+    bptt: 256
+    block_size: 256
+    global_batch_size: 64
+    total_tokens: 200000000
+    dropout: 0.1
+    optim: lion
+    lr: 0.0002
+    weight_decay: 0.5
+    betas: [0.9, 0.99]
+  gpt30m_muon_100000000:
+    model: gpt2_mini
+    dataset: wikitext103
+    bptt: 256
+    block_size: 256
+    global_batch_size: 64
+    total_tokens: 100000000
+    dropout: 0.1
+    optim: muon
+    lr: 0.001
+    weight_decay: 0.1
+    momentum: 0.95
+    nesterov: true
+    ns_steps: 5
+    eps: 1.0e-07
+    muon_adjust_lr_fn: match_rms_adamw
+    betas: [0.9, 0.95]
+  gpt30m_muon_200000000:
+    model: gpt2_mini
+    dataset: wikitext103
+    bptt: 256
+    block_size: 256
+    global_batch_size: 64
+    total_tokens: 200000000
+    dropout: 0.1
+    optim: muon
+    lr: 0.001
+    weight_decay: 0.1
+    momentum: 0.95
+    nesterov: true
+    ns_steps: 5
+    eps: 1.0e-07
+    muon_adjust_lr_fn: match_rms_adamw
+    betas: [0.9, 0.95]
+  gpt124m_adamw_2500000000:
+    model: gpt2_small
+    dataset: openwebtext
+    bptt: 1024
+    block_size: 1024
+    global_batch_size: 128
+    total_tokens: 2500000000
+    dropout: 0.0
+    optim: adamw
+    lr: 0.0006
+    weight_decay: 0.1
+    betas: [0.9, 0.95]
+    eps: 1.0e-08
+  gpt124m_adamw_5000000000:
+    model: gpt2_small
+    dataset: openwebtext
+    bptt: 1024
+    block_size: 1024
+    global_batch_size: 128
+    total_tokens: 5000000000
+    dropout: 0.0
+    optim: adamw
+    lr: 0.0006
+    weight_decay: 0.1
+    betas: [0.9, 0.95]
+    eps: 1.0e-08
+  gpt124m_lion_2500000000:
+    model: gpt2_small
+    dataset: openwebtext
+    bptt: 1024
+    block_size: 1024
+    global_batch_size: 128
+    total_tokens: 2500000000
+    dropout: 0.0
+    optim: lion
+    lr: 0.00012
+    weight_decay: 0.5
+    betas: [0.9, 0.99]
+  gpt124m_lion_5000000000:
+    model: gpt2_small
+    dataset: openwebtext
+    bptt: 1024
+    block_size: 1024
+    global_batch_size: 128
+    total_tokens: 5000000000
+    dropout: 0.0
+    optim: lion
+    lr: 0.00012
+    weight_decay: 0.5
+    betas: [0.9, 0.99]
+  gpt124m_muon_2500000000:
+    model: gpt2_small
+    dataset: openwebtext
+    bptt: 1024
+    block_size: 1024
+    global_batch_size: 128
+    total_tokens: 2500000000
+    dropout: 0.0
+    optim: muon
+    lr: 0.0006
+    weight_decay: 0.1
+    momentum: 0.95
+    nesterov: true
+    ns_steps: 5
+    eps: 1.0e-07
+    muon_adjust_lr_fn: match_rms_adamw
+    betas: [0.9, 0.95]
+  gpt124m_muon_5000000000:
+    model: gpt2_small
+    dataset: openwebtext
+    bptt: 1024
+    block_size: 1024
+    global_batch_size: 128
+    total_tokens: 5000000000
+    dropout: 0.0
+    optim: muon
+    lr: 0.0006
+    weight_decay: 0.1
+    momentum: 0.95
+    nesterov: true
+    ns_steps: 5
+    eps: 1.0e-07
+    muon_adjust_lr_fn: match_rms_adamw
+    betas: [0.9, 0.95]
+  llama124m_adamw_2500000000:
+    model: llama_124m
+    dataset: fineweb_edu
+    bptt: 1024
+    block_size: 1024
+    global_batch_size: 128
+    total_tokens: 2500000000
+    dropout: 0.0
+    optim: adamw
+    lr: 0.001
+    weight_decay: 0.1
+    betas: [0.9, 0.95]
+    eps: 1.0e-08
+  llama124m_adamw_5000000000:
+    model: llama_124m
+    dataset: fineweb_edu
+    bptt: 1024
+    block_size: 1024
+    global_batch_size: 128
+    total_tokens: 5000000000
+    dropout: 0.0
+    optim: adamw
+    lr: 0.001
+    weight_decay: 0.1
+    betas: [0.9, 0.95]
+    eps: 1.0e-08
+  llama124m_lion_2500000000:
+    model: llama_124m
+    dataset: fineweb_edu
+    bptt: 1024
+    block_size: 1024
+    global_batch_size: 128
+    total_tokens: 2500000000
+    dropout: 0.0
+    optim: lion
+    lr: 0.0002
+    weight_decay: 0.5
+    betas: [0.9, 0.99]
+  llama124m_lion_5000000000:
+    model: llama_124m
+    dataset: fineweb_edu
+    bptt: 1024
+    block_size: 1024
+    global_batch_size: 128
+    total_tokens: 5000000000
+    dropout: 0.0
+    optim: lion
+    lr: 0.0002
+    weight_decay: 0.5
+    betas: [0.9, 0.99]
+  llama124m_muon_2500000000:
+    model: llama_124m
+    dataset: fineweb_edu
+    bptt: 1024
+    block_size: 1024
+    global_batch_size: 128
+    total_tokens: 2500000000
+    dropout: 0.0
+    optim: muon
+    lr: 0.001
+    weight_decay: 0.1
+    momentum: 0.95
+    nesterov: true
+    ns_steps: 5
+    eps: 1.0e-07
+    muon_adjust_lr_fn: match_rms_adamw
+    betas: [0.9, 0.95]
+  llama124m_muon_5000000000:
+    model: llama_124m
+    dataset: fineweb_edu
+    bptt: 1024
+    block_size: 1024
+    global_batch_size: 128
+    total_tokens: 5000000000
+    dropout: 0.0
+    optim: muon
+    lr: 0.001
+    weight_decay: 0.1
+    momentum: 0.95
+    nesterov: true
+    ns_steps: 5
+    eps: 1.0e-07
+    muon_adjust_lr_fn: match_rms_adamw
+    betas: [0.9, 0.95]
+  llama350m_adamw_3500000000:
+    model: llama_350m
+    dataset: fineweb_edu
+    bptt: 1024
+    block_size: 1024
+    global_batch_size: 128
+    total_tokens: 3500000000
+    dropout: 0.0
+    optim: adamw
+    lr: 0.0006
+    weight_decay: 0.1
+    betas: [0.9, 0.95]
+    eps: 1.0e-08
+  llama350m_adamw_7000000000:
+    model: llama_350m
+    dataset: fineweb_edu
+    bptt: 1024
+    block_size: 1024
+    global_batch_size: 128
+    total_tokens: 7000000000
+    dropout: 0.0
+    optim: adamw
+    lr: 0.0006
+    weight_decay: 0.1
+    betas: [0.9, 0.95]
+    eps: 1.0e-08
+  llama350m_lion_3500000000:
+    model: llama_350m
+    dataset: fineweb_edu
+    bptt: 1024
+    block_size: 1024
+    global_batch_size: 128
+    total_tokens: 3500000000
+    dropout: 0.0
+    optim: lion
+    lr: 0.00012
+    weight_decay: 0.5
+    betas: [0.9, 0.99]
+  llama350m_lion_7000000000:
+    model: llama_350m
+    dataset: fineweb_edu
+    bptt: 1024
+    block_size: 1024
+    global_batch_size: 128
+    total_tokens: 7000000000
+    dropout: 0.0
+    optim: lion
+    lr: 0.00012
+    weight_decay: 0.5
+    betas: [0.9, 0.99]
+  llama350m_muon_3500000000:
+    model: llama_350m
+    dataset: fineweb_edu
+    bptt: 1024
+    block_size: 1024
+    global_batch_size: 128
+    total_tokens: 3500000000
+    dropout: 0.0
+    optim: muon
+    lr: 0.0006
+    weight_decay: 0.1
+    momentum: 0.95
+    nesterov: true
+    ns_steps: 5
+    eps: 1.0e-07
+    muon_adjust_lr_fn: match_rms_adamw
+    betas: [0.9, 0.95]
+  llama350m_muon_7000000000:
+    model: llama_350m
+    dataset: fineweb_edu
+    bptt: 1024
+    block_size: 1024
+    global_batch_size: 128
+    total_tokens: 7000000000
+    dropout: 0.0
+    optim: muon
+    lr: 0.0006
+    weight_decay: 0.1
+    momentum: 0.95
+    nesterov: true
+    ns_steps: 5
+    eps: 1.0e-07
+    muon_adjust_lr_fn: match_rms_adamw
+    betas: [0.9, 0.95]
+matrix:
+  schedule:
+    cosine: {scheduler: cosine}
+    wsd: {scheduler: wsd, stable_fraction: 0.75, decay_fraction: 0.2, decay_shape: linear}
+protocol:
+  ema: {update: optimizer_step, initialization: online, precision: fp32, shared_trajectory: true, include_calibrated_decay: true,
+    expand_grid_at_boundary: true, selection_per_horizon: true}
+  selection: {mode: validation, split: val, metric: nll, across_seeds: mean, near_optimal_tolerance: 0.005}
+  metrics: [nll, perplexity]
+  status: deferred
+  sample_unit: fixed_length_token_sequence
+  verify_tokenizer_and_effective_N: true

@@ -18,6 +18,7 @@ class Loss(nn.Module):
 
     def get_output_and_target(self, model, inputs, targets, hidden=None):
         if self.task == "generation":
+            inputs = self.flow_matching.prepare_inputs(inputs)
             t = self.flow_matching.sample_t(inputs)
             noise = torch.randn_like(inputs)
             x_t = self.flow_matching.q_sample(inputs, noise, t)

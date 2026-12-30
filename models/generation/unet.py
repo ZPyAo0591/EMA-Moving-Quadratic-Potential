@@ -1,10 +1,15 @@
-# Time-conditioned U-Net for Flow Matching.
-# Reference: https://github.com/g4vrel/CFM/tree/master/unet
+# Time-conditioned U-Net for Flow Matching; local adaptation of g4vrel/CFM.
+# U-Net paper: https://arxiv.org/abs/1505.04597
+# Flow Matching paper: https://arxiv.org/abs/2210.02747
+# Implementation reference: https://github.com/g4vrel/CFM/tree/master/unet
+# Flow Matching Guide and Code: https://arxiv.org/abs/2412.06264
+# Official Flow Matching library: https://github.com/facebookresearch/flow_matching
 
 import math
 import torch
 from torch import nn
 from torch.nn import functional as F
+from ..layers import ACTIVATIONS
 
 
 class SpatialAttention(nn.Module):
@@ -27,11 +32,12 @@ class SpatialAttention(nn.Module):
 
 
 class TimeResidualBlock(nn.Module):
-    def __init__(self, in_channels, out_channels, time_dim, groups, dropout, num_heads=None):
+    def __init__(self, in_channels, out_channels, time_dim, groups, dropout, num_heads=None, activation=None):
         super().__init__()
+        self.activation = ACTIVATIONS[activation or 'silu']()
         self.input_norm = nn.GroupNorm(groups, in_channels)
         self.input_conv = nn.Conv2d(in_channels, out_channels, 3, padding=1)
-        self.time_proj = nn.Sequential(nn.SiLU(), nn.Linear(time_dim, 2 * out_channels))
+        self.time_proj = nn.Sequential(ACTIVATIONS[activation or 'silu'](), nn.Linear(time_dim, 2 * out_channels))
         self.output_norm = nn.GroupNorm(groups, out_channels)
         self.dropout = nn.Dropout(dropout)
         self.output_conv = nn.Conv2d(out_channels, out_channels, 3, padding=1)
@@ -39,16 +45,17 @@ class TimeResidualBlock(nn.Module):
         self.attention = nn.Identity() if num_heads is None else SpatialAttention(out_channels, groups, num_heads)
 
     def forward(self, x, time):
-        h = self.input_conv(F.silu(self.input_norm(x)))
+        h = self.input_conv(self.activation(self.input_norm(x)))
         scale, shift = self.time_proj(time)[:, :, None, None].chunk(2, dim=1)
         h = self.output_norm(h) * (1 + scale) + shift
-        h = self.output_conv(self.dropout(F.silu(h)))
+        h = self.output_conv(self.dropout(self.activation(h)))
         return self.attention((self.skip(x) + h) / math.sqrt(2))
 
 
 class UNet(nn.Module):
     def __init__(self, in_channels=None, image_size=32, model_channels=128, *, channel_mult=None,
-                 attention_levels=None, groups=32, num_heads=4, dropout=0.0, channels=None, num_classes=0, drop_label_prob=0.0):
+                 attention_levels=None, groups=32, num_heads=4, dropout=0.0, channels=None, num_classes=0, drop_label_prob=0.0,
+                 activation=None):
         super().__init__()
         if in_channels is None:
             in_channels = 3 if channels is None else channels
@@ -86,7 +93,7 @@ class UNet(nn.Module):
 
         time_dim = 4 * model_channels
         self.stem = nn.Conv2d(in_channels, widths[0], 3, padding=1)
-        self.time_embed = nn.Sequential(nn.Linear(model_channels, time_dim), nn.SiLU(), nn.Linear(time_dim, time_dim))
+        self.time_embed = nn.Sequential(nn.Linear(model_channels, time_dim), ACTIVATIONS[activation or 'silu'](), nn.Linear(time_dim, time_dim))
 
         if num_classes > 0:
             self.label_emb = nn.Embedding(num_classes + int(drop_label_prob > 0), time_dim)
@@ -100,10 +107,10 @@ class UNet(nn.Module):
             heads = num_heads if level in attention_levels else None
 
             self.encoder.append(nn.ModuleList(
-                TimeResidualBlock(width, width, time_dim, groups, dropout, heads) for _ in range(2)
+                TimeResidualBlock(width, width, time_dim, groups, dropout, heads, activation=activation) for _ in range(2)
             ))
             self.decoder.append(nn.ModuleList(
-                TimeResidualBlock(2 * width, width, time_dim, groups, dropout, heads) for _ in range(2)
+                TimeResidualBlock(2 * width, width, time_dim, groups, dropout, heads, activation=activation) for _ in range(2)
             ))
 
             if level + 1 < len(widths):
@@ -113,11 +120,11 @@ class UNet(nn.Module):
 
         deepest = widths[-1]
         self.middle = nn.ModuleList([
-            TimeResidualBlock(deepest, deepest, time_dim, groups, dropout, num_heads),
-            TimeResidualBlock(deepest, deepest, time_dim, groups, dropout),
+            TimeResidualBlock(deepest, deepest, time_dim, groups, dropout, num_heads, activation=activation),
+            TimeResidualBlock(deepest, deepest, time_dim, groups, dropout, activation=activation),
         ])
 
-        self.final = nn.Sequential(nn.GroupNorm(groups, 2 * widths[0]), nn.SiLU(), nn.Conv2d(2 * widths[0], in_channels, 3, padding=1))
+        self.final = nn.Sequential(nn.GroupNorm(groups, 2 * widths[0]), ACTIVATIONS[activation or 'silu'](), nn.Conv2d(2 * widths[0], in_channels, 3, padding=1))
 
     def embed_time(self, t):
         half = self.model_channels // 2
@@ -186,23 +193,33 @@ def _unet_at_size(size, **kwargs):
 
 
 def UNet_28(**kwargs):
-    return _unet_at_size(28, channel_mult=(1, 2, 2), attention_levels=(1, 2), **kwargs)
+    kwargs.setdefault("channel_mult", (1, 2, 2))
+    kwargs.setdefault("attention_levels", (1, 2))
+    return _unet_at_size(28, **kwargs)
 
 
 def UNet_32(**kwargs):
-    return _unet_at_size(32, channel_mult=(1, 2, 2, 2), attention_levels=(1, 2), **kwargs)
+    kwargs.setdefault("channel_mult", (1, 2, 2, 2))
+    kwargs.setdefault("attention_levels", (1, 2))
+    return _unet_at_size(32, **kwargs)
 
 
 def UNet_64(**kwargs):
-    return _unet_at_size(64, channel_mult=(1, 1, 2, 2, 2), attention_levels=(2, 3), **kwargs)
+    kwargs.setdefault("channel_mult", (1, 1, 2, 2, 2))
+    kwargs.setdefault("attention_levels", (2, 3))
+    return _unet_at_size(64, **kwargs)
 
 
 def UNet_128(**kwargs):
-    return _unet_at_size(128, channel_mult=(1, 1, 1, 2, 2, 2), attention_levels=(3, 4), **kwargs)
+    kwargs.setdefault("channel_mult", (1, 1, 1, 2, 2, 2))
+    kwargs.setdefault("attention_levels", (3, 4))
+    return _unet_at_size(128, **kwargs)
 
 
 def UNet_256(**kwargs):
-    return _unet_at_size(256, channel_mult=(1, 1, 1, 1, 2, 2, 2), attention_levels=(4, 5), **kwargs)
+    kwargs.setdefault("channel_mult", (1, 1, 1, 1, 2, 2, 2))
+    kwargs.setdefault("attention_levels", (4, 5))
+    return _unet_at_size(256, **kwargs)
 
 
 UNet28, UNet32, UNet64, UNet128, UNet256 = UNet_28, UNet_32, UNet_64, UNet_128, UNet_256

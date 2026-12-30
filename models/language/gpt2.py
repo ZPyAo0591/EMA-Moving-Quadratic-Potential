@@ -1,14 +1,19 @@
-# Decoder-only Transformer (GPT-2) for language modeling.
+# GPT-2 for language modeling; local PyTorch implementation with nanoGPT-style blocks.
+# Original report: https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf
+# Official OpenAI repository (TensorFlow): https://github.com/openai/gpt-2
+# PyTorch reference and OpenWebText recipe: https://github.com/karpathy/nanoGPT
+# The local implementation retains nn.Linear projections and the [T, B] interface.
 
 import math
 
 import torch
 from torch import nn
 from torch.nn import functional as F
+from ..layers import ACTIVATIONS, NORMS
 
 
 class CausalSelfAttention(nn.Module):
-    def __init__(self, n_embd, n_head, dropout=0.1):
+    def __init__(self, n_embd, n_head, dropout=0.1, qk_norm=False, norm=None):
         super().__init__()
         if n_embd % n_head != 0:
             raise ValueError("n_embd must be divisible by n_head")
@@ -19,6 +24,8 @@ class CausalSelfAttention(nn.Module):
         self.c_attn = nn.Linear(n_embd, 3 * n_embd)
         self.c_proj = nn.Linear(n_embd, n_embd)
         self.resid_drop = nn.Dropout(dropout)
+        self.q_norm = NORMS[norm or 'layernorm'](self.head_dim) if qk_norm else nn.Identity()
+        self.k_norm = NORMS[norm or 'layernorm'](self.head_dim) if qk_norm else nn.Identity()
 
     def forward(self, x):
         batch_size, seq_len, channels = x.shape
@@ -28,7 +35,7 @@ class CausalSelfAttention(nn.Module):
         v = v.view(batch_size, seq_len, self.n_head, self.head_dim).transpose(1, 2)
 
         y = F.scaled_dot_product_attention(
-            q, k, v,
+            self.q_norm(q), self.k_norm(k), v,
             dropout_p=self.dropout if self.training else 0.0,
             is_causal=True,
         )
@@ -37,14 +44,14 @@ class CausalSelfAttention(nn.Module):
 
 
 class GPT2Block(nn.Module):
-    def __init__(self, n_embd, n_head, dropout=0.1):
+    def __init__(self, n_embd, n_head, dropout=0.1, qk_norm=False, activation=None, norm=None):
         super().__init__()
-        self.ln1 = nn.LayerNorm(n_embd)
-        self.attn = CausalSelfAttention(n_embd, n_head, dropout=dropout)
-        self.ln2 = nn.LayerNorm(n_embd)
+        self.ln1 = NORMS[norm or 'layernorm'](n_embd)
+        self.attn = CausalSelfAttention(n_embd, n_head, dropout=dropout, qk_norm=qk_norm, norm=norm)
+        self.ln2 = NORMS[norm or 'layernorm'](n_embd)
         self.mlp = nn.Sequential(
             nn.Linear(n_embd, 4 * n_embd),
-            nn.GELU(),
+            ACTIVATIONS[activation or 'gelu'](),
             nn.Linear(4 * n_embd, n_embd),
             nn.Dropout(dropout),
         )
@@ -56,7 +63,7 @@ class GPT2Block(nn.Module):
 
 
 class GPT2(nn.Module):
-    def __init__(self, ntoken, n_layer, n_head, n_embd, block_size=1024, dropout=0.1, tie_weights=False):
+    def __init__(self, ntoken, n_layer, n_head, n_embd, block_size=1024, dropout=0.1, tie_weights=False, qk_norm=False, activation=None, norm=None):
         super().__init__()
         self.block_size = block_size
         self.n_layer = n_layer
@@ -64,8 +71,8 @@ class GPT2(nn.Module):
         self.token_emb = nn.Embedding(ntoken, n_embd)
         self.pos_emb = nn.Embedding(block_size, n_embd)
         self.drop = nn.Dropout(dropout)
-        self.blocks = nn.ModuleList([GPT2Block(n_embd, n_head, dropout=dropout) for _ in range(n_layer)])
-        self.ln_f = nn.LayerNorm(n_embd)
+        self.blocks = nn.ModuleList([GPT2Block(n_embd, n_head, dropout=dropout, qk_norm=qk_norm, activation=activation, norm=norm) for _ in range(n_layer)])
+        self.ln_f = NORMS[norm or 'layernorm'](n_embd)
         self.head = nn.Linear(n_embd, ntoken, bias=False)
 
         self.apply(self._init_weights)

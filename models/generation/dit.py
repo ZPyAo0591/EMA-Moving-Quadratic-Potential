@@ -5,6 +5,8 @@
 # LICENSE file in the root directory of this source tree.
 # --------------------------------------------------------
 # References:
+# DiT paper: https://arxiv.org/abs/2212.09748
+# Official repository: https://github.com/facebookresearch/DiT
 # GLIDE: https://github.com/openai/glide-text2im
 # MAE: https://github.com/facebookresearch/mae/blob/main/models_mae.py
 # --------------------------------------------------------
@@ -13,6 +15,7 @@ import torch
 import torch.nn as nn
 import numpy as np
 import math
+from ..layers import ACTIVATIONS, NORMS
 
 
 def modulate(x, shift, scale):
@@ -27,11 +30,11 @@ class TimestepEmbedder(nn.Module):
     """
     Embeds scalar timesteps into vector representations.
     """
-    def __init__(self, hidden_size, frequency_embedding_size=256):
+    def __init__(self, hidden_size, frequency_embedding_size=256, activation=None):
         super().__init__()
         self.mlp = nn.Sequential(
             nn.Linear(frequency_embedding_size, hidden_size, bias=True),
-            nn.SiLU(),
+            ACTIVATIONS[activation or 'silu'](),
             nn.Linear(hidden_size, hidden_size, bias=True),
         )
         self.frequency_embedding_size = frequency_embedding_size
@@ -101,18 +104,20 @@ class DiTBlock(nn.Module):
     """
     A DiT block with adaptive layer norm zero (adaLN-Zero) conditioning.
     """
-    def __init__(self, hidden_size, num_heads, mlp_ratio=4.0, **block_kwargs):
+    def __init__(self, hidden_size, num_heads, mlp_ratio=4.0, activation=None, norm=None, **block_kwargs):
         super().__init__()
         from timm.models.vision_transformer import Attention, Mlp
 
-        self.norm1 = nn.LayerNorm(hidden_size, elementwise_affine=False, eps=1e-6)
+        self.norm1 = NORMS[norm or 'layernorm'](hidden_size, elementwise_affine=False, eps=1e-6)
+        if block_kwargs.get("qk_norm"):
+            block_kwargs.setdefault("norm_layer", NORMS[norm or "layernorm"])
         self.attn = Attention(hidden_size, num_heads=num_heads, qkv_bias=True, **block_kwargs)
-        self.norm2 = nn.LayerNorm(hidden_size, elementwise_affine=False, eps=1e-6)
+        self.norm2 = NORMS[norm or 'layernorm'](hidden_size, elementwise_affine=False, eps=1e-6)
         mlp_hidden_dim = int(hidden_size * mlp_ratio)
         approx_gelu = lambda: nn.GELU(approximate="tanh")
-        self.mlp = Mlp(in_features=hidden_size, hidden_features=mlp_hidden_dim, act_layer=approx_gelu, drop=0)
+        self.mlp = Mlp(in_features=hidden_size, hidden_features=mlp_hidden_dim, act_layer=approx_gelu if activation is None else ACTIVATIONS[activation], drop=0)
         self.adaLN_modulation = nn.Sequential(
-            nn.SiLU(),
+            ACTIVATIONS[activation or 'silu'](),
             nn.Linear(hidden_size, 6 * hidden_size, bias=True)
         )
 
@@ -127,12 +132,12 @@ class FinalLayer(nn.Module):
     """
     The final layer of DiT.
     """
-    def __init__(self, hidden_size, patch_size, out_channels):
+    def __init__(self, hidden_size, patch_size, out_channels, activation=None, norm=None):
         super().__init__()
-        self.norm_final = nn.LayerNorm(hidden_size, elementwise_affine=False, eps=1e-6)
+        self.norm_final = NORMS[norm or 'layernorm'](hidden_size, elementwise_affine=False, eps=1e-6)
         self.linear = nn.Linear(hidden_size, patch_size * patch_size * out_channels, bias=True)
         self.adaLN_modulation = nn.Sequential(
-            nn.SiLU(),
+            ACTIVATIONS[activation or 'silu'](),
             nn.Linear(hidden_size, 2 * hidden_size, bias=True)
         )
 
@@ -158,6 +163,9 @@ class DiT(nn.Module):
         mlp_ratio=4.0,
         class_dropout_prob=0.1,
         num_classes=1000,
+        qk_norm=False,
+        activation=None,
+        norm=None,
     ):
         super().__init__()
         if patch_size < 1 or image_size < 1 or image_size % patch_size:
@@ -170,16 +178,16 @@ class DiT(nn.Module):
         from timm.models.vision_transformer import PatchEmbed
 
         self.x_embedder = PatchEmbed(image_size, patch_size, in_channels, hidden_size, bias=True)
-        self.t_embedder = TimestepEmbedder(hidden_size)
+        self.t_embedder = TimestepEmbedder(hidden_size, activation=activation)
         self.y_embedder = LabelEmbedder(num_classes, hidden_size, class_dropout_prob)
         num_patches = self.x_embedder.num_patches
         # Will use fixed sin-cos embedding:
         self.pos_embed = nn.Parameter(torch.zeros(1, num_patches, hidden_size), requires_grad=False)
 
         self.blocks = nn.ModuleList([
-            DiTBlock(hidden_size, num_heads, mlp_ratio=mlp_ratio) for _ in range(depth)
+            DiTBlock(hidden_size, num_heads, mlp_ratio=mlp_ratio, qk_norm=qk_norm, activation=activation, norm=norm) for _ in range(depth)
         ])
-        self.final_layer = FinalLayer(hidden_size, patch_size, self.out_channels)
+        self.final_layer = FinalLayer(hidden_size, patch_size, self.out_channels, activation=activation, norm=norm)
         self.initialize_weights()
 
     def initialize_weights(self):

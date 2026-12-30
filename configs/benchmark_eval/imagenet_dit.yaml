@@ -1,0 +1,84 @@
+# Table 4: DiT-S/2, B/2 and L/2 on ImageNet-1K.
+# DiT: https://arxiv.org/abs/2212.09748
+# https://github.com/facebookresearch/DiT
+# Recipe: https://github.com/facebookresearch/DiT/blob/main/train.py
+# DiT reference: AdamW, constant LR 1e-4, WD 0, betas (0.9, 0.999),
+# global batch 256, 256px images, EMA 0.9999, latent scale 0.18215.
+# VAE: https://huggingface.co/stabilityai/sd-vae-ft-ema
+#      https://huggingface.co/stabilityai/sd-vae-ft-mse
+# Flow Matching: https://arxiv.org/abs/2210.02747
+# Guide and code: https://arxiv.org/abs/2412.06264
+# https://github.com/facebookresearch/flow_matching
+# AdamW: https://arxiv.org/abs/1711.05101
+# https://github.com/loshchil/AdamW-and-SGDW
+# FID: https://arxiv.org/abs/1706.08500
+# Benchmark: flow matching instead of diffusion, 400K optimizer steps,
+# FID-50K at 100K/200K/300K/400K, class dropout 0.1, CFG scale 1.
+# Match the VAE and latent scale to the HDF5 encoder.
+
+runner: train
+seeds: [0]
+base:
+  task: generation
+  dataset: imagenet_latent
+  data_dir: ./data/imagenet_latents.h5
+  model: dit_s
+  in_chans: 4
+  image_size: 32
+  num_classes: 1000
+  augmentation: none
+  class_cond: true
+  drop_label_prob: 0.1
+  optim: adamw
+  lr: 0.0001
+  weight_decay: 0.0
+  betas: [0.9, 0.999]
+  eps: 1.0e-08
+  scheduler: constant
+  warmup_steps: 0
+  total_steps: 400000
+  global_batch_size: 256
+  grad_accumulation: 1
+  loss: mse
+  grad_clip: null
+  amp: true
+  precision: bf16
+  num_workers: 4
+  ema_decay: [0.9999]
+  ema_methods: [ours]
+  ema_p: 2
+  solver: rk4
+  sample_steps: 25
+  sample_size: 16
+  num_samples: 50000
+  eval_every: 0
+  save_best: false
+  train: true
+  eval: true
+  patch_size: 2
+  latent_scale: 0.18215
+  pixel_image_size: 256
+cases:
+  dit_s: {model: dit_s}
+  dit_b: {model: dit_b}
+  dit_l: {model: dit_l}
+protocol:
+  ema: {update: optimizer_step, initialization: online, precision: fp32, shared_trajectory: true, include_calibrated_decay: true,
+    expand_grid_at_boundary: true, selection_per_horizon: true}
+  selection: {mode: hindsight_oracle, split: fid, metric: fid, across_seeds: mean}
+  eval_steps: [100000, 200000, 300000, 400000]
+  checkpoint_steps: [100000, 200000, 300000, 400000]
+  fid_reference_split: train
+  sampling_seed: 2026
+  fixed_noise: true
+  fixed_labels: true
+  cfg_scale: 1.0
+  cfg_sweep: [1.0, 1.5, 2.0, 3.0, 4.0]
+  sampling_repeats: 1
+  report: single_training_seed
+  recipe_status: pilot_then_freeze
+  fid_reference_dataset: imagenet
+  fid_reference_data_dir: ./data/imagenet
+  vae_path: null
+  vae_scale_status: provisional_0.18215_confirm_before_training
+  latent_format: mean_std

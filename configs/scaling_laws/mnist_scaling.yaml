@@ -1,0 +1,79 @@
+runner: train
+seeds: [0, 1, 2, 3, 4]
+base:
+  task: classification
+  dataset: mnist
+  data_dir: ./data
+  model: mlp
+  in_chans: 1
+  image_size: 28
+  num_classes: 10
+  augmentation: none
+  global_batch_size: 128
+  grad_accumulation: 1
+  total_epoch: 200
+  optim: sgd
+  lr: 0.01
+  momentum: 0.0
+  weight_decay: 0.0
+  scheduler: constant
+  warmup_steps: 0
+  loss: cross_entropy
+  label_smoothing: 0.0
+  num_workers: 4
+  amp: false
+  precision: bf16
+  ema_decay: [0.99, 0.995, 0.999, 0.9995, 0.9999]
+  ema_methods: [ours, calibrated_constant, averaging_only, calibration_only, no_lr_scaling, one_epoch_calibration]
+  ema_p: 2
+  eval_every: 5
+  save_best: false
+  train_size: 50000
+  val_size: 10000
+  split_seed: 2026
+  split_strategy: stratified_nested
+  sampling: rr
+  ema_p_values: [1.0, 1.5, 2.0, 3.0, 4.0]
+  hidden_dims: [128, 128]
+  activation: relu
+cases:
+  reference: {}
+  n1000: {train_size: 1000}
+  n5000: {train_size: 5000}
+  n10000: {train_size: 10000}
+  n25000: {train_size: 25000}
+  b16: {global_batch_size: 16}
+  b32: {global_batch_size: 32}
+  b64: {global_batch_size: 64}
+  b256: {global_batch_size: 256}
+  b512: {global_batch_size: 512}
+  lr0.25x: {lr: 0.0025}
+  lr0.5x: {lr: 0.005}
+  lr2x: {lr: 0.02}
+  lr4x: {lr: 0.04}
+  ratio_5000_32: {train_size: 5000, global_batch_size: 32}
+  ratio_10000_64: {train_size: 10000, global_batch_size: 64}
+  ratio_20000_128: {train_size: 20000, global_batch_size: 128}
+  ratio_25000_64: {train_size: 25000, global_batch_size: 64}
+  n5000_steps: {train_size: 5000, total_epoch: 2000}
+  b512_steps: {global_batch_size: 512, total_epoch: 800}
+  cosine_10: {scheduler: cosine, total_epoch: 10, final_lr_ratio: 0.01}
+  cosine_25: {scheduler: cosine, total_epoch: 25, final_lr_ratio: 0.01}
+  cosine_50: {scheduler: cosine, total_epoch: 50, final_lr_ratio: 0.01}
+  cosine_100: {scheduler: cosine, total_epoch: 100, final_lr_ratio: 0.01}
+  cosine_200: {scheduler: cosine, total_epoch: 200, final_lr_ratio: 0.01}
+  multistep_200:
+    scheduler: multistep
+    milestone_fractions: [0.5, 0.75]
+    lr_gamma: 0.1
+protocol:
+  figures: [G5, G6]
+  ema: {update: optimizer_step, initialization: online, precision: fp32, shared_trajectory: true, include_calibrated_decay: true,
+    expand_grid_at_boundary: true}
+  selection: {mode: validation, split: val, metric: nll, across_seeds: mean, near_optimal_tolerance: 0.005}
+  prefix_eval_epochs: [10, 25, 50, 100, 200]
+  clean_eval: true
+  bn_policy: copy
+  reference_scaling: {reference_case: reference, coefficient: null, enabled: false}
+  dynamic_baselines: {}
+  checkpoint_epochs: [10, 25, 50, 100, 200]

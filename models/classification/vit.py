@@ -1,62 +1,45 @@
-import torch
+# Vision Transformer: timm implementation with configurable patch size and DropPath.
+# Paper: https://arxiv.org/abs/2010.11929
+# Official paper repository: https://github.com/google-research/vision_transformer
+# Implementation: https://github.com/huggingface/pytorch-image-models/blob/main/timm/models/vision_transformer.py
+
+from functools import partial
+
 from torch import nn
+from ..layers import ACTIVATIONS, NORMS
 
 
-class ViTBlock(nn.Module):
-    def __init__(self, hidden_size, num_heads, mlp_ratio=4):
-        super().__init__()
-        from timm.models.vision_transformer import Attention, Mlp
+def VisionTransformer(image_size, in_channels, num_classes, patch_size,
+                      hidden_size, depth, num_heads, dropout=0.0, drop_path=0.0, qk_norm=False,
+                      activation=None, norm=None):
+    """Construct a timm VisionTransformer with the existing model interface."""
+    from timm.models.vision_transformer import VisionTransformer as TimmViT
 
-        self.norm1 = nn.LayerNorm(hidden_size, eps=1e-6)
-        self.attn = Attention(hidden_size, num_heads=num_heads, qkv_bias=True)
-        self.norm2 = nn.LayerNorm(hidden_size, eps=1e-6)
-        self.mlp = Mlp(in_features=hidden_size, hidden_features=int(hidden_size * mlp_ratio))
+    if image_size < 1 or patch_size < 1 or image_size % patch_size:
+        raise ValueError("ViT patch size must divide the image size")
+    if not 0.0 <= drop_path < 1.0:
+        raise ValueError("drop_path must be in [0, 1)")
 
-    def forward(self, x):
-        x = x + self.attn(self.norm1(x))
-        return x + self.mlp(self.norm2(x))
+    return TimmViT(
+        img_size=image_size,
+        patch_size=patch_size,
+        in_chans=in_channels,
+        num_classes=num_classes,
+        embed_dim=hidden_size,
+        depth=depth,
+        num_heads=num_heads,
+        mlp_ratio=4.0,
+        qkv_bias=True,
+        act_layer=ACTIVATIONS[activation or "gelu"],
+        norm_layer=partial(NORMS[norm or "layernorm"], eps=1e-6),
+        drop_rate=dropout,
+        pos_drop_rate=dropout,
+        proj_drop_rate=dropout,
+        attn_drop_rate=dropout,
+        drop_path_rate=drop_path,
+        qk_norm=qk_norm,
+    )
 
-
-class VisionTransformer(nn.Module):
-    def __init__(self, image_size, in_channels, num_classes, patch_size, hidden_size, depth, num_heads):
-        super().__init__()
-        if patch_size < 1 or image_size % patch_size:
-            raise ValueError("ViT patch size must divide the image size")
-
-        from timm.models.vision_transformer import PatchEmbed
-
-        self.patch_embed = PatchEmbed(img_size=image_size, patch_size=patch_size, in_chans=in_channels, embed_dim=hidden_size)
-        self.cls_token = nn.Parameter(torch.zeros(1, 1, hidden_size))
-        self.pos_embed = nn.Parameter(torch.zeros(1, self.patch_embed.num_patches + 1, hidden_size))
-        self.blocks = nn.ModuleList(ViTBlock(hidden_size, num_heads) for _ in range(depth))
-        self.norm = nn.LayerNorm(hidden_size, eps=1e-6)
-        self.head = nn.Linear(hidden_size, num_classes)
-        self.initialize_weights()
-
-    def initialize_weights(self):
-        nn.init.trunc_normal_(self.pos_embed, std=0.02)
-        nn.init.normal_(self.cls_token, std=1e-6)
-
-        for module in self.modules():
-            if isinstance(module, nn.Linear):
-                nn.init.trunc_normal_(module.weight, std=0.02)
-                if module.bias is not None:
-                    nn.init.zeros_(module.bias)
-
-    def forward(self, x):
-        patches = self.patch_embed(x)
-        cls_token = self.cls_token.expand(x.shape[0], -1, -1)
-        x = torch.cat((cls_token, patches), dim=1) + self.pos_embed
-
-        for block in self.blocks:
-            x = block(x)
-
-        return self.head(self.norm(x[:, 0]))
-
-
-#################################################################################
-#                                  ViT Configs                                  #
-#################################################################################
 
 def ViT_Tiny(**kwargs):
     return VisionTransformer(hidden_size=192, depth=12, num_heads=3, **kwargs)
@@ -78,14 +61,7 @@ def ViT_H(**kwargs):
     return VisionTransformer(hidden_size=1280, depth=32, num_heads=16, **kwargs)
 
 
-ViT_models = {"ViT-Tiny": ViT_Tiny, "ViT-S": ViT_S, "ViT-B": ViT_B, "ViT-L": ViT_L, "ViT-H": ViT_H}
-
-
-if __name__ == "__main__":
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-
-    model = ViT_Tiny(image_size=32, patch_size=2, in_channels=3, num_classes=10).to(device)
-    x = torch.randn(2, 3, 32, 32, device=device)
-    y = model(x)
-
-    print(f"x.shape: {x.shape}, y.shape: {y.shape}")
+ViT_models = {
+    "ViT-Tiny": ViT_Tiny, "ViT-S": ViT_S, "ViT-B": ViT_B,
+    "ViT-L": ViT_L, "ViT-H": ViT_H,
+}

@@ -1,6 +1,7 @@
 """Distributed training helpers for Python and torchrun launches."""
 
 import os
+from datetime import timedelta
 from collections.abc import Iterable
 
 import torch
@@ -43,7 +44,7 @@ def setup_dist() -> None:
         torch.cuda.set_device(device_index)
         backend = "nccl"
 
-    dist.init_process_group(backend=backend, init_method="env://")
+    dist.init_process_group(backend=backend, init_method="env://", timeout=timedelta(hours=4))
 
 
 def cleanup_dist() -> None:
