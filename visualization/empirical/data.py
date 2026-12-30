@@ -68,6 +68,8 @@ def group_runs(runs):
                 "weight_decay", "global_batch_size", "effective_N", "total_epoch",
                 "total_steps", "total_tokens", "activation", "norm", "ema_decay",
                 "ema_methods", "ema_p", "ema_p_values", "sampling", "augmentation")
+        if config.get("task") == "generation":
+            keys += ("solver", "sample_steps", "sample_size", "num_samples", "sampling_seed")
         signature = tuple(repr(config.get(key)) for key in keys)
         groups.setdefault((run["group"], signature), []).append(run)
     return groups
@@ -593,11 +595,6 @@ def load_ablation(root, *, dataset, model, split="val", metric="loss", min_seeds
         if o:
             risks = o["risks"]
             best = risks[o["best_method"]]
-            ps = sorted((float(n[6:]), n) for n in risks if re.fullmatch(r"ours_p[\d.]+", n))
-            if ps:
-                vals_p = np.array([risks[n] - best for v, n in ps]).T
-                p[0]["series"].append(seed_series([v for v, n in ps], vals_p, "Ours family",
-                                                  color=COLORS["navy"], marker="o", lw=2.0, band_alpha=0.16))
             ab_methods = [("ours_p2", "Full"), ("averaging_only", "Avg."), ("calibration_only", "Calib."),
                           ("calibrated_constant", "Const."), ("no_lr_scaling", "No LR")]
             ab_methods = [(n, l) for n, l in ab_methods if n in risks]
@@ -664,6 +661,14 @@ def load_ablation(root, *, dataset, model, split="val", metric="loss", min_seeds
         o = _observation(runs, T, split=split, metric=metric, tolerance=0.005)
         if not o:
             continue
+        risks = o["risks"]
+        ps = sorted((float(n[6:]), n) for n in risks if re.fullmatch(r"ours_p[\d.]+", n))
+        if len(ps) > 1:
+            best = risks[o["best_method"]]
+            vals_p = np.array([risks[n] - best for v, n in ps]).T
+            p[0]["series"].append(seed_series([v for v, n in ps], vals_p, f"{schedule.capitalize()} ({T} epochs)",
+                                              color=COLORS["navy"] if schedule == "cosine" else COLORS["teal"],
+                                              marker="o", lw=2.0, band_alpha=0.16))
         dyn_specs = [
             ("online", "Online", COLORS["slate"], "--", 1.3, 0.07),
             (o["best_method"], r"Const.$^\star$", COLORS["amber"], "-", 1.7, 0.12),

@@ -212,7 +212,7 @@ def create_run_directory(args):
         except OSError as exc:
             result[1] = str(exc)
     if args.parallel:
-        dist.broadcast_object_list(result, src=0)
+        dist.broadcast_object_list(result, src=0, group=dist_util.host_group())
     if result[1]:
         raise RuntimeError(result[1])
     args.logdir = result[0]
@@ -226,7 +226,7 @@ def atomic_checkpoint(path, state):
     fd, tmp = tempfile.mkstemp(dir=path.parent, suffix=".pth")
     os.close(fd)
     try:
-        torch.save(state, tmp)
+        dist_util.save(state, tmp)
         os.replace(tmp, path)
     finally:
         Path(tmp).unlink(missing_ok=True)
@@ -235,17 +235,19 @@ def atomic_checkpoint(path, state):
 def save_training_checkpoint(args, ctx, epoch, epoch_step, complete, *, numbered=False, names=()):
     trainer=ctx["trainer"]
     rank_rng=capture_rng(ctx["device"],ctx["train_loader"])
+    rank_rng["hidden"] = (tuple(t.detach().cpu() for t in trainer.hidden)
+                          if not complete and trainer.hidden is not None else None)
     states=[rank_rng]
     if args.parallel:
         states=[None]*args.world_size if dist_util.is_main_process() else None
-        dist.gather_object(rank_rng,states,dst=0)
+        dist.gather_object(rank_rng,states,dst=0,group=dist_util.host_group())
     if dist_util.is_main_process():
         log=ctx["log"]
         log.flush()
         state=dict(epoch=epoch,epoch_step=epoch_step,epoch_complete=complete,step=trainer.step,
                    model=unwrap_model(ctx["model"]).state_dict(),ema={e.name:e.state_dict() for e in ctx["emas"]},
                    optimizers=[o.state_dict() for o in trainer.optimizers],schedulers=[s.state_dict() for s in ctx["schedulers"]],
-                   scaler=trainer.scaler.state_dict(),rng_states=states,hidden=trainer.hidden,
+                   scaler=trainer.scaler.state_dict(),rng_states=states,hidden=states[0]["hidden"],
                    log_lengths=log.lengths(),hook_state=ctx["hooks"].state_dict() if ctx["hooks"] else None,
                    best_metrics=ctx["best_metrics"],examples_or_tokens=ctx["examples_or_tokens"])
         path = Path(args.logdir) / "checkpoints.pth"

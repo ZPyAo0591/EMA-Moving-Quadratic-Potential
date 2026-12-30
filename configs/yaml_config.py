@@ -9,6 +9,7 @@ from pathlib import Path
 import yaml
 
 from hooks.training import HOOKS
+from tools.flow_matching import SOLVERS
 
 
 def load_config(path):
@@ -97,7 +98,7 @@ def merge_args(options, defaults, argv):
 
 def resolve_args(args, protocol=None):
     args.protocol = protocol or getattr(args, "protocol", {})
-    for key in ("fid_reference_data_dir","sampling_seed","cfg_scale","bn_policy","eval_steps","checkpoint_steps","checkpoint_epochs","replacements_per_base","replacement_seed"):
+    for key in ("vae_path","fid_reference_data_dir","sampling_seed","cfg_scale","bn_policy","eval_steps","checkpoint_steps","checkpoint_epochs","replacements_per_base","replacement_seed"):
         if getattr(args,key,None) is None and key in args.protocol:
             setattr(args,key,args.protocol[key])
     if "sampling_seed" in args.protocol and args.sampling_seed == 2026:
@@ -144,11 +145,13 @@ def resolve_args(args, protocol=None):
     if not args.train and not args.resume:
         raise ValueError("Evaluation-only mode requires --resume")
     if args.task == "generation":
+        if args.solver not in SOLVERS or min(args.sample_steps, args.sample_size, args.num_samples) < 1:
+            raise ValueError(f"Generation evaluation requires positive sampling sizes and a supported solver: {SOLVERS}")
         args.save_best = False
         if args.cfg_scale != 1 and (not args.class_cond or args.drop_label_prob <= 0):
             raise ValueError("CFG requires positive class-label dropout")
-        if (args.eval or args.sample_freq>0) and args.dataset == "imagenet_latent" and not args.vae:
-            raise ValueError("Confirm the encoder VAE and set --vae ema/mse before latent FID runs")
+        if (args.eval or args.sample_freq>0) and args.dataset == "imagenet_latent" and not (args.vae or args.vae_path):
+            raise ValueError("Confirm the encoder VAE and set --vae ema/mse or --vae_path before latent FID runs")
     if args.log_every < 1 or args.flush_every < 1 or min(args.eval_every,args.save_every,args.sample_freq)<0:
         raise ValueError("Invalid logging/evaluation intervals")
     if len(set(args.ema_decay)) != len(args.ema_decay) or any(not 0<=d<1 for d in args.ema_decay):
@@ -170,8 +173,8 @@ def relative_lr(args, record, argv, run):
     if not checkpoint.is_file():
         raise FileNotFoundError(f"Run the source case first: {checkpoint}")
     saved=yaml.safe_load((source_dir/"config.yaml").read_text())
-    if saved.get("scheduler")!="constant":
-        raise ValueError("Relative-LR forks require the constant-LR source trajectory")
+    if saved.get("scheduler")!="constant" or saved.get("relative_lr_fork"):
+        raise ValueError("Relative-LR forks require the original constant-LR source trajectory")
     for ratio in spec["ratios"]:
         if ratio==1. and record["protocol"].get("reuse_ratio_one"):
             print(f"Reuse ratio=1 source run: {source_dir}")

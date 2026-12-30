@@ -17,7 +17,7 @@ cases:
     schedules: [constant, multistep, cosine, wsd, zero_lr]
   power_family:
     experiment: power_family
-    p_values: [1.0, 1.5, 2.0, 3.0, 4.0]
+    p_values: [1, 2, 3, 4]
   calibration:
     experiment: finite_sample_calibration
     N_values: [256, 1024, 4096, 16384]

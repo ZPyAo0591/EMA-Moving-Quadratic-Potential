@@ -231,7 +231,7 @@ def load_quadratic_landscape(lrs=None, memory=None, batches=(16, 64, 512), horiz
     return dict(lrs=lrs, memory=memory, batches=batches, horizons=horizons, risk=result)
 
 
-def load_calibration(N=50000, batch=128, T=4000, p_values=(1., 1.5, 2., 3., 4.)):
+def load_calibration(N=50000, batch=128, T=4000, p_values=(1., 2., 3., 4.)):
     from tools.ema import calibrated_update_weight
     ratio = np.geomspace(1, 10000, 100)
     sizes = np.maximum(2, np.round(ratio*batch).astype(int))

@@ -774,7 +774,7 @@ def _quadratic(N, b, epochs, lr=0.08, schedule="constant", ratio=0.1, seeds=rang
     names = [f"ema_{1 - 1 / h:.12g}" for h in H]
     memories = dict(zip(names, H))
     ab_methods = [
-        "ours_p1", "ours_p1.5", "ours_p2", "ours_p3", "ours_p4",
+        "ours_p1", "ours_p2", "ours_p3", "ours_p4",
         "calibrated_constant", "averaging_only", "calibration_only",
         "no_lr_scaling", "one_epoch_calibration",
     ]
@@ -865,7 +865,7 @@ def figure6(seeds=range(5), repeats=96):
     final = results[T]
     best = summarize(final, mem)["best_method"]
     const = final[best]
-    ps = [1, 1.5, 2, 3, 4]
+    ps = [1, 2, 3, 4]
 
     p1_vals = np.array([final[f"ours_p{p:g}"] - const for p in ps]).T * 1e3
     p1_min = min(float(np.min(p1_vals)), 0.0) - 0.05

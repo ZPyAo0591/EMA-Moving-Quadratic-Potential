@@ -36,18 +36,18 @@ class TextBatches:
             raise ValueError("Each text split needs at least two tokens")
         batch_size = min(batch_size, len(ids) // 2)
         count = len(ids) // batch_size * batch_size
-        self.batch_size = batch_size
         self.tokens = torch.tensor(ids[:count], dtype=torch.long).view(batch_size, -1).t().contiguous()
         self.bptt = bptt
-
-    def __len__(self):
-        return (len(self.tokens) - 2) // self.bptt + 1
+        self.batch_size = batch_size
 
     def shard(self, rank, world_size):
-        if not 0 <= rank < world_size or self.tokens.shape[1] % world_size:
+        if not 0 <= rank < world_size or self.batch_size % world_size:
             raise ValueError("Text streams must be divisible by world size")
         self.tokens = self.tokens[:, rank::world_size].contiguous()
         self.batch_size = self.tokens.shape[1]
+
+    def __len__(self):
+        return (len(self.tokens) - 2) // self.bptt + 1
 
     def __iter__(self):
         for i in range(0, len(self.tokens) - 1, self.bptt):
@@ -223,10 +223,14 @@ def language_corpus(args, dataset_name):
 def build_language_loaders(args, *, dataset_name=None):
     dataset_name = args.dataset if dataset_name is None else dataset_name
     corpus, vocab_size = language_corpus(args, dataset_name)
-    world_size = getattr(args, "world_size", 1) if getattr(args, "parallel", False) else 1
-    train = corpus.batches("train", args.batch_size * world_size, args.bptt)
-    val = corpus.batches("valid", args.batch_size, args.bptt)
-    test = corpus.batches("test", args.batch_size, args.bptt)
+    world_size = getattr(args, "world_size", 1)
+    streams = args.batch_size * world_size
+    train, val, test = (corpus.batches(split, streams, args.bptt) for split in ("train", "valid", "test"))
+    if train.batch_size != streams:
+        raise ValueError("Training corpus is smaller than the requested global stream count")
+    if world_size > 1:
+        import torch.distributed as dist
+        train.shard(dist.get_rank(), world_size)
     return train, val, test, None, 0, 0, vocab_size
 
 

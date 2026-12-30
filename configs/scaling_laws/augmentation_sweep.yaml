@@ -42,7 +42,7 @@ cases:
 protocol:
   figure: G6
   ema: {update: optimizer_step, initialization: online, precision: fp32, shared_trajectory: true, include_calibrated_decay: true,
-    expand_grid_at_boundary: true}
+    expand_grid_at_boundary: false}
   selection: {mode: validation, split: val, metric: nll, across_seeds: mean, near_optimal_tolerance: 0.005}
   optional: true
   reuse_case: cifar_scaling.yaml:cosine_200/cifar100

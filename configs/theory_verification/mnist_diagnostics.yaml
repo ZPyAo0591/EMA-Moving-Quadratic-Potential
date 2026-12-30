@@ -42,7 +42,7 @@ cases:
 protocol:
   figures: [G1, G2, G3]
   ema: {update: optimizer_step, initialization: online, precision: fp32, shared_trajectory: true, include_calibrated_decay: true,
-    expand_grid_at_boundary: true}
+    expand_grid_at_boundary: false}
   selection: {mode: validation, split: val, metric: nll, across_seeds: mean, near_optimal_tolerance: 0.005}
   hooks: [tracking, potential, spectrum, prediction_ema, risk_decomposition, generalization_gap]
   prediction_windows:

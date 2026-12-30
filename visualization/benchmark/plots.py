@@ -15,11 +15,15 @@ def plot_benchmark(runs, metric="top1", split="test", cfg_scale=1., at=None,
     if not runs:
         return None
     figures = []
-    filters = {"cfg_scale": cfg_scale} if split == "fid" else {}
     higher_is_better = (metric == "top1")
 
     with plt.rc_context(paper_style(**(style or {}))):
         for group in group_runs(runs).values():
+            filters = {"cfg_scale": cfg_scale} if split == "fid" else {}
+            if split == "fid":
+                for key in ("solver", "sample_steps", "sample_size", "num_samples", "sampling_seed"):
+                    if key in group[0]["config"] and all(key in r["tables"].get("eval", {}) for r in group):
+                        filters[key] = group[0]["config"][key]
             grid = decay_grid(group, metric, split, at=at, **filters)
             if grid is None:
                 continue
@@ -31,7 +35,8 @@ def plot_benchmark(runs, metric="top1", split="test", cfg_scale=1., at=None,
 
             # Default to a clean core trajectory panel: Ours, Best Const.*, Suboptimal Const. (if >=2), Online.
             if selected is None:
-                ours_names = [n for n in all_names if n.startswith("ours_p")]
+                primary = f"ours_p{float(group[0]['config'].get('ema_p', 2)):g}"
+                ours_names = [n for n in all_names if n == primary or n == "ours"]
                 subopt = None
                 if len(const_names) >= 2:
                     best_m = 1.0 / (1.0 - float(best_const[4:]))
@@ -105,7 +110,8 @@ def plot_benchmark(runs, metric="top1", split="test", cfg_scale=1., at=None,
 
                 for row in grid["rows"]:
                     m_val, s_val = row["mean"], row["sd"] or 0.0
-                    if row["method"].startswith("ours_p"):
+                    primary = f"ours_p{float(group[0]['config'].get('ema_p', 2)):g}"
+                    if row["method"] in (primary, "ours") or (selected is not None and row["method"].startswith("ours_p") and row["method"] in selected):
                         b.axhline(m_val, color=COLORS["navy"], ls="-", lw=2.0, zorder=5,
                                   label=method_label(row["method"]))
                         if s_val > 0:

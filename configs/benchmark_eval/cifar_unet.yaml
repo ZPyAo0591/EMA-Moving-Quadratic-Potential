@@ -2,6 +2,8 @@
 # U-Net: https://arxiv.org/abs/1505.04597
 # Implementation reference: https://github.com/g4vrel/CFM
 # The CFM repository reports CIFAR-10 samples after 400K training steps.
+# Its train.py uses Adam and EMA 0.9999; AdamW below is our benchmark recipe.
+# https://github.com/g4vrel/CFM/blob/master/train.py
 # Flow Matching: https://arxiv.org/abs/2210.02747
 # Guide and code: https://arxiv.org/abs/2412.06264
 # https://github.com/facebookresearch/flow_matching
@@ -10,8 +12,8 @@
 # FID: https://arxiv.org/abs/1706.08500
 # Benchmark: unconditional generation, AdamW LR 2e-4, batch 128,
 # constant LR, 400K steps, FID-50K at 100K/200K/300K/400K.
-# Heun2 with 50 steps (100 NFE) and the EMA grid are benchmark settings.
-# The constant decay 0.9999 is included in the full grid.
+# Sampling protocol (this study): fixed-step Heun2, 50 steps, 100 NFE.
+# Fixed EMA decay 0.9999; the sampler is not an upstream CFM setting.
 
 runner: train
 seeds: [0]
@@ -54,8 +56,8 @@ base:
   eval: true
 protocol:
   ema: {update: optimizer_step, initialization: online, precision: fp32, shared_trajectory: true, include_calibrated_decay: false,
-    expand_grid_at_boundary: true, selection_per_horizon: true}
-  selection: {mode: hindsight_oracle, split: fid, metric: fid, across_seeds: mean}
+    expand_grid_at_boundary: false, selection_per_horizon: false}
+  selection: {mode: fixed, split: fid, metric: fid, across_seeds: mean}
   eval_steps: [100000, 200000, 300000, 400000]
   checkpoint_steps: [100000, 200000, 300000, 400000]
   fid_reference_split: train

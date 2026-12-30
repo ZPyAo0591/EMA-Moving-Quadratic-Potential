@@ -16,7 +16,7 @@ def main():
     parser.add_argument("--datasets", nargs="+", choices=list(NATIVE_SIZE),
                         default=["cifar10", "mnist"])
     parser.add_argument("--data-dir", type=Path, default=ROOT / "data")
-    parser.add_argument("--batch-size", type=int, default=64)
+    parser.add_argument("--batch-size", type=int, default=16)
     parser.add_argument("--num-workers", type=int, default=2)
     parser.add_argument("--device", default="auto",
                         help="auto, cpu, cuda, or cuda:0")

@@ -19,7 +19,7 @@ from models.factory import MODEL_CONSTRUCTORS, build_model
 from optimizers import create_optimizer, build_schedulers
 from tools import dist_util
 from tools.ema import build_emas
-from tools.flow_matching import FlowMatching
+from tools.flow_matching import FlowMatching, SOLVERS
 from tools.losses import Loss
 from tools.trainer import Trainer, replace_one
 from tools.utils import (RunLog, checkpoint_run_directory, create_run_directory, load_checkpoint, restore_rng,
@@ -158,6 +158,7 @@ def parse_args(argv=None):
     parser.add_argument("--batch_size", type=int, default=128, help="Micro-batch size per rank")
     parser.add_argument("--global_batch_size", type=int, default=None, help="Global batch per optimizer update")
     parser.add_argument("--num_workers", type=int, default=2, help="DataLoader workers")
+    parser.add_argument("--device", choices=["auto", "cuda", "cpu"], default="auto", help="Accelerator backend")
     parser.add_argument("--parallel", type=str2bool, default=False, help="Distributed training with torchrun")
     parser.add_argument("--amp", type=str2bool, default=False, help="Enable automatic mixed precision")
     parser.add_argument("--precision", choices=["fp16", "bf16"], default="fp16", help="AMP compute dtype")
@@ -186,11 +187,12 @@ def parse_args(argv=None):
     parser.add_argument("--latent_path", type=str, default=None, help="HDF5 latent dataset path")
     parser.add_argument("--latent_scale", type=float, default=1.0, help="Latent scaling factor")
     parser.add_argument("--vae", choices=["ema", "mse"], default=None, help="Stable Diffusion VAE variant")
+    parser.add_argument("--vae_path", type=str, default=None, help="Local VAE path or model identifier")
     parser.add_argument("--vae_local_files_only", type=str2bool, default=True, help="Load VAE from local files only")
     parser.add_argument("--pixel_image_size", type=int, default=None, help="Decoded image size")
 
     # Flow matching sampling
-    parser.add_argument("--solver", choices=["euler", "midpoint", "heun2", "rk4", "dopri5"], default="heun2", help="ODE solver")
+    parser.add_argument("--solver", choices=SOLVERS, default="heun2", help="ODE solver")
     parser.add_argument("--sample_size", type=int, default=16, help="Preview or FID sampling batch")
     parser.add_argument("--sample_steps", type=int, default=50, help="ODE integration steps")
     parser.add_argument("--sample_freq", type=int, default=0, help="Preview interval in epochs")
@@ -223,6 +225,7 @@ def parse_args(argv=None):
 
 
 def init(args):
+    dist_util.set_device_preference(getattr(args, "device", "auto"))
     if args.parallel:
         dist_util.setup_dist()
 
@@ -254,10 +257,11 @@ def init(args):
                     old = checkpoint["ema"].get("ours")
                     if old is not None and old["p"] == ema.p:
                         ema.name = "ours"
-            if {ema.name for ema in ema_bank} != set(checkpoint["ema"]):
+            states = checkpoint["ema"]
+            if {ema.name for ema in ema_bank} != set(states):
                 raise ValueError("EMA names do not match the checkpoint")
             for ema in ema_bank:
-                ema.load_state_dict(checkpoint["ema"][ema.name])
+                ema.load_state_dict(states[ema.name])
         args.ema_bank = [
             dict(name=ema.name, method=ema.method, decay=ema.decay, p=ema.p, delta=ema.delta)
             for ema in ema_bank
@@ -269,7 +273,7 @@ def init(args):
     if args.task == "generation":
         flow = FlowMatching(
             latent=args.dataset == "imagenet_latent", latent_scale=args.latent_scale,
-            vae=args.vae, local_files_only=args.vae_local_files_only,
+            vae=args.vae, vae_path=args.vae_path, local_files_only=args.vae_local_files_only,
             num_classes=args.num_classes if args.class_cond else None,
         )
     criterion = Loss(args.loss, args.label_smoothing, task=args.task,
@@ -311,7 +315,7 @@ def init(args):
         reference = ReferenceImages(ref_dataset, args.fid_reference_data_dir or args.data_dir,
                                     "train", image_size=ref_size)
         loader = torch.utils.data.DataLoader(
-            reference, batch_size=args.batch_size, num_workers=args.num_workers,
+            reference, batch_size=args.sample_size, num_workers=args.num_workers,
             generator=torch.Generator().manual_seed(0),
         )
         fid = Evaluator("generation", device=device)
@@ -357,6 +361,8 @@ def init(args):
             trainer.scaler.load_state_dict(checkpoint["scaler"])
             trainer.step = checkpoint.get("step", checkpoint["epoch"] * len(trainer))
 
+    dist_util.mark_step(device)
+    dist_util.dist_barrier()
     return dict(
         **bundle, device=device, model=model, emas=ema_bank, predictors=predictors,
         flow=flow, criterion=criterion, checkpoint=checkpoint, log=log, fid=fid,
@@ -380,8 +386,10 @@ def train(args, ctx):
         start_batch = 0 if complete else checkpoint["epoch_step"]
         rank = dist.get_rank() if args.parallel else 0
         resume_rng = checkpoint["rng_states"][rank]
-        if not complete and checkpoint.get("hidden") is not None:
-            hidden = tuple(state.to(ctx["device"]) for state in checkpoint["hidden"])
+        if not complete:
+            rank_hidden = resume_rng.get("hidden", checkpoint.get("hidden"))
+            if rank_hidden is not None:
+                hidden = tuple(state.to(ctx["device"]) for state in rank_hidden)
     elif getattr(args, "save_initial", False):
         save_training_checkpoint(args, ctx, 0, 0, True, numbered=True)
 
@@ -414,13 +422,17 @@ def train(args, ctx):
                         scheduler.step()
 
                 # Aggregate training statistics across ranks.
-                totals = torch.tensor(
-                    [loss * trainer.last_count, trainer.last_count, trainer.last_metric_sum],
-                    device=ctx["device"], dtype=torch.float64,
-                )
                 if args.parallel:
-                    dist.all_reduce(totals)
-                total_loss, count, metric = totals.tolist()
+                    totals = torch.tensor(
+                        [loss * trainer.last_count, trainer.last_count, trainer.last_metric_sum],
+                        device="cpu", dtype=torch.float64,
+                    )
+                    dist.all_reduce(totals, group=dist_util.host_group())
+                    total_loss, count, metric = totals.tolist()
+                else:
+                    total_loss = float(loss * trainer.last_count)
+                    count = float(trainer.last_count)
+                    metric = float(trainer.last_metric_sum)
                 ctx["examples_or_tokens"] += int(count)
                 step = trainer.step
 
@@ -458,11 +470,12 @@ def train(args, ctx):
                     last_eval = step
                 if args.task == "generation" and complete and args.sample_freq > 0 and epoch % args.sample_freq == 0:
                     preview(args, ctx, step)
+                    dist_util.dist_barrier()
 
                 # All ranks participate in checkpoint collection.
                 flag = [bool(best)]
                 if args.parallel and due_eval:
-                    dist.broadcast_object_list(flag, src=0)
+                    dist.broadcast_object_list(flag, src=0, group=dist_util.host_group())
                 if due_save or flag[0]:
                     save_training_checkpoint(args, ctx, epoch, batch + 1, complete, numbered=due_save, names=best)
                 elif log and (complete or trainer.did_step and step % args.flush_every == 0):
@@ -480,15 +493,18 @@ def train(args, ctx):
 
 
 def run(args):
-    ctx = init(args)
-    if args.train:
-        train(args, ctx)
-    elif args.eval:
-        checkpoint = ctx["checkpoint"]
-        evaluate_run(args, ctx, checkpoint["epoch"], checkpoint.get("step", 0),
-                     cfg_scales=[args.cfg_scale])
-    dist_util.dist_barrier()
-    return {"logdir": args.logdir, "unused": ctx.get("unused"), "N": ctx["N"]}
+    try:
+        ctx = init(args)
+        if args.train:
+            train(args, ctx)
+        elif args.eval:
+            checkpoint = ctx["checkpoint"]
+            evaluate_run(args, ctx, checkpoint["epoch"], checkpoint.get("step", 0),
+                         cfg_scales=[args.cfg_scale])
+        dist_util.dist_barrier()
+        return {"logdir": args.logdir, "unused": ctx.get("unused"), "N": ctx["N"]}
+    finally:
+        dist_util.cleanup_dist()
 
 
 def main(argv=None):
@@ -510,23 +526,20 @@ def main(argv=None):
         if not runs:
             raise ValueError("No enabled matching YAML runs")
 
-        try:
-            for record in runs:
-                if record["runner"] == "fork":
-                    relative_lr(options, record, argv, run)
-                    continue
-                if record["runner"] not in ("train", "replace_one"):
-                    raise NotImplementedError(f"{record['runner']} has not been migrated to the training entry point")
-                args = merge_args(options, record["params"], argv)
-                args.case = record["case"]
-                args.seed = record["params"]["seed"]
-                args = resolve_args(args, record["protocol"])
-                if record["runner"] == "replace_one":
-                    replace_one(args, run)
-                else:
-                    run(args)
-        finally:
-            dist_util.cleanup_dist()
+        for record in runs:
+            if record["runner"] == "fork":
+                relative_lr(options, record, argv, run)
+                continue
+            if record["runner"] not in ("train", "replace_one"):
+                raise NotImplementedError(f"{record['runner']} has not been migrated to the training entry point")
+            args = merge_args(options, record["params"], argv)
+            args.case = record["case"]
+            args.seed = record["params"]["seed"]
+            args = resolve_args(args, record["protocol"])
+            if record["runner"] == "replace_one":
+                replace_one(args, run)
+            else:
+                run(args)
         return
 
     if options.resume:
@@ -535,10 +548,7 @@ def main(argv=None):
         checkpoint_key = options.checkpoint_key
         options = merge_args(options, saved, argv)
         options.checkpoint_key = checkpoint_key
-    try:
-        run(resolve_args(options))
-    finally:
-        dist_util.cleanup_dist()
+    run(resolve_args(options))
 
 
 if __name__ == "__main__":

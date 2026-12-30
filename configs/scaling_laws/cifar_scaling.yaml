@@ -32,7 +32,7 @@ base:
   split_seed: 2026
   split_strategy: stratified_nested
   sampling: rr
-  ema_p_values: [1.0, 1.5, 2.0, 3.0, 4.0]
+  ema_p_values: [1, 2, 3, 4]
 
 cases:
   reference: {}
@@ -71,7 +71,7 @@ protocol:
     precision: fp32
     shared_trajectory: true
     include_calibrated_decay: true
-    expand_grid_at_boundary: true
+    expand_grid_at_boundary: false
   selection:
     mode: validation
     split: val

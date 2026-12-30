@@ -33,7 +33,7 @@ base:
   split_seed: 2026
   split_strategy: stratified_nested
   sampling: rr
-  ema_p_values: [1.0, 1.5, 2.0, 3.0, 4.0]
+  ema_p_values: [1, 2, 3, 4]
   hidden_dims: [128, 128]
   activation: relu
 cases:
@@ -69,7 +69,7 @@ cases:
 protocol:
   figures: [G5, G6]
   ema: {update: optimizer_step, initialization: online, precision: fp32, shared_trajectory: true, include_calibrated_decay: true,
-    expand_grid_at_boundary: true}
+    expand_grid_at_boundary: false}
   selection: {mode: validation, split: val, metric: nll, across_seeds: mean, near_optimal_tolerance: 0.005}
   prefix_eval_epochs: [10, 25, 50, 100, 200]
   clean_eval: true

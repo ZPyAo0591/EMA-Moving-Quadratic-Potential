@@ -7,17 +7,47 @@ SD-VAE: https://huggingface.co/stabilityai/sd-vae-ft-ema
 Flow Matching: https://arxiv.org/abs/2210.02747
 """
 import torch
+from . import dist_util
+
+
+FIXED_SOLVERS = ("euler", "midpoint", "heun2", "rk4")
+SOLVERS = (*FIXED_SOLVERS, "dopri5")
+
+
+def fixed_sample(drift, noise, num_steps, solver):
+    """Fixed-grid integration from t=1 to t=0; Heun2 is explicit trapezoidal RK2."""
+    if num_steps < 1 or solver not in FIXED_SOLVERS:
+        raise ValueError("Use a positive step count and a fixed-step solver")
+    x = noise
+    h = -1.0 / num_steps
+    for i in range(num_steps):
+        t = (num_steps - i) / num_steps
+        k1 = drift(t, x)
+        if solver == "euler":
+            x = x + h * k1
+        elif solver == "midpoint":
+            x = x + h * drift(t + h / 2, x + h * k1 / 2)
+        elif solver == "heun2":
+            k2 = drift((num_steps - i - 1) / num_steps, x + h * k1)
+            x = x + (h / 2) * (k1 + k2)
+        else:
+            k2 = drift(t + h / 3, x + h * k1 / 3)
+            k3 = drift(t + 2 * h / 3, x + h * (k2 - k1 / 3))
+            k4 = drift((num_steps - i - 1) / num_steps, x + h * (k1 - k2 + k3))
+            x = x + h * (k1 + 3 * k2 + 3 * k3 + k4) / 8
+        dist_util.mark_step(x.device)
+    return x
 
 
 class FlowMatching:
     def __init__(self, *, rtol=1e-5, atol=1e-5, latent=False, latent_scale=1.0,
-                 vae=None, local_files_only=True, num_classes=None):
+                 vae=None, vae_path=None, local_files_only=True, num_classes=None):
         self.rtol, self.atol = rtol, atol
         self.latent = bool(latent)
         if not latent_scale > 0:
             raise ValueError("latent_scale must be positive")
         self.latent_scale = latent_scale
-        self.vae_id = f"stabilityai/sd-vae-ft-{vae}" if vae else None
+        self.vae_path = vae_path or (f"stabilityai/sd-vae-ft-{vae}" if vae else None)
         self.local_files_only = local_files_only
         self.num_classes = num_classes
         self.vae = None
@@ -25,7 +55,7 @@ class FlowMatching:
     def sample_from_latent(self, posterior, generator=None):
         if posterior.ndim != 4 or posterior.size(1) % 2:
             raise ValueError("Expected H5 posterior [B, 2*C, H, W] containing mean/std")
-        with torch.autocast(posterior.device.type, enabled=False):
+        with dist_util.autocast(posterior.device, enabled=False):
             mean, std = posterior.float().chunk(2, dim=1)
             if not torch.isfinite(posterior).all() or (std < 0).any():
                 raise ValueError("Invalid VAE posterior mean/std")
@@ -40,13 +70,13 @@ class FlowMatching:
         if not self.latent:
             return samples
         if self.vae is None:
-            if self.vae_id is None:
-                raise ValueError("Set --vae ema/mse to the exact VAE used to encode the H5 file")
+            if self.vae_path is None:
+                raise ValueError("Set --vae ema/mse or --vae_path to the exact VAE used to encode the H5 file")
             from diffusers.models import AutoencoderKL
-            self.vae = AutoencoderKL.from_pretrained(self.vae_id, local_files_only=self.local_files_only)
+            self.vae = AutoencoderKL.from_pretrained(self.vae_path, local_files_only=self.local_files_only)
             self.vae.eval().requires_grad_(False)
         self.vae.to(samples.device, dtype=torch.float32)
-        with torch.autocast(samples.device.type, enabled=False):
+        with dist_util.autocast(samples.device, enabled=False):
             return self.vae.decode(samples.float() / self.latent_scale).sample
 
     def expand_t_like_x(self, t, x):
@@ -94,15 +124,21 @@ class FlowMatching:
         Set paired_cfg=True only for historical callers already supplying paired halves.
         Return pixel-space [-1,1]-convention images, or scaled latents if decode=False.
         """
-        if num_steps < 1:
-            raise ValueError("num_steps must be positive")
-        num_points = 2 if solver == "dopri5" else num_steps + 1
-        timesteps = torch.linspace(1.0, 0.0, num_points, device=device)
+        if num_steps < 1 or solver not in SOLVERS:
+            raise ValueError(f"Use a positive step count and a supported solver: {SOLVERS}")
+        device = torch.device(device)
+        if noise.device.type != device.type or (device.index is not None and noise.device.index != device.index):
+            raise ValueError("Sampling noise must be on the requested device")
 
         def drift(time, x):
-            t = time.to(x).expand(x.shape[0])
-            scale = guidance_scale(time.item()) if callable(guidance_scale) else guidance_scale
-            if cfg_interval is not None and not cfg_interval[0] <= time.item() <= cfg_interval[1]:
+            if torch.is_tensor(time):
+                t = time.to(x).expand(x.shape[0])
+                if callable(guidance_scale) or cfg_interval is not None:
+                    time = time.item()
+            else:
+                t = torch.tensor(time, dtype=x.dtype, device="cpu").to(x.device).expand(x.shape[0])
+            scale = guidance_scale(time) if callable(guidance_scale) else guidance_scale
+            if cfg_interval is not None and not cfg_interval[0] <= time <= cfg_interval[1]:
                 scale = 1.0
             if paired_cfg:
                 return self.forward_with_cfg(model, x, t, scale, **model_kwargs)
@@ -122,17 +158,13 @@ class FlowMatching:
         was_training = model.training
         model.eval()
         try:
-            if solver == "heun2":
-                x = noise
-                for t0, t1 in zip(timesteps[:-1], timesteps[1:]):
-                    dt = t1 - t0
-                    d0 = drift(t0, x)
-                    d1 = drift(t1, x + dt * d0)
-                    x = x + 0.5 * dt * (d0 + d1)
-                samples = x
+            if solver in FIXED_SOLVERS:
+                samples = fixed_sample(drift, noise, num_steps, solver)
             else:
                 from torchdiffeq import odeint
-                samples = odeint(drift, noise, timesteps, method=solver, rtol=self.rtol, atol=self.atol)[-1]
+                timesteps = torch.tensor([1.0, 0.0], device=device)
+                samples = odeint(drift, noise, timesteps, method=solver,
+                                 rtol=self.rtol, atol=self.atol)[-1]
         finally:
             model.train(was_training)
         return self.decode(samples) if decode else samples

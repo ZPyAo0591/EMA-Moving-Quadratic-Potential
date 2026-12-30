@@ -1,6 +1,7 @@
 import torch
 from operator import index
 from torch.nn import functional as F
+from tools import dist_util
 
 
 class Evaluator:
@@ -104,14 +105,14 @@ class Evaluator:
             images = images.expand(-1, 3, -1, -1).contiguous()
 
         device = self._fid.device
-        with torch.autocast(device_type=device.type, enabled=False):
+        with dist_util.autocast(device, enabled=False):
             self._fid.update(images.to(device), real=real)
 
     @torch.no_grad()
     def compute(self):
         """Return the metrics accumulated so far."""
         if self.task == "generation":
-            with torch.autocast(device_type=self._fid.device.type, enabled=False):
+            with dist_util.autocast(self._fid.device, enabled=False):
                 return {"fid": self._fid.compute().item()}
 
         if self._count == 0:

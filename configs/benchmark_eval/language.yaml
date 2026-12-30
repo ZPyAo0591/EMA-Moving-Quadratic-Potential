@@ -470,7 +470,7 @@ matrix:
     wsd: {scheduler: wsd, stable_fraction: 0.75, decay_fraction: 0.2, decay_shape: linear}
 protocol:
   ema: {update: optimizer_step, initialization: online, precision: fp32, shared_trajectory: true, include_calibrated_decay: false,
-    expand_grid_at_boundary: true, selection_per_horizon: true}
+    expand_grid_at_boundary: false, selection_per_horizon: true}
   selection: {mode: validation, split: val, metric: nll, across_seeds: mean, near_optimal_tolerance: 0.005}
   metrics: [nll, perplexity]
   status: deferred

@@ -25,6 +25,7 @@ def evaluation_model(model, clean_loader=None, device=None):
                 for x, _ in clean_loader:
                     if len(x)>1:
                         model(x.to(device))
+                        dist_util.mark_step(device)
                 model.eval()
         yield model
     finally:
@@ -56,6 +57,7 @@ def evaluate(args, model, loader, device, *, logit_norm=False):
             max_abs = max(max_abs, z.abs().max().item())
             max_centered = max(max_centered, (z-z.mean(-1,keepdim=True)).abs().max().item())
             count += z.shape[0]
+        dist_util.mark_step(device)
     metrics = evaluator.compute()
     if args.task == "classification":
         metrics["top1"] *= 100
@@ -68,16 +70,18 @@ def evaluate(args, model, loader, device, *, logit_norm=False):
 @torch.no_grad()
 def evaluate_fid(args, model, flow, evaluator, device, *, scale=1., seed=None):
     evaluator.reset()
-    generator = torch.Generator(device=device).manual_seed(args.sampling_seed if seed is None else seed)
+    gen_device = torch.device("cpu")
+    generator = torch.Generator(device=gen_device).manual_seed(args.sampling_seed if seed is None else seed)
     for start in range(0,args.num_samples,args.sample_size):
         size=min(args.sample_size,args.num_samples-start)
-        noise=torch.randn((size,args.in_chans,args.image_size,args.image_size),device=device,generator=generator)
-        kwargs={"y":torch.randint(args.num_classes,(size,),device=device,generator=generator)} if args.class_cond else {}
+        noise=torch.randn((size,args.in_chans,args.image_size,args.image_size),device=gen_device,generator=generator).to(device)
+        kwargs={"y":torch.randint(args.num_classes,(size,),device=gen_device,generator=generator).to(device)} if args.class_cond else {}
         images=flow.sample(model,noise,device,num_steps=args.sample_steps,solver=args.solver,
                            guidance_scale=scale,cfg_interval=args.cfg_interval,**kwargs)
         expected_size=(args.pixel_image_size or args.image_size*8) if args.dataset=="imagenet_latent" else args.image_size
         if images.shape[-2:]!=(expected_size,expected_size):
             raise ValueError("Decoded image resolution does not match the FID reference")
+        dist_util.mark_step(device)
         evaluator.update_fid((images.clamp(-1,1)+1)/2,real=False)
     return evaluator.compute()
 
@@ -92,6 +96,7 @@ def paired_sensitivity(left, right, loader, device):
             x,y=x.to(device),y.to(device)
             a=F.cross_entropy(left(x).float(),y,reduction="none")
             b=F.cross_entropy(right(x).float(),y,reduction="none")
+            dist_util.mark_step(device)
             absolute+=(a-b).abs().double().sum().item();count+=len(y)
     return dict(parameter_l2=math.sqrt(distance),mean_absolute_loss_difference=absolute/count,n_eval=count)
 
@@ -101,14 +106,18 @@ def evaluate_run(args,ctx,epoch,step,*,cfg_scales=None):
     if not dist_util.is_main_process(): return []
     log=ctx["log"]; best=[]; device=ctx["device"]
     if ctx["hooks"]: ctx["hooks"].on_eval(step)
-    for name,model in ctx["predictors"]:
+    predictors = ctx["predictors"]
+    for name,model in predictors:
         bn=ctx["clean_loader"] if args.bn_policy=="recalibrate" else None
         with evaluation_model(model,bn,device):
             if args.task=="generation":
                 if ctx["fid"] is None: continue
                 for scale in cfg_scales or [args.cfg_scale]:
                     metrics=evaluate_fid(args,model,ctx["flow"],ctx["fid"],device,scale=scale)
-                    log.append("eval",step=step,epoch=epoch,method=name,split="fid",cfg_scale=scale,**metrics)
+                    log.append("eval",step=step,epoch=epoch,method=name,split="fid",cfg_scale=scale,
+                               solver=args.solver,sample_steps=args.sample_steps,
+                               sample_size=args.sample_size,num_samples=args.num_samples,
+                               sampling_seed=args.sampling_seed,**metrics)
                     print(f"step={step} {name} CFG={scale:g}: {metrics}")
                 continue
             splits={"val":ctx["val_loader"],"test":ctx["test_loader"]}
@@ -134,7 +143,7 @@ def evaluate_run(args,ctx,epoch,step,*,cfg_scales=None):
         base=load_checkpoint(Path(args.pair_base)/"checkpoints.pth", f"epoch_{epoch:04d}")
         reference=deepcopy(unwrap_model(ctx["model"]))
         loader=ctx["val_loader"] or ctx["test_loader"]
-        for name,model in ctx["predictors"]:
+        for name,model in predictors:
             reference.load_state_dict(base["model"] if name=="online" else base["ema"][name]["model"])
             metrics=paired_sensitivity(reference,model,loader,device)
             log.append("replace_one",step=step,epoch=epoch,method=name,fork_epoch=args.fork_epoch,
@@ -148,11 +157,13 @@ def preview(args,ctx,step):
     if not dist_util.is_main_process(): return
     from torchvision.utils import save_image
     device=ctx["device"]
-    g=torch.Generator(device=device).manual_seed(args.sampling_seed)
-    noise=torch.randn((args.sample_size,args.in_chans,args.image_size,args.image_size),generator=g,device=device)
-    kw={"y":torch.randint(args.num_classes,(args.sample_size,),device=device,generator=g)} if args.class_cond else {}
+    gen_device = torch.device("cpu")
+    g=torch.Generator(device=gen_device).manual_seed(args.sampling_seed)
+    noise=torch.randn((args.sample_size,args.in_chans,args.image_size,args.image_size),generator=g,device=gen_device).to(device)
+    kw={"y":torch.randint(args.num_classes,(args.sample_size,),device=gen_device,generator=g).to(device)} if args.class_cond else {}
     folder = Path(args.logdir) / "samples"
     folder.mkdir(parents=True, exist_ok=True)
     for name,model in ctx["predictors"]:
         samples=ctx["flow"].sample(model,noise,device,num_steps=args.sample_steps,solver=args.solver,guidance_scale=args.cfg_scale,cfg_interval=args.cfg_interval,**kw)
-        save_image((samples.clamp(-1,1)+1)/2,folder/f"step_{step:08d}_{name}.png")
+        dist_util.mark_step(device)
+        save_image((samples.clamp(-1,1)+1).cpu()/2,folder/f"step_{step:08d}_{name}.png")

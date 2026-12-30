@@ -128,15 +128,12 @@ def build_training_dataset(args, device):
         train,val,test,_,_,_,ntoken=load_dataset(args,device)
         if args.parallel and rank == 0:
             dist_util.dist_barrier()
-        expected_streams = args.batch_size * (args.world_size if args.parallel else 1)
-        if getattr(train,"batch_size",expected_streams)!=expected_streams:
+        if getattr(train,"batch_size",args.batch_size)!=args.batch_size:
             raise ValueError("Training token corpus is smaller than the requested batch")
-        if args.parallel:
-            train.shard(rank, args.world_size)
         args.ntoken=ntoken
         train=FixedTokenBatches(train,args)
-        # Global operational sequence count across all ranks.
-        N=len(train)*args.batch_size*(args.world_size if args.parallel else 1)
+        # Operational sequence count for the chosen fixed-window data format.
+        N=len(train)*args.batch_size*args.world_size
         return dict(train_loader=train,val_loader=val,test_loader=test,clean_loader=None,sampler=None,N=N)
     if rank:
         dist_util.dist_barrier()

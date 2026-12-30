@@ -5,6 +5,7 @@ import numpy as np
 from itertools import islice
 
 import torch
+from . import dist_util
 
 
 class Trainer:
@@ -43,8 +44,9 @@ class Trainer:
         self.did_step = False
         self.last_count = 0
         self.last_metric_sum = 0.0
+        scaler_device = "cuda" if device.type == "cuda" else "cpu"
         self.scaler = torch.amp.GradScaler(
-            device.type, enabled=args.amp and args.precision == torch.float16
+            scaler_device, enabled=bool(args.amp and args.precision == torch.float16 and device.type == "cuda")
         )
 
     def __len__(self):
@@ -122,8 +124,8 @@ class Trainer:
                 else nullcontext()
             )
             with sync_context:
-                with torch.autocast(self.device.type, dtype=self.args.precision, enabled=self.args.amp):
-                    inputs = inputs.to(self.device, non_blocking=True)
+                with dist_util.autocast(self.device, dtype=self.args.precision, enabled=self.args.amp):
+                    inputs = inputs.to(self.device, non_blocking=self.device.type == "cuda")
                     loss = self._compute_loss(inputs, targets) * (count / self.last_count)
                 self.scaler.scale(loss).backward()
             total_loss += loss.detach().float()
@@ -145,6 +147,7 @@ class Trainer:
         elif self.hooks:
             self.hooks.skipped(self.step, self.epoch)
 
+        dist_util.mark_step(self.device)
         loss_value = total_loss.item()
         self.last_metric_sum = self.metric_sum.item()
         if self.pbar is not None:
