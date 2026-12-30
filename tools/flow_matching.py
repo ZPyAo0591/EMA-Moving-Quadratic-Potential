@@ -11,13 +11,13 @@ import torch
 
 class FlowMatching:
     def __init__(self, *, rtol=1e-5, atol=1e-5, latent=False, latent_scale=1.0,
-                 vae=None, vae_path=None, local_files_only=True, num_classes=None):
+                 vae=None, local_files_only=True, num_classes=None):
         self.rtol, self.atol = rtol, atol
         self.latent = bool(latent)
         if not latent_scale > 0:
             raise ValueError("latent_scale must be positive")
         self.latent_scale = latent_scale
-        self.vae_path = vae_path or (f"stabilityai/sd-vae-ft-{vae}" if vae else None)
+        self.vae_id = f"stabilityai/sd-vae-ft-{vae}" if vae else None
         self.local_files_only = local_files_only
         self.num_classes = num_classes
         self.vae = None
@@ -40,10 +40,10 @@ class FlowMatching:
         if not self.latent:
             return samples
         if self.vae is None:
-            if self.vae_path is None:
-                raise ValueError("Set --vae ema/mse or --vae_path to the exact VAE used to encode the H5 file")
+            if self.vae_id is None:
+                raise ValueError("Set --vae ema/mse to the exact VAE used to encode the H5 file")
             from diffusers.models import AutoencoderKL
-            self.vae = AutoencoderKL.from_pretrained(self.vae_path, local_files_only=self.local_files_only)
+            self.vae = AutoencoderKL.from_pretrained(self.vae_id, local_files_only=self.local_files_only)
             self.vae.eval().requires_grad_(False)
         self.vae.to(samples.device, dtype=torch.float32)
         with torch.autocast(samples.device.type, enabled=False):

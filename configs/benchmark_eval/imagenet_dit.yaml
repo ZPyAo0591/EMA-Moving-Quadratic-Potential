@@ -56,6 +56,8 @@ base:
   train: true
   eval: true
   patch_size: 2
+  vae: ema
+  vae_local_files_only: false
   latent_scale: 0.18215
   pixel_image_size: 256
 cases:
@@ -63,7 +65,7 @@ cases:
   dit_b: {model: dit_b}
   dit_l: {model: dit_l}
 protocol:
-  ema: {update: optimizer_step, initialization: online, precision: fp32, shared_trajectory: true, include_calibrated_decay: true,
+  ema: {update: optimizer_step, initialization: online, precision: fp32, shared_trajectory: true, include_calibrated_decay: false,
     expand_grid_at_boundary: true, selection_per_horizon: true}
   selection: {mode: hindsight_oracle, split: fid, metric: fid, across_seeds: mean}
   eval_steps: [100000, 200000, 300000, 400000]
@@ -79,6 +81,5 @@ protocol:
   recipe_status: pilot_then_freeze
   fid_reference_dataset: imagenet
   fid_reference_data_dir: ./data/imagenet
-  vae_path: null
   vae_scale_status: provisional_0.18215_confirm_before_training
   latent_format: mean_std

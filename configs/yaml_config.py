@@ -97,7 +97,7 @@ def merge_args(options, defaults, argv):
 
 def resolve_args(args, protocol=None):
     args.protocol = protocol or getattr(args, "protocol", {})
-    for key in ("vae_path","fid_reference_data_dir","sampling_seed","cfg_scale","bn_policy","eval_steps","checkpoint_steps","checkpoint_epochs","replacements_per_base","replacement_seed"):
+    for key in ("fid_reference_data_dir","sampling_seed","cfg_scale","bn_policy","eval_steps","checkpoint_steps","checkpoint_epochs","replacements_per_base","replacement_seed"):
         if getattr(args,key,None) is None and key in args.protocol:
             setattr(args,key,args.protocol[key])
     if "sampling_seed" in args.protocol and args.sampling_seed == 2026:
@@ -147,8 +147,8 @@ def resolve_args(args, protocol=None):
         args.save_best = False
         if args.cfg_scale != 1 and (not args.class_cond or args.drop_label_prob <= 0):
             raise ValueError("CFG requires positive class-label dropout")
-        if (args.eval or args.sample_freq>0) and args.dataset == "imagenet_latent" and not (args.vae or args.vae_path):
-            raise ValueError("Confirm the encoder VAE and set --vae ema/mse or --vae_path before latent FID runs")
+        if (args.eval or args.sample_freq>0) and args.dataset == "imagenet_latent" and not args.vae:
+            raise ValueError("Confirm the encoder VAE and set --vae ema/mse before latent FID runs")
     if args.log_every < 1 or args.flush_every < 1 or min(args.eval_every,args.save_every,args.sample_freq)<0:
         raise ValueError("Invalid logging/evaluation intervals")
     if len(set(args.ema_decay)) != len(args.ema_decay) or any(not 0<=d<1 for d in args.ema_decay):

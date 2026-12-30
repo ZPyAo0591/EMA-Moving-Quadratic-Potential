@@ -186,7 +186,6 @@ def parse_args(argv=None):
     parser.add_argument("--latent_path", type=str, default=None, help="HDF5 latent dataset path")
     parser.add_argument("--latent_scale", type=float, default=1.0, help="Latent scaling factor")
     parser.add_argument("--vae", choices=["ema", "mse"], default=None, help="Stable Diffusion VAE variant")
-    parser.add_argument("--vae_path", type=str, default=None, help="Local VAE path or model identifier")
     parser.add_argument("--vae_local_files_only", type=str2bool, default=True, help="Load VAE from local files only")
     parser.add_argument("--pixel_image_size", type=int, default=None, help="Decoded image size")
 
@@ -270,7 +269,7 @@ def init(args):
     if args.task == "generation":
         flow = FlowMatching(
             latent=args.dataset == "imagenet_latent", latent_scale=args.latent_scale,
-            vae=args.vae, vae_path=args.vae_path, local_files_only=args.vae_local_files_only,
+            vae=args.vae, local_files_only=args.vae_local_files_only,
             num_classes=args.num_classes if args.class_cond else None,
         )
     criterion = Loss(args.loss, args.label_smoothing, task=args.task,

@@ -53,7 +53,7 @@ base:
   train: true
   eval: true
 protocol:
-  ema: {update: optimizer_step, initialization: online, precision: fp32, shared_trajectory: true, include_calibrated_decay: true,
+  ema: {update: optimizer_step, initialization: online, precision: fp32, shared_trajectory: true, include_calibrated_decay: false,
     expand_grid_at_boundary: true, selection_per_horizon: true}
   selection: {mode: hindsight_oracle, split: fid, metric: fid, across_seeds: mean}
   eval_steps: [100000, 200000, 300000, 400000]

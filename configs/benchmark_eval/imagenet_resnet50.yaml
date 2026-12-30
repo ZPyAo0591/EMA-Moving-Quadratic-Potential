@@ -85,7 +85,7 @@ matrix:
       lr_gamma: 0.1
     cosine: {scheduler: cosine, final_lr_ratio: 0.01}
 protocol:
-  ema: {update: optimizer_step, initialization: online, precision: fp32, shared_trajectory: true, include_calibrated_decay: true,
+  ema: {update: optimizer_step, initialization: online, precision: fp32, shared_trajectory: true, include_calibrated_decay: false,
     expand_grid_at_boundary: true, selection_per_horizon: true}
   selection: {mode: hindsight_oracle, split: test, metric: accuracy, across_seeds: mean}
   metrics: [accuracy, nll]
