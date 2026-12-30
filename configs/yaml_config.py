@@ -114,8 +114,6 @@ def resolve_args(args, protocol=None):
     if args.global_batch_size < divisor or args.global_batch_size % divisor:
         raise ValueError("global_batch_size must be divisible by world_size * grad_accumulation")
     args.batch_size = args.global_batch_size // divisor
-    if args.task == "language" and args.parallel:
-        raise ValueError("Language training currently supports single-process token streams only")
     if args.loss is None:
         args.loss = "mse" if args.task == "generation" else "cross_entropy"
     if args.eval_every is None:

@@ -47,8 +47,8 @@ base:
   ema_decay: [0.9999]
   ema_methods: [ours]
   ema_p: 2
-  solver: rk4
-  sample_steps: 25
+  solver: heun2
+  sample_steps: 50
   sample_size: 16
   num_samples: 50000
   eval_every: 0

@@ -191,9 +191,9 @@ def parse_args(argv=None):
     parser.add_argument("--pixel_image_size", type=int, default=None, help="Decoded image size")
 
     # Flow matching sampling
-    parser.add_argument("--solver", choices=["euler", "midpoint", "rk4", "dopri5"], default="euler", help="ODE solver")
+    parser.add_argument("--solver", choices=["euler", "midpoint", "heun2", "rk4", "dopri5"], default="heun2", help="ODE solver")
     parser.add_argument("--sample_size", type=int, default=16, help="Preview or FID sampling batch")
-    parser.add_argument("--sample_steps", type=int, default=20, help="ODE integration steps")
+    parser.add_argument("--sample_steps", type=int, default=50, help="ODE integration steps")
     parser.add_argument("--sample_freq", type=int, default=0, help="Preview interval in epochs")
     parser.add_argument("--sampling_seed", type=int, default=2026, help="Shared generation sampling seed")
     parser.add_argument("--cfg_scale", type=float, default=None, help="Classifier-free guidance scale")
@@ -481,18 +481,15 @@ def train(args, ctx):
 
 
 def run(args):
-    try:
-        ctx = init(args)
-        if args.train:
-            train(args, ctx)
-        elif args.eval:
-            checkpoint = ctx["checkpoint"]
-            evaluate_run(args, ctx, checkpoint["epoch"], checkpoint.get("step", 0),
-                         cfg_scales=[args.cfg_scale])
-        dist_util.dist_barrier()
-        return {"logdir": args.logdir, "unused": ctx.get("unused"), "N": ctx["N"]}
-    finally:
-        dist_util.cleanup_dist()
+    ctx = init(args)
+    if args.train:
+        train(args, ctx)
+    elif args.eval:
+        checkpoint = ctx["checkpoint"]
+        evaluate_run(args, ctx, checkpoint["epoch"], checkpoint.get("step", 0),
+                     cfg_scales=[args.cfg_scale])
+    dist_util.dist_barrier()
+    return {"logdir": args.logdir, "unused": ctx.get("unused"), "N": ctx["N"]}
 
 
 def main(argv=None):
@@ -514,20 +511,23 @@ def main(argv=None):
         if not runs:
             raise ValueError("No enabled matching YAML runs")
 
-        for record in runs:
-            if record["runner"] == "fork":
-                relative_lr(options, record, argv, run)
-                continue
-            if record["runner"] not in ("train", "replace_one"):
-                raise NotImplementedError(f"{record['runner']} has not been migrated to the training entry point")
-            args = merge_args(options, record["params"], argv)
-            args.case = record["case"]
-            args.seed = record["params"]["seed"]
-            args = resolve_args(args, record["protocol"])
-            if record["runner"] == "replace_one":
-                replace_one(args, run)
-            else:
-                run(args)
+        try:
+            for record in runs:
+                if record["runner"] == "fork":
+                    relative_lr(options, record, argv, run)
+                    continue
+                if record["runner"] not in ("train", "replace_one"):
+                    raise NotImplementedError(f"{record['runner']} has not been migrated to the training entry point")
+                args = merge_args(options, record["params"], argv)
+                args.case = record["case"]
+                args.seed = record["params"]["seed"]
+                args = resolve_args(args, record["protocol"])
+                if record["runner"] == "replace_one":
+                    replace_one(args, run)
+                else:
+                    run(args)
+        finally:
+            dist_util.cleanup_dist()
         return
 
     if options.resume:
@@ -536,7 +536,10 @@ def main(argv=None):
         checkpoint_key = options.checkpoint_key
         options = merge_args(options, saved, argv)
         options.checkpoint_key = checkpoint_key
-    run(resolve_args(options))
+    try:
+        run(resolve_args(options))
+    finally:
+        dist_util.cleanup_dist()
 
 
 if __name__ == "__main__":

@@ -87,14 +87,13 @@ class FlowMatching:
         return torch.cat((guided, guided), dim=0)
 
     @torch.no_grad()
-    def sample(self, model, noise, device, num_steps=50, solver="dopri5", *,
+    def sample(self, model, noise, device, num_steps=50, solver="heun2", *,
                guidance_scale=None, cfg_interval=None, decode=True, paired_cfg=False, **model_kwargs):
         """Sample one ordinary batch; CFG duplication is internal to each drift call.
 
         Set paired_cfg=True only for historical callers already supplying paired halves.
         Return pixel-space [-1,1]-convention images, or scaled latents if decode=False.
         """
-        from torchdiffeq import odeint
         if num_steps < 1:
             raise ValueError("num_steps must be positive")
         num_points = 2 if solver == "dopri5" else num_steps + 1
@@ -123,7 +122,17 @@ class FlowMatching:
         was_training = model.training
         model.eval()
         try:
-            samples = odeint(drift, noise, timesteps, method=solver, rtol=self.rtol, atol=self.atol)[-1]
+            if solver == "heun2":
+                x = noise
+                for t0, t1 in zip(timesteps[:-1], timesteps[1:]):
+                    dt = t1 - t0
+                    d0 = drift(t0, x)
+                    d1 = drift(t1, x + dt * d0)
+                    x = x + 0.5 * dt * (d0 + d1)
+                samples = x
+            else:
+                from torchdiffeq import odeint
+                samples = odeint(drift, noise, timesteps, method=solver, rtol=self.rtol, atol=self.atol)[-1]
         finally:
             model.train(was_training)
         return self.decode(samples) if decode else samples
