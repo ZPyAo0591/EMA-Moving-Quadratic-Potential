@@ -9,7 +9,7 @@
 # Lion (https://arxiv.org/abs/2302.06675), https://github.com/google/automl/tree/master/lion
 # Muon (https://kellerjordan.github.io/posts/muon/), https://github.com/KellerJordan/Muon
 # Muon scaling: https://arxiv.org/abs/2502.16982
-# Benchmark: global batch 1024, 150/300 epochs, MultiStep/Cosine, 3 seeds.
+# Benchmark: global batch 1024, 90/300 epochs, MultiStep/Cosine, 3 seeds.
 # SGDM LR 0.4 follows linear batch scaling; other recipes are benchmark settings.
 
 runner: train
@@ -22,7 +22,7 @@ base:
   in_chans: 3
   image_size: 224
   num_classes: 1000
-  augmentation: trivialaugment
+  augmentation: standard
   global_batch_size: 1024
   grad_accumulation: 1
   total_epoch: 300
@@ -32,11 +32,11 @@ base:
   weight_decay: 0.0
   scheduler: cosine
   loss: cross_entropy
-  label_smoothing: 0.1
+  label_smoothing: 0.0
   num_workers: 4
   amp: true
   precision: bf16
-  ema_decay: [0.99, 0.995, 0.999, 0.9995, 0.9999]
+  ema_decay: [0.99, 0.995, 0.999, 0.9995, 0.9999, 0.99996, 0.99999]
   ema_methods: [risk_minimax, regret_minimax]
   eval_every: 5
   save_best: false
@@ -45,27 +45,23 @@ base:
   eval: true
   stem: imagenet
   interpolation: bilinear
-  mixup_alpha: 0.2
-  cutmix_alpha: 1.0
-  mixup_prob: 1.0
-  random_erasing: 0.1
   warmup_epochs: 5
 cases:
-  sgdm: {optim: sgd, lr: 0.4, weight_decay: 0.0001, momentum: 0.9, nesterov: true}
+  sgdm: {optim: sgd, lr: 0.4, weight_decay: 0.0001, momentum: 0.9, nesterov: false}
   adamw:
     optim: adamw
-    lr: 0.003
+    lr: 0.001
     weight_decay: 0.1
     betas: [0.9, 0.999]
     eps: 1.0e-08
   lion:
     optim: lion
-    lr: 0.0003
-    weight_decay: 1.0
+    lr: 0.0002
+    weight_decay: 0.5
     betas: [0.9, 0.99]
   muon:
     optim: muon
-    lr: 0.003
+    lr: 0.001
     weight_decay: 0.1
     momentum: 0.95
     nesterov: true
@@ -75,12 +71,12 @@ cases:
     betas: [0.9, 0.999]
 matrix:
   horizon:
-    '150': {total_epoch: 150}
+    '90': {total_epoch: 90}
     '300': {total_epoch: 300}
   schedule:
     multistep:
       scheduler: multistep
-      milestone_fractions: [0.5, 0.75]
+      milestone_fractions: [0.3333333333, 0.6666666667]
       lr_gamma: 0.1
     cosine: {scheduler: cosine, final_lr_ratio: 0.01}
 protocol:

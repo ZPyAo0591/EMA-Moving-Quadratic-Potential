@@ -7,6 +7,8 @@
 # VAE: https://huggingface.co/stabilityai/sd-vae-ft-ema
 #      https://huggingface.co/stabilityai/sd-vae-ft-mse
 # Flow Matching: https://arxiv.org/abs/2210.02747
+# SiT (Scalable Interpolant Transformers): https://arxiv.org/abs/2401.08740
+# https://github.com/willisma/SiT
 # Guide and code: https://arxiv.org/abs/2412.06264
 # https://github.com/facebookresearch/flow_matching
 # AdamW: https://arxiv.org/abs/1711.05101

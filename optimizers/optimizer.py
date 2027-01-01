@@ -16,6 +16,9 @@ from .muon import ConvMuon
 from .signsgd import create_signsgd
 
 
+_NO_DECAY_SUFFIXES = ("pos_embed", "cls_token", "dist_token", "gamma", "layer_scale")
+
+
 def _option(args, name, default):
     value = getattr(args, name, None)
     return default if value is None else value
@@ -28,14 +31,37 @@ def _embedding_parameters(model):
     }
 
 
+def _resolve_weight_decay_policy(args):
+    policy = getattr(args, "weight_decay_policy", None)
+    if policy is None or policy == "auto":
+        return "all" if args.optim.lower() in ("sgd", "sgdm") else "standard_no_decay"
+    if policy not in ("all", "standard_no_decay"):
+        raise ValueError(f"Unknown weight_decay_policy: {policy}")
+    return policy
+
+
+def _no_decay_parameter_ids(model):
+    no_decay = _embedding_parameters(model)
+    no_wd_fn = getattr(model, "no_weight_decay", None)
+    declared = set(no_wd_fn()) if callable(no_wd_fn) else set()
+    for name, param in model.named_parameters(remove_duplicate=False):
+        if (
+            param.ndim < 2
+            or name in declared
+            or any(name.endswith(suffix) for suffix in _NO_DECAY_SUFFIXES)
+        ):
+            no_decay.add(id(param))
+    return no_decay
+
+
 def _decay_groups(args, model, params):
-    """Keep vision recipes unchanged; exclude language embeddings/norms/biases."""
-    if getattr(args, "task", None) != "language":
+    """Apply weight_decay_policy: all parameters or standard no-decay exclusions."""
+    if _resolve_weight_decay_policy(args) == "all":
         return params
-    embeddings = _embedding_parameters(model)
+    no_decay_ids = _no_decay_parameter_ids(model)
     decay, no_decay = [], []
     for p in params:
-        (no_decay if p.ndim < 2 or id(p) in embeddings else decay).append(p)
+        (no_decay if p.ndim < 2 or id(p) in no_decay_ids else decay).append(p)
     groups = []
     if decay:
         groups.append({"params": decay})
@@ -281,7 +307,7 @@ def create_optimizer(args, model):
         raise ValueError("Model has no eligible hidden weights for Muon")
     cls = ConvMuon if any(p.ndim == 4 for p in muon_params) else torch.optim.Muon
     optimizers = [cls(
-        muon_params, lr=lr, weight_decay=wd,
+        _decay_groups(args, model, muon_params), lr=lr, weight_decay=wd,
         momentum=_option(args, "momentum", 0.95),
         nesterov=_option(args, "nesterov", True),
         ns_coefficients=tuple(_option(args, "ns_coefficients", (3.4445, -4.775, 2.0315))),

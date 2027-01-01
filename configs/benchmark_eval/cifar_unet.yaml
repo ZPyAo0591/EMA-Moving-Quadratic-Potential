@@ -1,19 +1,18 @@
 # Table 4: U-Net flow matching on CIFAR-10.
 # U-Net: https://arxiv.org/abs/1505.04597
-# Implementation reference: https://github.com/g4vrel/CFM
-# The CFM repository reports CIFAR-10 samples after 400K training steps.
-# Its train.py uses Adam and EMA 0.9999; AdamW below is our benchmark recipe.
-# https://github.com/g4vrel/CFM/blob/master/train.py
+# TorchCFM: https://arxiv.org/abs/2302.00482
+# https://github.com/atong01/conditional-flow-matching
+# Adapted independent linear flow matching (Adam LR 2e-4, WD 0, 5K warmup,
+# 400K steps, grad clip 1.0, EMA 0.9999).
 # Flow Matching: https://arxiv.org/abs/2210.02747
 # Guide and code: https://arxiv.org/abs/2412.06264
 # https://github.com/facebookresearch/flow_matching
-# AdamW: https://arxiv.org/abs/1711.05101
-# https://github.com/loshchil/AdamW-and-SGDW
+# Adam: https://arxiv.org/abs/1412.6980
 # FID: https://arxiv.org/abs/1706.08500
-# Benchmark: unconditional generation, AdamW LR 2e-4, batch 128,
-# constant LR, 400K steps, FID-50K at 100K/200K/300K/400K.
+# Benchmark: unconditional generation, Adam LR 2e-4, batch 128,
+# 5K-step warmup + constant LR, 400K steps, FID-50K at 100K/200K/300K/400K.
 # Sampling protocol (this study): fixed-step Heun2, 50 steps, 100 NFE.
-# Fixed EMA decay 0.9999; the sampler is not an upstream CFM setting.
+# Fixed EMA decay 0.9999; the fixed Heun2 50-step sampler is our benchmark protocol.
 
 runner: train
 seeds: [0]
@@ -28,13 +27,13 @@ base:
   augmentation: standard
   class_cond: false
   drop_label_prob: 0.0
-  optim: adamw
+  optim: adam
   lr: 0.0002
   weight_decay: 0.0
   betas: [0.9, 0.999]
   eps: 1.0e-08
   scheduler: constant
-  warmup_steps: 0
+  warmup_steps: 5000
   total_steps: 400000
   global_batch_size: 128
   grad_accumulation: 1

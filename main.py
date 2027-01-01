@@ -126,6 +126,7 @@ def parse_args(argv=None):
     parser.add_argument("--optim", choices=["sgd", "sgdm", "signsgd", "adam", "adamw", "lion", "muon"], default="adamw", help="Training optimizer")
     parser.add_argument("--lr", type=float, default=1e-3, help="Learning rate")
     parser.add_argument("--weight_decay", type=float, default=0.0, help="Weight decay")
+    parser.add_argument("--weight_decay_policy", choices=["auto", "all", "standard_no_decay"], default="auto", help="Parameter weight-decay grouping policy")
     parser.add_argument("--momentum", type=float, default=None, help="Optimizer momentum")
     parser.add_argument("--betas", type=float, nargs=2, default=None, help="Adam, AdamW or Lion beta values")
     parser.add_argument("--eps", type=float, default=None, help="Optimizer epsilon")
@@ -483,7 +484,7 @@ def train(args, ctx):
                 )
                 best = []
                 if due_eval and step != last_eval:
-                    best = evaluate_run(args, ctx, epoch, step)
+                    best = evaluate_run(args, ctx, epoch, step, is_final=final)
                     last_eval = step
                 if args.task == "generation" and complete and args.sample_freq > 0 and epoch % args.sample_freq == 0:
                     preview(args, ctx, step)
@@ -517,7 +518,7 @@ def run(args):
         elif args.eval:
             checkpoint = ctx["checkpoint"]
             evaluate_run(args, ctx, checkpoint["epoch"], checkpoint.get("step", 0),
-                         cfg_scales=[args.cfg_scale])
+                         cfg_scales=[args.cfg_scale], is_final=True)
         dist_util.dist_barrier()
         return {"logdir": args.logdir, "unused": ctx.get("unused"), "N": ctx["N"]}
     finally:

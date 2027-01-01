@@ -43,7 +43,7 @@ def resolve_params(params, runner, world_size=1, grad_accumulation=None):
     if "final_lr_ratio" in params:
         params["final_lr"] = params["lr"] * params["final_lr_ratio"]
     if "milestone_fractions" in params:
-        params["milestones"] = [int(params["total_epoch"] * f) for f in params["milestone_fractions"]]
+        params["milestones"] = [round(params["total_epoch"] * f) for f in params["milestone_fractions"]]
     if "warmup_fraction" in params and "total_epoch" in params:
         params["warmup_epochs"] = int(params["total_epoch"] * params["warmup_fraction"])
     return params

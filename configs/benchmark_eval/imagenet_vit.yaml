@@ -38,7 +38,7 @@ base:
   num_workers: 4
   amp: true
   precision: bf16
-  ema_decay: [0.99, 0.995, 0.999, 0.9995, 0.9999]
+  ema_decay: [0.99, 0.995, 0.999, 0.9995, 0.9999, 0.99996, 0.99999]
   ema_methods: [risk_minimax, regret_minimax]
   eval_every: 5
   save_best: false
@@ -55,9 +55,10 @@ base:
   random_erasing: 0.25
   drop_path: 0.1
   grad_clip: 1.0
-  warmup_epochs: 10
+  warmup_epochs: 5
 cases:
-  sgdm: {optim: sgd, lr: 0.01, weight_decay: 0.01, momentum: 0.9, nesterov: true}
+  # SGDM LR/WD follows literature transfer from Xiao et al. (NeurIPS 2021), pending online pilot verification.
+  sgdm: {optim: sgd, lr: 0.55, weight_decay: 1.2e-05, momentum: 0.9, nesterov: true}
   adamw:
     optim: adamw
     lr: 0.001
@@ -86,7 +87,7 @@ matrix:
   schedule:
     multistep:
       scheduler: multistep
-      milestone_fractions: [0.5, 0.75]
+      milestone_fractions: [0.3333333333, 0.6666666667]
       lr_gamma: 0.1
     cosine: {scheduler: cosine, final_lr_ratio: 0.01}
 protocol:
