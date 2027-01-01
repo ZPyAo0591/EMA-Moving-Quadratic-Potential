@@ -156,12 +156,16 @@ class TrainingHooks:
         online = self.model.module if hasattr(self.model, "module") else self.model
         logits = self._predict(online, w["buffers"])
         risk = torch.nn.functional.cross_entropy(logits, self.probe[1]).item()
+        first_param = next(online.parameters(), None)
+        is_xla = first_param is not None and first_param.device.type == "xla"
         for key in self.ids:
             beta = betas[key]
+            rate = 1 - beta
+            rate_tensor = torch.tensor(rate, device="cpu", dtype=torch.float32).to(first_param.device) if is_xla else None
             for a, p in zip(w["models"][key].parameters(), online.parameters(), strict=True):
-                a.lerp_(p, 1 - beta)
-            w["logits"][key].lerp_(logits, 1 - beta)
-            w["risk"][key] = beta * w["risk"][key] + (1 - beta) * risk
+                a.lerp_(p, rate_tensor.to(a.dtype) if is_xla else rate)
+            w["logits"][key].lerp_(logits, rate_tensor.to(w["logits"][key].dtype) if is_xla else rate)
+            w["risk"][key] = beta * w["risk"][key] + rate * risk
         w["count"] += 1
         if w["count"] != self.window_length:
             return

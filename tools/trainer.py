@@ -100,7 +100,7 @@ class Trainer:
         self.scaler.update()
         return self.scaler.get_scale() >= previous_scale
 
-    def train_step(self, step):
+    def train_step(self, step, sync_metrics=True):
         self.did_step = False
         remaining = len(self.train_loader) - step * self.grad_accumulation
         num_batches = min(self.grad_accumulation, remaining)
@@ -148,6 +148,11 @@ class Trainer:
             self.hooks.skipped(self.step, self.epoch)
 
         dist_util.mark_step(self.device)
+        if not sync_metrics:
+            self.last_metric_sum = 0.0
+            if self.pbar is not None:
+                self.pbar.update(1)
+            return 0.0
         loss_value = total_loss.item()
         self.last_metric_sum = self.metric_sum.item()
         if self.pbar is not None:

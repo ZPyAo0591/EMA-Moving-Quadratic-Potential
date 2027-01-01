@@ -361,6 +361,9 @@ def init(args):
                 scheduler.refresh_lr()
             trainer.scaler.load_state_dict(checkpoint["scaler"])
             trainer.step = checkpoint.get("step", checkpoint["epoch"] * len(trainer))
+        for optimizer in optimizers:
+            if hasattr(optimizer, "sync_lr"):
+                optimizer.sync_lr()
 
     dist_util.mark_step(device)
     dist_util.dist_barrier()
@@ -413,17 +416,30 @@ def train(args, ctx):
             resume_rng = None
         hidden = None
 
+        is_xla = ctx["device"].type == "xla"
         with tqdm(total=len(trainer), initial=start_batch, desc=f"Epoch {epoch}",
                   disable=not dist_util.is_main_process()) as bar:
             trainer.pbar = bar
             for batch in range(start_batch, len(trainer)):
-                loss = trainer.train_step(batch)
+                will_log = (
+                    (not is_xla)
+                    or ((trainer.step + 1) % args.log_every == 0)
+                    or (batch + 1 == len(trainer))
+                )
+                loss = trainer.train_step(batch, sync_metrics=will_log)
                 if trainer.did_step:
                     for scheduler in ctx["schedulers"]:
                         scheduler.step()
+                    for opt in trainer.optimizers:
+                        if hasattr(opt, "sync_lr"):
+                            opt.sync_lr()
 
                 # Aggregate training statistics across ranks.
-                if args.parallel:
+                if is_xla and not will_log and trainer.did_step:
+                    total_loss = 0.0
+                    count = float(trainer.last_count * getattr(args, "world_size", 1))
+                    metric = 0.0
+                elif args.parallel:
                     totals = torch.tensor(
                         [loss * trainer.last_count, trainer.last_count, trainer.last_metric_sum],
                         device="cpu", dtype=torch.float64,

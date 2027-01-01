@@ -30,7 +30,8 @@ def set_device_preference(pref: str = "auto") -> None:
     _DEVICE_PREF = pref
     if pref == "xla":
         os.environ.setdefault("PJRT_DEVICE", "NEURON")
-        os.environ.setdefault("NEURON_CC_FLAGS", "--auto-cast=none")
+        os.environ.setdefault("NEURON_CC_FLAGS", "--optlevel=1 --auto-cast=none")
+        os.environ.setdefault("NEURON_RT_STOCHASTIC_ROUNDING_EN", "0")
 
 
 def _is_dist_initialized() -> bool:
