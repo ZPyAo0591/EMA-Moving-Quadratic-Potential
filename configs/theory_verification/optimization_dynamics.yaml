@@ -1,0 +1,27 @@
+runner: synthetic
+seeds: [0, 1, 2, 3, 4]
+base: {dtype: float64, T: 128, lr: 0.001, batch_size: 64, beta: 0.99, dimension: 2, N: 50000, rho: 0.7, momentum: 0.9}
+cases:
+  moving_potential: {experiment: moving_potential, T: 100}
+  time_varying_tracking:
+    experiment: time_varying_tracking
+    T: 100
+    schedules:
+      constant: {beta: 0.95}
+      increasing: {start: 0.82, end: 0.98}
+      decreasing: {start: 0.98, end: 0.82}
+      piecewise: {switch_step: 50, before: 0.85, after: 0.985}
+      oscillating: {center: 0.92, amplitude: 0.065, period_scale: 5}
+  optimizer_norms:
+    experiment: optimizer_norms
+    optimizers: [sgd, momentum, adam, adamw, signsgd, lion, muon]
+  optimizer_sensitivity:
+    experiment: optimizer_sensitivity
+    optimizers: [sgd, momentum, adam, adamw, signsgd, lion, muon]
+    perturbations: [1.0e-08, 1.0e-06, 0.0001, 0.01, 0.1]
+  historical_spectrum:
+    experiment: historical_spectrum
+    horizons: [8, 16, 32, 64, 128, 256, 512]
+    decays: [0.9, 0.95, 0.99, 0.995, 0.999]
+  stochastic_moments: {experiment: stochastic_moments, repetitions: 1000}
+protocol: {figure: G1, definition_source: Appendices A-B, verify_current_theorem: true, optimizer_sensitivity: fixed_history_current_gradient}

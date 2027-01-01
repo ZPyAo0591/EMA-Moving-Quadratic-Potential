@@ -1,0 +1,22 @@
+runner: fork
+base: {source_case: reference, fork_epoch: 100, total_epoch: 200, scheduler: constant, resume_optimizer: true, resume_ema: true,
+  resume_rng: true, preserve_lr_max: true}
+cases:
+  mnist:
+    source: mnist_scaling.yaml
+    ratios: [1.0, 0.1, 0.01, 0.001]
+    seeds: [0, 1, 2, 3, 4]
+  cifar10:
+    source_case: reference/cifar10
+    source: cifar_scaling.yaml
+    ratios: [1.0, 0.1, 0.01]
+    seeds: [0, 1, 2]
+  cifar100:
+    source_case: reference/cifar100
+    source: cifar_scaling.yaml
+    ratios: [1.0, 0.1, 0.01]
+    seeds: [0, 1, 2]
+protocol:
+  figure: G5
+  selection: {mode: validation, split: val, metric: nll, across_seeds: mean, near_optimal_tolerance: 0.005}
+  reuse_ratio_one: true

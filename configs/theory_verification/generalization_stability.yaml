@@ -1,0 +1,37 @@
+runner: synthetic
+seeds: [0]
+base:
+  dataset: bounded_quadratic
+  dtype: float64
+  dimension: 5
+  N: 4096
+  batch_size: 64
+  lr: 0.05
+  initial_value: 0.5
+  low: -1.0
+  high: 1.0
+  epochs: 20
+  sampling: wr
+  ema_decay: [0.99, 0.995, 0.999, 0.9995, 0.9999]
+  ema_methods: [ours, calibrated_constant]
+  ema_p: 2
+cases:
+  temporal_cancellation:
+    experiment: temporal_cancellation
+    rho_values: [-0.9, -0.5, 0.0, 0.5, 0.9]
+  retained_exposure: {experiment: retained_exposure, repetitions: 1000}
+  wr_concentration:
+    experiment: concentration
+    sampling: wr
+    repetitions: 10000
+    confidence_levels: [0.9, 0.95, 0.99]
+  rr_concentration:
+    experiment: concentration
+    sampling: rr
+    repetitions: 10000
+    confidence_levels: [0.9, 0.95, 0.99]
+  population_risk:
+    experiment: population_risk
+    repetitions: 1000
+    horizons: [1, 2, 5, 10, 20, 50]
+protocol: {figure: G3, definition_source: Appendix D, verify_current_theorem: true, wr: iid_with_replacement, rr: independent_permutation_each_epoch}

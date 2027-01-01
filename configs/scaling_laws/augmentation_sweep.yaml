@@ -1,0 +1,51 @@
+runner: train
+seeds: [0, 1, 2]
+base:
+  task: classification
+  dataset: cifar100
+  data_dir: ./data
+  model: resnet18
+  in_chans: 3
+  image_size: 32
+  num_classes: 100
+  augmentation: standard
+  global_batch_size: 128
+  grad_accumulation: 1
+  total_epoch: 200
+  optim: sgd
+  lr: 0.1
+  momentum: 0.9
+  weight_decay: 0.0005
+  scheduler: cosine
+  warmup_steps: 0
+  loss: cross_entropy
+  label_smoothing: 0.0
+  num_workers: 4
+  amp: false
+  precision: bf16
+  ema_decay: [0.99, 0.995, 0.999, 0.9995, 0.9999]
+  ema_methods: [ours, calibrated_constant]
+  ema_p: 2
+  ema_p_values: [1, 2, 3, 4]
+  eval_every: 5
+  save_best: false
+  train_size: 45000
+  val_size: 5000
+  split_seed: 2026
+  split_strategy: stratified_nested
+  sampling: rr
+  final_lr_ratio: 0.01
+cases:
+  standard: {augmentation: standard}
+  cutout: {augmentation: cutout, cutout_length: 16, cutout_holes: 1}
+  randaugment: {augmentation: randaugment, randaugment_n: 2, randaugment_m: 9}
+  autoaugment: {augmentation: autoaugment, autoaugment_policy: cifar10}
+protocol:
+  figure: G6
+  ema: {update: optimizer_step, initialization: online, precision: fp32, shared_trajectory: true, include_calibrated_decay: true,
+    expand_grid_at_boundary: false}
+  selection: {mode: validation, split: val, metric: nll, across_seeds: mean, near_optimal_tolerance: 0.005}
+  optional: true
+  reuse_case: cifar_scaling.yaml:cosine_200/cifar100
+  reuse_requires_matching_ema_bank: true
+  figures: [G5, G6]

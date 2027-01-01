@@ -1,0 +1,57 @@
+runner: replace_one
+seeds: [0, 1, 2, 3, 4]
+base:
+  task: classification
+  dataset: mnist
+  data_dir: ./data
+  model: lenet
+  in_chans: 1
+  image_size: 28
+  num_classes: 10
+  augmentation: none
+  global_batch_size: 128
+  grad_accumulation: 1
+  total_epoch: 50
+  optim: sgd
+  lr: 0.01
+  momentum: 0.0
+  weight_decay: 0.0
+  scheduler: constant
+  warmup_steps: 0
+  loss: cross_entropy
+  label_smoothing: 0.0
+  num_workers: 4
+  amp: false
+  precision: bf16
+  ema_decay: [0.99, 0.995, 0.999, 0.9995, 0.9999]
+  ema_methods: [ours, calibrated_constant]
+  ema_p: 2
+  ema_p_values: [1, 2, 3, 4]
+  eval_every: 5
+  save_best: false
+  train_size: 10000
+  val_size: 10000
+  split_seed: 2026
+  split_strategy: stratified_nested
+  sampling: rr
+  fork_epoch: 0
+cases:
+  wr: {sampling: wr}
+  rr: {sampling: rr}
+  wr_smooth_wd: {sampling: wr, activation: softplus, pool: avg, weight_decay: 0.001}
+  rr_smooth_wd: {sampling: rr, activation: softplus, pool: avg, weight_decay: 0.001}
+  wr_fork: {sampling: wr, fork_epoch: 25}
+  rr_fork: {sampling: rr, fork_epoch: 25}
+protocol:
+  figure: G3
+  ema: {update: optimizer_step, initialization: online, precision: fp32, shared_trajectory: true, include_calibrated_decay: true,
+    expand_grid_at_boundary: false}
+  selection: {mode: validation, split: val, metric: nll, across_seeds: mean, near_optimal_tolerance: 0.005}
+  replacements_per_base: 4
+  replacement_seed: 2027
+  replacement_pool: unused_train_pool
+  couple_initialization: true
+  couple_sampling_indices: true
+  couple_rng: true
+  metrics: [parameter_l2, mean_absolute_loss_difference]
+  statistics: cluster_by_base_seed_within_sampling_mode

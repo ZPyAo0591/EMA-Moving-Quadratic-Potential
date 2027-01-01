@@ -1,0 +1,45 @@
+runner: synthetic
+seeds: [0]
+base:
+  dataset: bounded_quadratic
+  dtype: float64
+  dimension: 5
+  N: 4096
+  batch_size: 64
+  lr: 0.05
+  initial_value: 0.5
+  low: -1.0
+  high: 1.0
+  epochs: 50
+  sampling: wr
+  ema_decay: [0.99, 0.995, 0.999, 0.9995, 0.9999]
+  ema_methods: [ours, calibrated_constant, averaging_only, calibration_only, no_lr_scaling, one_epoch_calibration]
+  ema_p: 2
+  experiment: quadratic_scaling
+  repetitions: 1000
+  eval_epochs: [1, 2, 5, 10, 20, 50]
+cases:
+  reference: {}
+  n256: {N: 256}
+  n1024: {N: 1024}
+  n16384: {N: 16384}
+  b4: {batch_size: 4}
+  b16: {batch_size: 16}
+  b256: {batch_size: 256}
+  lr0.01: {lr: 0.01}
+  lr0.1: {lr: 0.1}
+  d1: {dimension: 1}
+  d20: {dimension: 20}
+  ratio_256_4: {N: 256, batch_size: 4}
+  ratio_1024_16: {N: 1024, batch_size: 16}
+  ratio_16384_256: {N: 16384, batch_size: 256}
+matrix:
+  sampling:
+    wr: {sampling: wr}
+    rr: {sampling: rr}
+protocol:
+  figure: G5
+  ema: {update: optimizer_step, initialization: online, precision: fp32, shared_trajectory: true, include_calibrated_decay: true,
+    expand_grid_at_boundary: false}
+  risk: exact_population_risk
+  reference_scaling: {reference_case: reference, coefficient: null, enabled: false}
