@@ -18,7 +18,7 @@ base:
   global_batch_size: 128
   lr: 0.1
   total_epoch: 200
-  ema_p: 2
+  ema_methods: [risk_minimax, regret_minimax]
 cases:
   reference: {}
   batch64: {global_batch_size: 64}
@@ -51,8 +51,8 @@ and EMA methods share the underlying training trajectory.
   the experiment runner, not the standard dataset loader.
 - Benchmark: full official training splits; best constant EMA is a
   hindsight oracle selected by mean evaluation accuracy or FID.
-- Constant EMA and Algorithm 1 share the online trajectory. Use p=2
-  by default, the finite-sample calibration, and optimizer-step updates.
+- Constant EMA and Algorithm 1 (`risk_minimax`, `regret_minimax`) share
+  the online trajectory with finite-sample calibration and optimizer-step updates.
 - Generation: one 400K-step trajectory per model, FID-50K at
   100K/200K/300K/400K, constant LR without warmup. RK4 uses 25 steps
   (100 model evaluations without CFG). ImageNet H5 stores mean/std;
