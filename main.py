@@ -158,7 +158,7 @@ def parse_args(argv=None):
     parser.add_argument("--batch_size", type=int, default=128, help="Micro-batch size per rank")
     parser.add_argument("--global_batch_size", type=int, default=None, help="Global batch per optimizer update")
     parser.add_argument("--num_workers", type=int, default=2, help="DataLoader workers")
-    parser.add_argument("--device", choices=["auto", "cuda", "xla", "cpu"], default="auto", help="Accelerator backend")
+    parser.add_argument("--device", choices=["auto", "cuda", "xla", "cpu"], default="xla", help="Accelerator backend")
     parser.add_argument("--parallel", type=str2bool, default=False, help="Distributed training with torchrun")
     parser.add_argument("--amp", type=str2bool, default=False, help="Enable automatic mixed precision")
     parser.add_argument("--precision", choices=["fp16", "bf16"], default="fp16", help="AMP compute dtype")

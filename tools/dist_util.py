@@ -10,7 +10,7 @@ from collections.abc import Iterable
 import torch
 import torch.distributed as dist
 
-_DEVICE_PREF = "auto"
+_DEVICE_PREF = "xla"
 _HOST_GROUP = None
 
 
@@ -22,13 +22,13 @@ def _xla_model():
         return None
 
 
-def set_device_preference(pref: str = "auto") -> None:
+def set_device_preference(pref: str = "xla") -> None:
     """Set preferred accelerator backend: auto, cuda, xla, or cpu."""
     global _DEVICE_PREF
     if pref not in ("auto", "cuda", "xla", "cpu"):
         raise ValueError(f"Unsupported device preference: {pref!r}")
     _DEVICE_PREF = pref
-    if pref == "xla":
+    if pref == "xla" or (pref == "auto" and not torch.cuda.is_available() and _xla_model() is not None):
         os.environ.setdefault("PJRT_DEVICE", "NEURON")
         os.environ.setdefault("NEURON_CC_FLAGS", "--optlevel=1 --auto-cast=none")
         os.environ.setdefault("NEURON_RT_STOCHASTIC_ROUNDING_EN", "0")

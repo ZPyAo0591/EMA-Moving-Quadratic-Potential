@@ -84,6 +84,21 @@ python main.py --config configs/scaling_laws/cifar_scaling.yaml --case reference
 
 All EMA models share the same online trajectory. `risk_minimax` and `regret_minimax` denote the two Algorithm 1 minimax schedules (the shorthand alias `ours` enables both). Use `--hook false` to disable diagnostics, or `--spectrum false` to disable spectral analysis independently.
 
+### Trainium Precompilation
+
+Before long runs on AWS Trainium (`--device xla`, default on this branch), warm up the Neuron compile cache for unique graph shapes in isolated subprocesses:
+
+```bash
+# Preview unique precompilation jobs across all enabled configs.
+python precompile_trainium.py --dry_run
+
+# Precompile all enabled configs (or a specific config / case).
+python precompile_trainium.py
+python precompile_trainium.py --config configs/benchmark_eval/cifar_resnet34.yaml --case adamw/cifar100/200/cosine
+```
+
+Use `--nproc_per_node` for multi-worker distributed runs and `--use_parallel_compile` to wrap invocations with `neuron_parallel_compile`.
+
 ### Run Directory
 
 ```text
