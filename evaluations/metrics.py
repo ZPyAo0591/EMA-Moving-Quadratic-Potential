@@ -112,7 +112,7 @@ def evaluate_run(args,ctx,epoch,step,*,cfg_scales=None,is_final=True):
     for name,model in predictors:
         bn_when=args.protocol.get("bn_recalibrate_when","every_eval")
         should_recalibrate=(args.bn_policy=="recalibrate") and (bn_when=="every_eval" or is_final)
-        bn=ctx["clean_loader"] if should_recalibrate else None
+        bn=(ctx.get("bn_loader") or ctx["clean_loader"]) if should_recalibrate else None
         with evaluation_model(model,bn,device):
             if args.task=="generation":
                 if ctx["fid"] is None: continue

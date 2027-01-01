@@ -100,8 +100,14 @@ def build_image_training(args, device, *, rank=0, world_size=1):
                         num_workers=args.num_workers, pin_memory=device.type=="cuda", generator=generator, drop_last=True)
     def eval_loader(dataset):
         return None if dataset is None else data.loader(dataset, device)
+    bn_loader = None
+    if clean_train is not None:
+        perm = np.random.default_rng(0).permutation(len(clean_train)).tolist()
+        bn_dataset = Subset(clean_train, perm)
+        bn_loader = DataLoader(bn_dataset, batch_size=128, shuffle=False, drop_last=False,
+                               num_workers=args.num_workers, pin_memory=device.type == "cuda")
     return dict(train_loader=loader, val_loader=eval_loader(val), test_loader=eval_loader(test),
-                clean_loader=eval_loader(clean_train), sampler=sampler, N=len(train),
+                clean_loader=eval_loader(clean_train), bn_loader=bn_loader, sampler=sampler, N=len(train),
                 info=data.info, train_ids=train_ids, val_ids=val_ids, unused=unused)
 
 
@@ -134,7 +140,7 @@ def build_training_dataset(args, device):
         train=FixedTokenBatches(train,args)
         # Operational sequence count for the chosen fixed-window data format.
         N=len(train)*args.batch_size*args.world_size
-        return dict(train_loader=train,val_loader=val,test_loader=test,clean_loader=None,sampler=None,N=N)
+        return dict(train_loader=train,val_loader=val,test_loader=test,clean_loader=None,bn_loader=None,sampler=None,N=N)
     if rank:
         dist_util.dist_barrier()
     bundle = build_image_training(args,device,rank=rank,world_size=args.world_size)
