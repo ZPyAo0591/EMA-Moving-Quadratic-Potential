@@ -222,13 +222,20 @@ def plot_calibration(data, figsize=(10.2, 3.8), style=None):
         a.xaxis.set_minor_formatter(NullFormatter())
         a.legend(fontsize=7.2)
 
-        for idx, (p, rate) in enumerate(data["rates"].items()):
-            col, ls, lw = p_styles.get(float(p), (palette()[idx % len(palette())], "-", 1.6))
-            lbl = rf"$p={p:g}$ (minimax)" if float(p) == 2.0 else rf"$p={p:g}$"
-            b.semilogy(data["step"], rate, label=lbl, color=col, ls=ls, lw=lw,
-                       zorder=5 if float(p) == 2.0 else 4)
+        for idx, (key, rate) in enumerate(data["rates"].items()):
+            if key in ("risk_minimax", "regret_minimax"):
+                col = COLORS["navy"] if key == "risk_minimax" else COLORS["crimson"]
+                lbl = "Risk-Minimax" if key == "risk_minimax" else "Regret-Minimax"
+                ls, lw, zo = ("-" if key == "risk_minimax" else "--"), 2.1, 5
+            else:
+                p = float(key)
+                col, ls, lw = p_styles.get(p, (palette()[idx % len(palette())], "-", 1.6))
+                lbl = rf"$p={p:g}$ (minimax)" if p == 2.0 else rf"$p={p:g}$"
+                zo = 5 if p == 2.0 else 4
+            b.semilogy(data["step"], rate, label=lbl, color=col, ls=ls, lw=lw, zorder=zo)
+        has_minimax = any(k in ("risk_minimax", "regret_minimax") for k in data["rates"])
         b.set(xlabel="Optimizer steps $t$", ylabel=r"Update weight $\delta_t = 1 - \beta_t$",
-              title="(b) Algorithm 1 schedule across $p$")
+              title="(b) Algorithm 1 minimax schedules" if has_minimax else "(b) Algorithm 1 schedule across $p$")
         b.legend(fontsize=7.2)
         return fig
 

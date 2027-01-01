@@ -38,9 +38,7 @@ base:
   loss: cross_entropy
   label_smoothing: 0.0
   ema_decay: [0.99, 0.995, 0.999, 0.9995, 0.9999]
-  ema_methods: [ours]
-  ema_p: 2
-  ema_p_values: [1, 2, 3, 4]
+  ema_methods: [risk_minimax, regret_minimax]
   warmup_fraction: 0.05
   final_lr_ratio: 0.1
   save_best: false
@@ -471,7 +469,7 @@ matrix:
     wsd: {scheduler: wsd, stable_fraction: 0.75, decay_fraction: 0.2, decay_shape: linear}
 protocol:
   ema: {update: optimizer_step, initialization: online, precision: fp32, shared_trajectory: true, include_calibrated_decay: false,
-    expand_grid_at_boundary: false, selection_per_horizon: true, evaluate_primary_only: true}
+    expand_grid_at_boundary: false, selection_per_horizon: true}
   selection: {mode: validation, split: val, metric: nll, across_seeds: mean, near_optimal_tolerance: 0.005}
   metrics: [nll, perplexity]
   status: deferred

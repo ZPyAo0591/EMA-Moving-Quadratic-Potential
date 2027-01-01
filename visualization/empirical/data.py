@@ -30,12 +30,6 @@ def load_runs(root, **filters):
         if any(config.get(key) != value for key, value in filters.items()):
             continue
         tables = load_run(path)
-        # Read older archives without changing their stored identifiers.
-        for table in tables.values():
-            for key in ("method", "ema_id"):
-                if key in table:
-                    table[key] = np.where(table[key] == "ours",
-                                          f"ours_p{float(config.get('ema_p', 2)):g}", table[key])
         hook = tables.get("hook")
         if hook is not None and {"lag_norm", "bound"} <= hook.keys():
             hook["tracking_ratio"] = np.divide(hook["lag_norm"], hook["bound"],
@@ -67,7 +61,7 @@ def group_runs(runs):
         keys = ("dataset", "model", "optim", "scheduler", "lr", "momentum", "betas",
                 "weight_decay", "global_batch_size", "effective_N", "total_epoch",
                 "total_steps", "total_tokens", "activation", "norm", "ema_decay",
-                "ema_methods", "ema_p", "ema_p_values", "sampling", "augmentation")
+                "ema_methods", "sampling", "augmentation")
         if config.get("task") == "generation":
             keys += ("solver", "sample_steps", "sample_size", "num_samples", "sampling_seed")
         signature = tuple(repr(config.get(key)) for key in keys)
@@ -164,8 +158,9 @@ def summarize(risks, memories, *, tolerance=0.005):
     candidates = sorted(memories, key=lambda name: (memories[name], name))
     if tolerance < 0:
         raise ValueError("Tolerance must be nonnegative")
-    if not candidates or "online" not in risks or "ours_p2" not in risks:
-        raise ValueError("Need online, ours_p2 and a complete constant EMA grid")
+    primary_name = next((n for n in ("risk_minimax", "regret_minimax") if n in risks), None)
+    if not candidates or "online" not in risks or primary_name is None:
+        raise ValueError("Need online, risk_minimax/regret_minimax and a complete constant EMA grid")
     if any(k not in risks for k in candidates):
         raise ValueError("Incomplete constant EMA grid")
     mean = np.array([np.mean(risks[k]) for k in candidates])
@@ -173,11 +168,18 @@ def summarize(risks, memories, *, tolerance=0.005):
     good = mean <= mean[best] + tolerance * abs(mean[best])
     near = np.array([memories[k] for k, ok in zip(candidates, good) if ok])
     const = np.asarray(risks[candidates[best]])
-    online, ours = np.asarray(risks["online"]), np.asarray(risks["ours_p2"])
+    online, ours = np.asarray(risks["online"]), np.asarray(risks[primary_name])
+    extra = {}
+    if "risk_minimax" in risks:
+        r_risk = np.asarray(risks["risk_minimax"])
+        extra.update(risk_minimax_regret=r_risk - const, risk_minimax_gain=online - r_risk)
+    if "regret_minimax" in risks:
+        r_reg = np.asarray(risks["regret_minimax"])
+        extra.update(regret_minimax_regret=r_reg - const, regret_minimax_gain=online - r_reg)
     return dict(memory=memories[candidates[best]], low=near.min(), high=near.max(),
                 boundary=best in (0, len(candidates) - 1), near_grid=near,
                 regret=ours - const, const_gain=online - const, ours_gain=online - ours,
-                best_method=candidates[best])
+                best_method=candidates[best], **extra)
 
 
 def scaling_panels(observations, *, title, ylabel="Paired loss regret", footer=None):
@@ -320,10 +322,19 @@ def scaling_panels(observations, *, title, ylabel="Paired loss regret", footer=N
                 sd = np.array([np.std(r["regret"], ddof=1) if len(r["regret"]) > 1 else 0.0 for r in rows]) * regret_scale
                 all_mu.extend(mu); all_lo.extend(mu - sd); all_hi.extend(mu + sd)
                 p["series"].append(curve(
-                    x, mu, r"Ours ($p=2$)" if len(groups) == 1 else group,
+                    x, mu, "Risk-Minimax" if len(groups) == 1 else group,
                     color=COLORS["navy"] if len(groups) == 1 else g_color,
                     marker="o", lw=2.0, low=mu - sd, high=mu + sd, band_alpha=0.16, zorder=5,
                 ))
+                if len(groups) == 1 and all("regret_minimax_regret" in r for r in rows):
+                    mu_r = np.array([np.mean(r["regret_minimax_regret"]) for r in rows]) * regret_scale
+                    sd_r = np.array([np.std(r["regret_minimax_regret"], ddof=1) if len(r["regret_minimax_regret"]) > 1 else 0.0 for r in rows]) * regret_scale
+                    all_mu.extend(mu_r); all_lo.extend(mu_r - sd_r); all_hi.extend(mu_r + sd_r)
+                    p["series"].append(curve(
+                        x, mu_r, "Regret-Minimax",
+                        color=COLORS["crimson"], ls="--", marker="d", lw=1.9,
+                        low=mu_r - sd_r, high=mu_r + sd_r, band_alpha=0.12, zorder=5,
+                    ))
                 p["legend_loc"] = "upper right" if family in ("prefix", "absolute") else "lower right"
 
         if not is_mem and all_mu:
@@ -444,7 +455,7 @@ def _observation(runs, epoch, *, split, metric, tolerance):
         raise ValueError("Mixed configurations in a scaling case")
     scores = [_scores(r, epoch, split, metric) for r in runs]
     names = set.intersection(*(set(s) for s in scores))
-    if not {"online", "ours_p2"} <= names:
+    if "online" not in names or not ({"risk_minimax", "regret_minimax"} & names):
         return None
     memories = {}
     for name in names:
@@ -580,7 +591,7 @@ def load_ablation(root, *, dataset, model, split="val", metric="loss", min_seeds
         raise ValueError("G6 uses validation NLL (eval.loss)")
     groups = _scaling_groups(root, dataset, model, min_seeds)
     p = [
-        panel("Root exponent sensitivity", "Exponent $p$", "Paired regret", zero=True, local_legend=True),
+        panel("Minimax variants (Alg. 1)", "Schedule", "Paired regret", zero=True, local_legend=True),
         panel("Effective-time transition", "Step", r"Update weight $\delta_t$", yscale="log", local_legend=True),
         panel("Dual-branch & LR ablation", "Method", "Paired regret", zero=True, local_legend=True),
         panel("Calibration ablation", "$N/b$", "Paired regret", xscale="log", zero=True, local_legend=True),
@@ -595,7 +606,8 @@ def load_ablation(root, *, dataset, model, split="val", metric="loss", min_seeds
         if o:
             risks = o["risks"]
             best = risks[o["best_method"]]
-            ab_methods = [("ours_p2", "Full"), ("averaging_only", "Avg."), ("calibration_only", "Calib."),
+            ab_methods = [("risk_minimax", "Risk-Min."), ("regret_minimax", "Regret-Min."),
+                          ("averaging_only", "Avg."), ("calibration_only", "Calib."),
                           ("calibrated_constant", "Const."), ("no_lr_scaling", "No LR")]
             ab_methods = [(n, l) for n, l in ab_methods if n in risks]
             if ab_methods:
@@ -609,11 +621,16 @@ def load_ablation(root, *, dataset, model, split="val", metric="loss", min_seeds
         t = run["tables"].get("ema", {})
         train = run["tables"].get("train", {})
         if {"step", "method", "beta"} <= t.keys():
-            mask = (t["method"] == "ours_p2") & (t["beta"] < 1) & np.isfinite(t["beta"])
-            if mask.any():
+            for method_name, label, col in (
+                ("risk_minimax", "Recorded Risk-Minimax", COLORS["navy"]),
+                ("regret_minimax", "Recorded Regret-Minimax", COLORS["crimson"]),
+            ):
+                mask = (t["method"] == method_name) & (t["beta"] < 1) & np.isfinite(t["beta"])
+                if not mask.any():
+                    continue
                 steps, rate = t["step"][mask], 1 - t["beta"][mask]
-                p[1]["series"].append(curve(steps, rate, "Recorded Ours", color=COLORS["navy"], ls="--", lw=2.0, zorder=5))
-                if {"clock", "lr_max"} <= t.keys() and {"step", "lr", "successful"} <= train.keys():
+                p[1]["series"].append(curve(steps, rate, label, color=col, ls="--", lw=2.0, zorder=5))
+                if method_name == "risk_minimax" and {"clock", "lr_max"} <= t.keys() and {"step", "lr", "successful"} <= train.keys():
                     lrs = {step: lr for step, lr, ok in zip(train["step"], train["lr"], train["successful"]) if ok}
                     lr = np.array([lrs.get(step, np.nan) for step in steps])
                     peak, clock = t["lr_max"][mask], t["clock"][mask]
@@ -621,11 +638,12 @@ def load_ablation(root, *, dataset, model, split="val", metric="loss", min_seeds
                     if valid.any():
                         a = np.sqrt(lr[valid] / peak[valid])
                         early = a / clock[valid]
-                        late = calibration(cfg["effective_N"], cfg["global_batch_size"]) * a
-                        if np.allclose(np.maximum(early, late), rate[valid], rtol=1e-6, atol=1e-12):
+                        delta = calibration(cfg["effective_N"], cfg["global_batch_size"])
+                        late = (a / clock[valid]) * np.sqrt(delta * clock[valid])
+                        if np.allclose(np.minimum(1.0, np.maximum(early, late)), rate[valid], rtol=1e-6, atol=1e-12):
                             p[1]["series"].extend([
-                                curve(steps[valid], early, "Averaging branch", color=COLORS["teal"], lw=1.6),
-                                curve(steps[valid], late, "Calibration branch", color=COLORS["amber"], lw=1.6),
+                                curve(steps[valid], np.minimum(1.0, early), "Averaging branch", color=COLORS["teal"], lw=1.6),
+                                curve(steps[valid], np.minimum(1.0, late), "Calibration branch", color=COLORS["amber"], lw=1.6),
                             ])
                 p[1]["note"] = f'Seed {run["config"]["seed"]}; logged steps'
 
@@ -639,7 +657,8 @@ def load_ablation(root, *, dataset, model, split="val", metric="loss", min_seeds
             rows.append(o)
     rows.sort(key=lambda o: o["N"] / o["b"])
     calib_styles = [
-        ("ours_p2", "Ours", COLORS["navy"], "o"),
+        ("risk_minimax", "Risk-Minimax", COLORS["navy"], "o"),
+        ("regret_minimax", "Regret-Minimax", COLORS["crimson"], "d"),
         ("one_epoch_calibration", "One epoch", COLORS["slate"], "^"),
         ("calibrated_constant", "Calib. const.", COLORS["amber"], "s"),
     ]
@@ -653,6 +672,8 @@ def load_ablation(root, *, dataset, model, split="val", metric="loss", min_seeds
                                         color=col, marker=mk, ls="none",
                                         low=mu - sd, high=mu + sd, errorbar=True))
 
+    sched_labels = []
+    mm_series_data = {m: [] for m in ("risk_minimax", "regret_minimax")}
     for i, schedule in enumerate(("cosine", "multistep"), 4):
         candidates = [(int(k.split("_")[-1]), v) for k, v in groups.items() if k.startswith(schedule + "_")]
         if not candidates:
@@ -662,17 +683,15 @@ def load_ablation(root, *, dataset, model, split="val", metric="loss", min_seeds
         if not o:
             continue
         risks = o["risks"]
-        ps = sorted((float(n[6:]), n) for n in risks if re.fullmatch(r"ours_p[\d.]+", n))
-        if len(ps) > 1:
-            best = risks[o["best_method"]]
-            vals_p = np.array([risks[n] - best for v, n in ps]).T
-            p[0]["series"].append(seed_series([v for v, n in ps], vals_p, f"{schedule.capitalize()} ({T} epochs)",
-                                              color=COLORS["navy"] if schedule == "cosine" else COLORS["teal"],
-                                              marker="o", lw=2.0, band_alpha=0.16))
+        best = risks[o["best_method"]]
+        sched_labels.append(f"{schedule.capitalize()} ({T} ep)")
+        for m in ("risk_minimax", "regret_minimax"):
+            mm_series_data[m].append(risks[m] - best if m in risks else None)
         dyn_specs = [
             ("online", "Online", COLORS["slate"], "--", 1.3, 0.07),
             (o["best_method"], r"Const.$^\star$", COLORS["amber"], "-", 1.7, 0.12),
-            ("ours_p2", "Ours (Alg. 1)", COLORS["navy"], "-", 2.2, 0.16),
+            ("risk_minimax", "Risk-Minimax", COLORS["navy"], "-", 2.2, 0.16),
+            ("regret_minimax", "Regret-Minimax", COLORS["crimson"], "--", 2.0, 0.14),
             ("warmup_ema", "Warmup EMA", COLORS["teal"], "-.", 1.5, 0.08),
             ("power_ema", "Power EMA", COLORS["purple"], ":", 1.5, 0.08),
             ("bema", "BEMA", COLORS["gold"], "-.", 1.5, 0.08),
@@ -689,6 +708,17 @@ def load_ablation(root, *, dataset, model, split="val", metric="loss", min_seeds
             if x:
                 p[i]["series"].append(seed_series(x, np.array(vals).T, label,
                                                   color=col, ls=ls, lw=lw, marker="o", band_alpha=ba))
+    if sched_labels:
+        xs = np.arange(len(sched_labels))
+        p[0].update(xticks=xs, xticklabels=sched_labels)
+        for m, lbl, col, mk in (
+            ("risk_minimax", "Risk-Minimax", COLORS["navy"], "o"),
+            ("regret_minimax", "Regret-Minimax", COLORS["crimson"], "d"),
+        ):
+            vals_m = mm_series_data[m]
+            if all(v is not None for v in vals_m):
+                p[0]["series"].append(seed_series(xs, np.array(vals_m).T, lbl,
+                                                  color=col, marker=mk, ls="none", errorbar=True))
 
     return dict(title="Figure G6 | Measured Algorithm 1 ablations", shape=(2, 3), panels=p, shared_legend=False,
                 footer="Measured logs only; shaded bands / error bars show mean ± 1 SD across seeds.")

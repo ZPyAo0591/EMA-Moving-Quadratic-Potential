@@ -33,10 +33,9 @@ def plot_benchmark(runs, metric="top1", split="test", cfg_scale=1., at=None,
             best_const = grid["best"]
             const_names = [n for n in all_names if n.startswith("ema_")]
 
-            # Default to a clean core trajectory panel: Ours, Best Const.*, Suboptimal Const. (if >=2), Online.
+            # Default to a clean core trajectory panel: Risk/Regret-Minimax, Best Const.*, Suboptimal Const. (if >=2), Online.
             if selected is None:
-                primary = f"ours_p{float(group[0]['config'].get('ema_p', 2)):g}"
-                ours_names = [n for n in all_names if n == primary or n == "ours"]
+                ours_names = [n for n in ("risk_minimax", "regret_minimax", "ours") if n in all_names]
                 subopt = None
                 if len(const_names) >= 2:
                     best_m = 1.0 / (1.0 - float(best_const[4:]))
@@ -49,9 +48,11 @@ def plot_benchmark(runs, metric="top1", split="test", cfg_scale=1., at=None,
 
             for name in plot_names:
                 c = mean_curve(group, "eval", metric, method=name, split=split, **filters)
-                if name.startswith("ours_p"):
+                if name in ("risk_minimax", "regret_minimax", "ours"):
+                    col = COLORS["crimson"] if name == "regret_minimax" else COLORS["navy"]
+                    ls = "--" if name == "regret_minimax" else "-"
                     draw_curve(a, c, method_label(name), band_alpha=band_alpha,
-                               color=COLORS["navy"], lw=2.2, zorder=5)
+                               color=col, ls=ls, lw=2.2, zorder=5)
                 elif name == best_const:
                     lbl = method_label(name) if len(const_names) == 1 else f"Best Const.* ({method_label(name)})"
                     draw_curve(a, c, lbl, band_alpha=0.12,
@@ -72,14 +73,18 @@ def plot_benchmark(runs, metric="top1", split="test", cfg_scale=1., at=None,
                 order_rows = []
                 for row in grid["rows"]:
                     m = row["method"]
-                    if m == "online" or m.startswith("ema_") or m.startswith("ours_p"):
-                        prio = 0 if m == "online" else (1 if m.startswith("ema_") else 2)
+                    if m == "online" or m.startswith("ema_") or m in ("risk_minimax", "regret_minimax", "ours"):
+                        prio = 0 if m == "online" else (1 if m.startswith("ema_") else (2 if m != "regret_minimax" else 3))
                         order_rows.append((prio, m, row))
                 order_rows.sort(key=lambda x: (x[0], x[1]))
                 xs = np.arange(len(order_rows))
                 labels = []
                 for xi, (_, m, row) in zip(xs, order_rows):
-                    col = COLORS["navy"] if m.startswith("ours_p") else (COLORS["amber"] if m.startswith("ema_") else COLORS["slate"])
+                    col = COLORS["crimson"] if m == "regret_minimax" else (
+                        COLORS["navy"] if m in ("risk_minimax", "ours") else (
+                            COLORS["amber"] if m.startswith("ema_") else COLORS["slate"]
+                        )
+                    )
                     b.errorbar(xi, row["mean"], yerr=(row["sd"] or 0.0) if (row["sd"] or 0.0) > 0 else None,
                                fmt="o", color=col, ecolor=col, capsize=3.5, elinewidth=1.2, ms=6.2,
                                markeredgecolor="white", markeredgewidth=0.6, zorder=5)
@@ -110,14 +115,16 @@ def plot_benchmark(runs, metric="top1", split="test", cfg_scale=1., at=None,
 
                 for row in grid["rows"]:
                     m_val, s_val = row["mean"], row["sd"] or 0.0
-                    primary = f"ours_p{float(group[0]['config'].get('ema_p', 2)):g}"
-                    if row["method"] in (primary, "ours") or (selected is not None and row["method"].startswith("ours_p") and row["method"] in selected):
-                        b.axhline(m_val, color=COLORS["navy"], ls="-", lw=2.0, zorder=5,
-                                  label=method_label(row["method"]))
+                    m_name = row["method"]
+                    if m_name in ("risk_minimax", "regret_minimax", "ours") and (selected is None or m_name in selected):
+                        col = COLORS["crimson"] if m_name == "regret_minimax" else COLORS["navy"]
+                        ls = "--" if m_name == "regret_minimax" else "-"
+                        b.axhline(m_val, color=col, ls=ls, lw=2.0, zorder=5,
+                                  label=method_label(m_name))
                         if s_val > 0:
-                            b.axhspan(m_val - s_val, m_val + s_val, color=COLORS["navy"],
+                            b.axhspan(m_val - s_val, m_val + s_val, color=col,
                                       alpha=band_alpha, zorder=1)
-                    elif row["method"] == "online":
+                    elif m_name == "online":
                         b.axhline(m_val, color=COLORS["slate"], ls="--", lw=1.3, zorder=3, label="Online")
 
                 b.set(xscale="log", xlabel="EMA memory $H$ (steps)", ylabel=metric.capitalize(),

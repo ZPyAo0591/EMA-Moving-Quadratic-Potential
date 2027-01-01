@@ -55,11 +55,15 @@ def plot_metrics(runs, panels, selected=None, x="step", figsize=None,
             for ax, (label, curves) in zip(axes.flat, available):
                 many = len(curves) >= 4
                 for name, curve in curves:
-                    is_ours = bool(name and str(name).startswith("ours"))
+                    is_risk = (name in ("risk_minimax", "ours"))
+                    is_regret = (name == "regret_minimax")
                     is_online = (name == "online")
                     kw = {}
-                    if is_ours:
+                    if is_risk:
                         kw.update(color=COLORS["navy"], lw=2.2, zorder=5)
+                        ba = band_alpha
+                    elif is_regret:
+                        kw.update(color=COLORS["crimson"], ls="--", lw=2.0, zorder=5)
                         ba = band_alpha
                     elif is_online:
                         kw.update(color=COLORS["slate"], ls="--", lw=1.3, zorder=2)

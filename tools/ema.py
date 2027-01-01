@@ -13,29 +13,32 @@ from .utils import unwrap_model
 def calibrated_update_weight(N, b):
     if not 1 <= b <= N or N < 2:
         raise ValueError("EMA calibration requires 2 <= N and 1 <= b <= N")
-    return 2 * b / (N * (math.sqrt(1 - 1 / N) + math.sqrt(math.log(math.e + N / b))) ** 2 + b)
+    return 2.0 * b / (N + b)
+
+
+def gamma_regret(N, b):
+    if not 1 <= b <= N or N < 2:
+        raise ValueError("EMA calibration requires 2 <= N and 1 <= b <= N")
+    return ((math.sqrt(11.0) - math.sqrt(2.0)) / 3.0) * math.sqrt(1.0 + b / N)
 
 
 class EMA:
-    def __init__(self, model, decay=None, buffers="copy", *, method="constant", N=None, b=None, p=2, name=None):
+    def __init__(self, model, decay=None, buffers="copy", *, method="constant", N=None, b=None, name=None):
         if method == "constant" and (decay is None or not 0 <= decay < 1):
             raise ValueError("Constant EMA decay must be in [0, 1)")
-        if buffers not in ("copy", "ema") or p < 1:
-            raise ValueError("Invalid EMA buffer policy or exponent")
+        if buffers not in ("copy", "ema"):
+            raise ValueError("Invalid EMA buffer policy")
+        if method not in ("constant", "risk_minimax", "regret_minimax", "calibrated_constant", "averaging_only", "calibration_only", "no_lr_scaling", "one_epoch_calibration"):
+            raise ValueError(f"Unknown EMA method: {method}")
         self.method = method
         self.decay = decay
         self.buffers = buffers
-        self.p = float(p)
         self.N, self.b = N, b
         self.delta = None if method == "constant" else calibrated_update_weight(N, b)
         if method == "one_epoch_calibration":
             self.delta = -math.expm1(-b / N)
-        if method not in ("constant", "ours", "calibrated_constant", "averaging_only", "calibration_only", "no_lr_scaling", "one_epoch_calibration"):
-            raise ValueError(f"Unknown EMA method: {method}")
-        self.name = name or (
-            f"ema_{float(decay)}" if method == "constant"
-            else f"ours_p{self.p:g}" if method == "ours" else method
-        )
+        self.gamma = gamma_regret(N, b) if method == "regret_minimax" else 1.0
+        self.name = name or (f"ema_{float(decay)}" if method == "constant" else method)
         self.lr_max = self.clock = 0.0
         self.steps = 0
         self.beta = float(decay) if method == "constant" else 1.0
@@ -57,14 +60,15 @@ class EMA:
         self.lr_max = max(self.lr_max, lr)
         if lr == 0:
             return 0.0
-        a = 1.0 if self.method == "no_lr_scaling" else (lr / self.lr_max) ** (1 / self.p)
+        a = 1.0 if self.method == "no_lr_scaling" else math.sqrt(lr / self.lr_max)
         self.clock += a
-        early, late = a / self.clock, self.delta * a
+        early = a / self.clock
+        late = (a / self.clock) * self.gamma * math.sqrt(self.delta * self.clock)
         if self.method == "averaging_only":
-            return early
+            return min(1.0, early)
         if self.method == "calibration_only":
-            return late
-        return max(early, late)
+            return min(1.0, late)
+        return min(1.0, max(early, late))
 
     @torch.no_grad()
     def update(self, model, lr=None):
@@ -88,11 +92,11 @@ class EMA:
 
     def state_dict(self):
         return {"model": self.ema_model.state_dict(), "decay": self.decay, "method": self.method,
-                "name": self.name, "buffers": self.buffers, "N": self.N, "b": self.b, "p": self.p,
+                "name": self.name, "buffers": self.buffers, "N": self.N, "b": self.b,
                 "lr_max": self.lr_max, "clock": self.clock, "steps": self.steps, "beta": self.beta}
 
     def load_state_dict(self, state):
-        for key in ("decay", "method", "name", "buffers", "N", "b", "p"):
+        for key in ("decay", "method", "name", "buffers", "N", "b"):
             if key in state and state[key] != getattr(self, key):
                 raise ValueError(f"EMA checkpoint {key} does not match {self.name}")
         self.ema_model.load_state_dict(state["model"])
@@ -103,17 +107,19 @@ class EMA:
 
 def build_emas(args, model, N, b):
     bank = [EMA(model, decay) for decay in args.ema_decay]
-    methods = list(getattr(args, "ema_methods", ()) or ())
+    raw_methods = list(getattr(args, "ema_methods", ()) or ())
+    methods = []
+    for method in raw_methods:
+        expanded = ("risk_minimax", "regret_minimax") if method == "ours" else (method,)
+        for item in expanded:
+            if item not in methods:
+                methods.append(item)
     if getattr(args, "protocol", {}).get("ema", {}).get("include_calibrated_decay") and "calibrated_constant" not in methods:
         methods.append("calibrated_constant")
     if not methods:
         return bank
     for method in methods:
-        bank.append(EMA(model, method=method, N=N, b=b, p=args.ema_p))
-    if "ours" in methods:
-        for p in getattr(args, "ema_p_values", ()) or ():
-            if float(p) != float(args.ema_p):
-                bank.append(EMA(model, method="ours", N=N, b=b, p=p, name=f"ours_p{p:g}"))
+        bank.append(EMA(model, method=method, N=N, b=b))
     if len({e.name for e in bank}) != len(bank):
         raise ValueError("Duplicate EMA names")
     return bank

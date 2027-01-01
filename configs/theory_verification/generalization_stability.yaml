@@ -13,8 +13,7 @@ base:
   epochs: 20
   sampling: wr
   ema_decay: [0.99, 0.995, 0.999, 0.9995, 0.9999]
-  ema_methods: [ours, calibrated_constant]
-  ema_p: 2
+  ema_methods: [risk_minimax, regret_minimax, calibrated_constant]
 cases:
   temporal_cancellation:
     experiment: temporal_cancellation

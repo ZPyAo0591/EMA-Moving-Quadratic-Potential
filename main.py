@@ -168,8 +168,6 @@ def parse_args(argv=None):
     # EMA
     parser.add_argument("--ema_decay", type=float, nargs="*", default=[0.999], help="Constant EMA decay rates")
     parser.add_argument("--ema_methods", type=str, nargs="*", default=[], help="Additional EMA schedules")
-    parser.add_argument("--ema_p", type=float, default=2.0, help="Algorithm 1 learning-rate exponent")
-    parser.add_argument("--ema_p_values", type=float, nargs="*", default=[], help="EMA exponent ablations")
 
     # Optional theoretical diagnostics
     parser.add_argument("--hook", type=str2bool, default=None, help="Enable hooks (otherwise follow YAML; off for manual runs)")
@@ -260,25 +258,16 @@ def init(args):
     if dist_util.is_main_process():
         ema_bank = build_emas(args, model, args.effective_N, args.global_batch_size)
         if checkpoint:
-            for ema in ema_bank:
-                if ema.method == "ours" and ema.name not in checkpoint["ema"]:
-                    old = checkpoint["ema"].get("ours")
-                    if old is not None and old["p"] == ema.p:
-                        ema.name = "ours"
             states = checkpoint["ema"]
             if {ema.name for ema in ema_bank} != set(states):
                 raise ValueError("EMA names do not match the checkpoint")
             for ema in ema_bank:
                 ema.load_state_dict(states[ema.name])
         args.ema_bank = [
-            dict(name=ema.name, method=ema.method, decay=ema.decay, p=ema.p, delta=ema.delta)
+            dict(name=ema.name, method=ema.method, decay=ema.decay, delta=ema.delta)
             for ema in ema_bank
         ]
-    eval_primary_only = args.train and args.protocol.get("ema", {}).get("evaluate_primary_only", False)
-    predictors = [("online", unwrap_model(model))] + [
-        (ema.name, ema.ema_model) for ema in ema_bank
-        if not eval_primary_only or ema.method != "ours" or ema.p == args.ema_p
-    ]
+    predictors = [("online", unwrap_model(model))] + [(ema.name, ema.ema_model) for ema in ema_bank]
 
     # Loss and training budget
     flow = None

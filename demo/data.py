@@ -12,26 +12,29 @@ def _weights(beta):
     return np.r_[retained[0], (1 - beta) * np.r_[retained[1:], 1.]]
 
 
-def _rates(lr, N, b, p=2, method="ours"):
+def _rates(lr, N, b, method="risk_minimax"):
+    from tools.ema import gamma_regret
+    lr = np.asarray(lr, float)
     delta = calibration(N, b)
     if method == "one_epoch_calibration":
         delta = -np.expm1(-b / N)
     peak = np.maximum.accumulate(lr)
-    a = np.divide(lr, peak, out=np.zeros_like(lr), where=peak > 0) ** (1 / p)
+    a = np.sqrt(np.divide(lr, peak, out=np.zeros_like(lr), where=peak > 0))
     if method == "no_lr_scaling":
         a = (lr > 0).astype(float)
     clock = np.cumsum(a)
     early = np.divide(a, clock, out=np.zeros_like(a), where=clock > 0)
-    late = delta * a
+    gamma = gamma_regret(N, b) if method == "regret_minimax" else 1.0
+    late = np.divide(a, clock, out=np.zeros_like(a), where=clock > 0) * gamma * np.sqrt(delta * clock)
     if method == "averaging_only":
-        rate = early
+        rate = np.minimum(1.0, early)
     elif method == "calibration_only":
-        rate = late
+        rate = np.minimum(1.0, late)
     elif method == "calibrated_constant":
         rate = np.full_like(lr, delta)
     else:
-        rate = np.maximum(early, late)
-    return rate, early, late
+        rate = np.minimum(1.0, np.maximum(early, late))
+    return rate, np.minimum(1.0, early), np.minimum(1.0, late)
 
 
 def _lr(T, lr=0.08, schedule="constant", ratio=0.1):
@@ -630,15 +633,16 @@ def figure4():
     H = 1 / delta
     coeff = np.geomspace(1e-5, 1e-1, 40)
 
-    q_fixed = _weights(1 - _rates(np.ones(T), N, b)[0])
+    t_idx = np.arange(1, T + 1, dtype=float)
+    q_fixed = _weights(1 - _rates(np.ones(T), N, b, "risk_minimax")[0])
     q_epoch = _weights(np.full(T, np.exp(-b / N)))
     opt, matched_ours, unadapted, epoch = [], [], [], []
     for a in coeff:
         fun = lambda w: w @ w + 2 * a * (w @ age)
         opt.append(fun(_qp_weights(T, a)))
-        # Matched-c Algorithm 1: optimal exponential update rate delta*(a) = min(1, 2*sqrt(a)/(1+sqrt(a)))
+        # Matched-c Algorithm 1 (sqrt branch): match terminal rate at t=T to delta*(a)
         d_match = min(1.0, 2.0 * np.sqrt(a) / (1.0 + np.sqrt(a)))
-        rates_m = np.maximum(1.0 / np.arange(1, T + 1), d_match)
+        rates_m = np.minimum(1.0, np.maximum(1.0 / t_idx, d_match * np.sqrt(T / t_idx)))
         matched_ours.append(fun(_weights(1 - rates_m)))
         unadapted.append(fun(q_fixed))
         epoch.append(fun(q_epoch))
@@ -662,7 +666,7 @@ def figure4():
     q2_ours, age_ours = [], []
     for a in sel_a:
         d_m = min(1.0, 2.0 * np.sqrt(a) / (1.0 + np.sqrt(a)))
-        w_m = _weights(1 - np.maximum(1.0 / np.arange(1, T + 1), d_m))
+        w_m = _weights(1 - np.minimum(1.0, np.maximum(1.0 / t_idx, d_m * np.sqrt(T / t_idx))))
         q2_ours.append(w_m @ w_m); age_ours.append(w_m @ age)
     # Suboptimal fixed-window (constant beta without early averaging)
     sub_q2, sub_age = [], []
@@ -774,14 +778,13 @@ def _quadratic(N, b, epochs, lr=0.08, schedule="constant", ratio=0.1, seeds=rang
     names = [f"ema_{1 - 1 / h:.12g}" for h in H]
     memories = dict(zip(names, H))
     ab_methods = [
-        "ours_p1", "ours_p2", "ours_p3", "ours_p4",
+        "risk_minimax", "regret_minimax",
         "calibrated_constant", "averaging_only", "calibration_only",
         "no_lr_scaling", "one_epoch_calibration",
     ]
     rates = [np.full(T, 1 / h) for h in H]
     for name in ab_methods:
-        p = float(name[6:]) if name.startswith("ours_p") else 2.0
-        rates.append(_rates(lrs, N, b, p, "ours" if name.startswith("ours_p") else name)[0])
+        rates.append(_rates(lrs, N, b, name)[0])
     names += ab_methods
     memories["calibrated_constant"] = 1 / calibration(N, b)
     rates = np.asarray(rates)
@@ -865,29 +868,33 @@ def figure6(seeds=range(5), repeats=96):
     final = results[T]
     best = summarize(final, mem)["best_method"]
     const = final[best]
-    ps = [1, 2, 3, 4]
-
-    p1_vals = np.array([final[f"ours_p{p:g}"] - const for p in ps]).T * 1e3
-    p1_min = min(float(np.min(p1_vals)), 0.0) - 0.05
+    mm_names = ["risk_minimax", "regret_minimax"]
+    mm_vals = np.array([final[n] - const for n in mm_names]).T * 1e3
+    p1_min = min(float(np.min(mm_vals)), 0.0) - 0.05
     p1 = panel(
-        "Root exponent sensitivity", "Exponent $p$", r"Paired regret ($\times 10^{-3}$)",
-        seed_series(ps, p1_vals, "Ours family", color=COLORS["navy"], marker="o", lw=2.0, band_alpha=0.16, zorder=5),
+        "Minimax variants (Alg. 1)", "Method", r"Paired regret ($\times 10^{-3}$)",
+        seed_series(np.arange(len(mm_names)), mm_vals, "Paired regret", color=COLORS["navy"], marker="o",
+                    ls="none", errorbar=True, zorder=5),
         hspans=[dict(ymin=p1_min, ymax=0.0, color=COLORS["teal"], alpha=0.055)],
-        zero=True, xticks=ps, xticklabels=[f"{p:g}" for p in ps], legend_loc="upper right",
+        zero=True, xticks=np.arange(len(mm_names)), xticklabels=["Risk-Minimax", "Regret-Minimax"],
+        legend_loc="upper right",
     )
 
     lr = _lr(T * math.ceil(N / b), schedule="cosine")
-    rate, early, late = _rates(lr, N, b)
+    rate, early, late = _rates(lr, N, b, "risk_minimax")
+    rate_reg, _, late_reg = _rates(lr, N, b, "regret_minimax")
     x = np.arange(1, len(lr) + 1)
     p2 = panel(
         "Effective-time transition", "Step $t$", r"Update weight $\delta_t$",
         series(x, early, "Averaging branch", color=COLORS["teal"], lw=1.7, zorder=4),
-        series(x, late, "Calibration branch", color=COLORS["amber"], lw=1.7, zorder=4),
-        series(x, rate, "Ours (Alg. 1)", color=COLORS["navy"], ls="--", lw=2.1, zorder=5),
-        yscale="log", legend_loc="upper right", legend_fontsize=6.3,
+        series(x, late, "Calibration (Risk)", color=COLORS["amber"], lw=1.7, zorder=4),
+        series(x, late_reg, "Calibration (Regret)", color=COLORS["purple"], ls=":", lw=1.5, zorder=4),
+        series(x, rate, "Risk-Minimax", color=COLORS["navy"], ls="--", lw=2.1, zorder=5),
+        series(x, rate_reg, "Regret-Minimax", color=COLORS["crimson"], ls="-.", lw=1.9, zorder=5),
+        yscale="log", legend_loc="upper right", legend_fontsize=6.0,
     )
 
-    names = ["ours_p2", "averaging_only", "calibration_only", "calibrated_constant", "no_lr_scaling"]
+    names = ["risk_minimax", "regret_minimax", "averaging_only", "calibration_only", "calibrated_constant", "no_lr_scaling"]
     ab_vals = np.array([final[n] - const for n in names]).T * 1e3
     ab_min = min(float(np.min(ab_vals)), 0.0) - 0.05
     p3 = panel(
@@ -895,7 +902,7 @@ def figure6(seeds=range(5), repeats=96):
         seed_series(np.arange(len(names)), ab_vals, "Paired regret", color=COLORS["navy"], marker="o",
                     ls="none", errorbar=True, zorder=5),
         hspans=[dict(ymin=ab_min, ymax=0.0, color=COLORS["teal"], alpha=0.055)],
-        xticks=np.arange(len(names)), xticklabels=["Full", "Avg.", "Calib.", "Const.", "No LR"],
+        xticks=np.arange(len(names)), xticklabels=["Risk-Min.", "Regret-Min.", "Avg.", "Calib.", "Const.", "No LR"],
         zero=True, legend_loc="upper left",
     )
 
@@ -905,17 +912,18 @@ def figure6(seeds=range(5), repeats=96):
         v, m = _quadratic(r * b, b, T, seeds=seeds, repeats=repeats)
         v = v[T]
         b_m = summarize(v, m)["best_method"]
-        rows.append([(v[n] - v[b_m]) * 1e3 for n in ("ours_p2", "one_epoch_calibration", "calibrated_constant")])
+        rows.append([(v[n] - v[b_m]) * 1e3 for n in ("risk_minimax", "regret_minimax", "one_epoch_calibration", "calibrated_constant")])
     rows = np.asarray(rows)
     cal_specs = [
-        (0, "Ours (Alg. 1)", COLORS["navy"], "o", 2.1, 0.16),
-        (1, "One epoch", COLORS["slate"], "^", 1.5, 0.08),
-        (2, "Calib. const.", COLORS["amber"], "s", 1.7, 0.10),
+        (0, "Risk-Minimax", COLORS["navy"], "o", 2.1, 0.16),
+        (1, "Regret-Minimax", COLORS["crimson"], "d", 2.0, 0.14),
+        (2, "One epoch", COLORS["slate"], "^", 1.5, 0.08),
+        (3, "Calib. const.", COLORS["amber"], "s", 1.7, 0.10),
     ]
     p4_min = min(float(np.min(rows)), 0.0) - 0.05
     p4 = panel(
         "Calibration ablation", "$N/b$", r"Paired regret ($\times 10^{-3}$)",
-        *[seed_series(ratios, rows[:, i, :].T, lbl, color=col, marker=mk, lw=lw, band_alpha=ba, zorder=5 if i == 0 else 4)
+        *[seed_series(ratios, rows[:, i, :].T, lbl, color=col, marker=mk, lw=lw, band_alpha=ba, zorder=5 if i in (0, 1) else 4)
           for i, lbl, col, mk, lw, ba in cal_specs],
         hspans=[dict(ymin=p4_min, ymax=0.0, color=COLORS["teal"], alpha=0.055)],
         xscale="log", xticks=ratios, xticklabels=[str(r) for r in ratios], zero=True,
@@ -929,14 +937,15 @@ def figure6(seeds=range(5), repeats=96):
         dyn_specs = [
             ("online", "Online", COLORS["slate"], "--", 1.3, 0.07),
             (b_m, r"Const.$^\star$", COLORS["amber"], "-", 1.7, 0.10),
-            ("ours_p2", "Ours (Alg. 1)", COLORS["navy"], "-", 2.2, 0.16),
+            ("risk_minimax", "Risk-Minimax", COLORS["navy"], "-", 2.2, 0.16),
+            ("regret_minimax", "Regret-Minimax", COLORS["crimson"], "--", 2.0, 0.14),
             ("averaging_only", "Avg. only", COLORS["teal"], "-.", 1.5, 0.08),
         ]
         panels.append(panel(
             f"Dynamic methods: {'MultiStep' if schedule == 'multistep' else schedule.capitalize()}",
             "Epoch", "Population excess risk",
             *[seed_series(epochs, np.array([r[e][n] for e in epochs]).T, lbl,
-                          color=col, ls=ls, lw=lw, marker="o", band_alpha=ba, zorder=5 if n == "ours_p2" else 4)
+                          color=col, ls=ls, lw=lw, marker="o", band_alpha=ba, zorder=5 if n in ("risk_minimax", "regret_minimax") else 4)
               for n, lbl, col, ls, lw, ba in dyn_specs],
             yscale="log", legend_loc="lower left", legend_fontsize=6.2,
         ))
