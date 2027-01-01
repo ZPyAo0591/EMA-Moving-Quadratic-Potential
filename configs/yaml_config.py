@@ -25,6 +25,18 @@ def load_config(path):
     return config
 
 
+def _resolve_milestones_by_epoch(mapping, total_epoch):
+    if not isinstance(mapping, dict):
+        raise ValueError("milestones_by_epoch must be a mapping from total_epoch to milestone epochs")
+    if total_epoch in mapping:
+        key = total_epoch
+    elif str(total_epoch) in mapping:
+        key = str(total_epoch)
+    else:
+        raise ValueError(f"total_epoch={total_epoch} is missing from milestones_by_epoch: {sorted(map(str, mapping))}")
+    return [int(e) for e in mapping[key]]
+
+
 def resolve_params(params, runner, world_size=1, grad_accumulation=None):
     params = deepcopy(params)
     if runner not in ("train", "replace_one"):
@@ -42,7 +54,9 @@ def resolve_params(params, runner, world_size=1, grad_accumulation=None):
                   parallel=world_size > 1)
     if "final_lr_ratio" in params:
         params["final_lr"] = params["lr"] * params["final_lr_ratio"]
-    if "milestone_fractions" in params:
+    if "milestones_by_epoch" in params and params["milestones_by_epoch"] is not None:
+        params["milestones"] = _resolve_milestones_by_epoch(params["milestones_by_epoch"], params["total_epoch"])
+    elif "milestone_fractions" in params:
         params["milestones"] = [round(params["total_epoch"] * f) for f in params["milestone_fractions"]]
     if "warmup_fraction" in params and "total_epoch" in params:
         params["warmup_epochs"] = int(params["total_epoch"] * params["warmup_fraction"])
@@ -88,15 +102,21 @@ def iter_cases(config, *, case=None, seed=None, world_size=1, grad_accumulation=
 def merge_args(options, defaults, argv):
     """Apply YAML/checkpoint defaults, then explicit command-line overrides."""
     values = {**vars(options), **deepcopy(defaults)}
+    cli_overrides = []
     for token in argv:
         if token.startswith("--"):
             name = token[2:].split("=", 1)[0]
             if name in vars(options):
                 values[name] = getattr(options, name)
+                cli_overrides.append(name)
+    values["_cli_overrides"] = cli_overrides
     return Namespace(**values)
 
 
 def resolve_args(args, protocol=None):
+    cli_overrides = set(getattr(args, "_cli_overrides", ()))
+    if hasattr(args, "_cli_overrides"):
+        delattr(args, "_cli_overrides")
     args.protocol = protocol or getattr(args, "protocol", {})
     for key in ("vae_path","fid_reference_data_dir","sampling_seed","cfg_scale","bn_policy","eval_steps","checkpoint_steps","checkpoint_epochs","replacements_per_base","replacement_seed"):
         if getattr(args,key,None) is None and key in args.protocol:
@@ -156,6 +176,13 @@ def resolve_args(args, protocol=None):
         raise ValueError("Invalid logging/evaluation intervals")
     if len(set(args.ema_decay)) != len(args.ema_decay) or any(not 0<=d<1 for d in args.ema_decay):
         raise ValueError("Invalid constant EMA grid")
+    if "milestones" not in cli_overrides:
+        by_epoch = getattr(args, "milestones_by_epoch", None)
+        fractions = getattr(args, "milestone_fractions", None)
+        if by_epoch is not None:
+            args.milestones = _resolve_milestones_by_epoch(by_epoch, args.total_epoch)
+        elif fractions is not None and ("total_epoch" in cli_overrides or getattr(args, "milestones", None) is None):
+            args.milestones = [round(args.total_epoch * f) for f in fractions]
     return args
 
 

@@ -8,12 +8,24 @@ import torch
 
 def create_signsgd(params, lr, weight_decay=0.0, decoupled_wd=True):
     """Take the sign of the gradient, then apply the official SGD step."""
-    optimizer = torch.optim.SGD(params, lr=lr, momentum=0.0)
-
     if weight_decay < 0:
         raise ValueError("weight_decay must be nonnegative")
-    for group in optimizer.param_groups:
-        group.update(sign_weight_decay=weight_decay, decoupled_wd=decoupled_wd)
+    if isinstance(params, list) and params and isinstance(params[0], dict):
+        sgd_groups = []
+        group_wds = []
+        for group in params:
+            group_wd = group.get("weight_decay", weight_decay)
+            if group_wd < 0:
+                raise ValueError("weight_decay must be nonnegative")
+            sgd_groups.append({**group, "weight_decay": 0.0})
+            group_wds.append(group_wd)
+        optimizer = torch.optim.SGD(sgd_groups, lr=lr, momentum=0.0)
+        for group, group_wd in zip(optimizer.param_groups, group_wds, strict=True):
+            group.update(sign_weight_decay=group_wd, decoupled_wd=decoupled_wd)
+    else:
+        optimizer = torch.optim.SGD(params, lr=lr, momentum=0.0)
+        for group in optimizer.param_groups:
+            group.update(sign_weight_decay=weight_decay, decoupled_wd=decoupled_wd)
 
     @torch.no_grad()
     def sign_gradients(optimizer, _args, _kwargs):

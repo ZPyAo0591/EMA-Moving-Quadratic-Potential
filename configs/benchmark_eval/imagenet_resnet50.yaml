@@ -76,7 +76,9 @@ matrix:
   schedule:
     multistep:
       scheduler: multistep
-      milestone_fractions: [0.3333333333, 0.6666666667]
+      milestones_by_epoch:
+        90: [30, 60]
+        300: [100, 200]
       lr_gamma: 0.1
     cosine: {scheduler: cosine, final_lr_ratio: 0.01}
 protocol:
@@ -85,5 +87,6 @@ protocol:
   selection: {mode: hindsight_oracle, split: test, metric: accuracy, across_seeds: mean}
   metrics: [accuracy, nll]
   bn_policy: recalibrate
+  bn_recalibrate_when: final
   report: mean_std
   recipe_status: pilot_then_freeze

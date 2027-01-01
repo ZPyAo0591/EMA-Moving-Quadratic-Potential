@@ -64,7 +64,7 @@ def build_schedulers(args, optimizers, steps_per_epoch):
         if epochs is None:
             fractions = getattr(args, "milestone_fractions", None) or (0.5, 0.75)
             epochs = [round(args.total_epoch * f) for f in fractions]
-        milestones = tuple(sorted(int(epoch * steps_per_epoch) for epoch in epochs))
+        milestones = tuple(sorted(int(epoch) * steps_per_epoch for epoch in epochs))
         if not milestones or any(not warmup_steps <= m < total_steps for m in milestones):
             raise ValueError("MultiStep milestones must follow warmup and precede the end")
 

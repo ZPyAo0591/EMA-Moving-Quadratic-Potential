@@ -267,13 +267,13 @@ def create_optimizer(args, model):
     if lr < 0 or wd < 0:
         raise ValueError("lr and weight_decay must be nonnegative")
 
+    groups = _decay_groups(args, model, params)
     if name == "signsgd":
         if _option(args, "momentum", 0.0) != 0:
             raise ValueError("SignSGD requires momentum=0")
-        return [create_signsgd(params, lr=lr, weight_decay=wd,
+        return [create_signsgd(groups, lr=lr, weight_decay=wd,
                                decoupled_wd=_option(args, "decoupled_wd", True))]
 
-    groups = _decay_groups(args, model, params)
     if name in ("sgd", "sgdm"):
         cls = _XLASGD if is_xla else torch.optim.SGD
         return [cls(
