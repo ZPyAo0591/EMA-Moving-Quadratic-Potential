@@ -35,18 +35,18 @@
   <tbody>
     <tr>
       <td valign="top">
-        • <a href="main.py"><code>main.py</code></a> — Training and evaluation entry point.<br/>
-        • <a href="configs/"><code>configs/</code></a> — YAML experiment configurations.<br/>
-        • <a href="models/"><code>models/</code></a> — Classification, language, and generation models.<br/>
-        • <a href="datasets/"><code>datasets/</code></a> — Data loading, preprocessing, and sampling.<br/>
-        • <a href="optimizers/"><code>optimizers/</code></a> — Optimizers and parameter groups.
+- <a href="main.py"><code>main.py</code></a> — Training and evaluation entry point.<br/>
+- <a href="configs/"><code>configs/</code></a> — YAML experiment configurations.<br/>
+- <a href="models/"><code>models/</code></a> — Classification, language, and generation models.<br/>
+- <a href="datasets/"><code>datasets/</code></a> — Data loading, preprocessing, and sampling.<br/>
+- <a href="optimizers/"><code>optimizers/</code></a> — Optimizers and parameter groups.
       </td>
       <td valign="top">
-        • <a href="tools/"><code>tools/</code></a> — Training, EMA, flow matching, and logging.<br/>
-        • <a href="hooks/"><code>hooks/</code></a> — Optional training diagnostics.<br/>
-        • <a href="evaluations/"><code>evaluations/</code></a> — Metrics and FID reference statistics.<br/>
-        • <a href="demo/"><code>demo/</code></a> — Controlled simulations and analytic calculations.<br/>
-        • <a href="visualization/"><code>visualization/</code></a> — Measured-data analysis and plotting.
+- <a href="tools/"><code>tools/</code></a> — Training, EMA, flow matching, and logging.<br/>
+- <a href="hooks/"><code>hooks/</code></a> — Optional training diagnostics.<br/>
+- <a href="evaluations/"><code>evaluations/</code></a> — Metrics and FID reference statistics.<br/>
+- <a href="demo/"><code>demo/</code></a> — Controlled simulations and analytic calculations.<br/>
+- <a href="visualization/"><code>visualization/</code></a> — Measured-data analysis and plotting.
       </td>
     </tr>
   </tbody>
@@ -78,11 +78,11 @@ python main.py --config configs/benchmark_eval/cifar_resnet34.yaml --case adamw/
 
 ```bash
 python main.py --config configs/scaling_laws/cifar_scaling.yaml --case reference/cifar100 --seed 0 \
-  --ema_decay 0.99 0.999 --ema_methods ours --ema_p 2 --ema_p_values 1 1.5 3 \
+  --ema_decay 0.99 0.999 --ema_methods risk_minimax regret_minimax \
   --hook true --hooks tracking potential spectrum
 ```
 
-All EMA models share the same online trajectory. `ours_p2` denotes Algorithm 1 with `p=2`; `ours_p1.5` denotes `p=1.5`. The YAML method name remains `ours`. Use `--hook false` to disable diagnostics, or `--spectrum false` to disable spectral analysis independently.
+All EMA models share the same online trajectory. `risk_minimax` and `regret_minimax` denote the two Algorithm 1 minimax schedules (the shorthand alias `ours` enables both). Use `--hook false` to disable diagnostics, or `--spectrum false` to disable spectral analysis independently.
 
 ### Run Directory
 
@@ -111,7 +111,7 @@ ckpt = torch.load(
     weights_only=True,
 )
 print(ckpt.keys())
-weights = ckpt["last"]["ema"]["ours_p2"]["model"]
+weights = ckpt["last"]["ema"]["risk_minimax"]["model"]
 ```
 
 The NPZ contains scalar measurements. The checkpoint contains model weights and training states, including optimizer, scheduler, RNG, and hook states. Save intervals are controlled by `checkpoint_steps`, `checkpoint_epochs`, `save_every`, and `save_best`.
