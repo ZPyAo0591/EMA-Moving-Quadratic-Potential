@@ -36,7 +36,7 @@ base:
   num_workers: 4
   amp: true
   precision: bf16
-  ema_decay: [0.99, 0.995, 0.999, 0.9995, 0.9999, 0.99996, 0.99999]
+  ema_decay: [0.99, 0.995, 0.999, 0.9995, 0.9999, 0.99995, 0.99999]
   ema_methods: [risk_minimax, regret_minimax]
   eval_every: 5
   save_best: false
