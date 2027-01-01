@@ -20,9 +20,9 @@ python main.py --config configs/theory_verification/mnist_diagnostics.yaml --cas
 | `logit_norm` | Logit norms. |
 | `secant` | Empirical parameter-to-prediction sensitivity. |
 
-Use `--hook_emas ours_p2 ema_0.99` to select EMA models, or
+Use `--hook_emas risk_minimax ema_0.99` to select EMA models, or
 `--hook_emas all` to diagnose every EMA. `--hook false` disables
-diagnostics. The alias `ours` selects the primary exponent.
+diagnostics. The alias `ours` selects `risk_minimax` and `regret_minimax`.
 
 Scalar measurements are stored in `data/results.npz`; recursive
 hook states are stored in `checkpoints.pth` for training continuation.
