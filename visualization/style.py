@@ -111,8 +111,10 @@ def draw_slope_triangle(ax, x0, y0, x1, slope, label, color="#34495E", above=Fal
 def method_label(name):
     if name == "online":
         return "Online"
+    if name == "risk_minimax":
+        return "Risk-Minimax"
+    if name == "regret_minimax":
+        return "Regret-Minimax"
     if name.startswith("ema_"):
         return rf"$\beta={name[4:]}$"
-    if name.startswith("ours_p"):
-        return rf"Ours ($p={name[6:]}$)"
     return name.replace("_", " ").capitalize()

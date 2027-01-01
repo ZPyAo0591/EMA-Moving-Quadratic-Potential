@@ -38,8 +38,7 @@ base:
   loss: cross_entropy
   label_smoothing: 0.0
   ema_decay: [0.99, 0.995, 0.999, 0.9995, 0.9999]
-  ema_methods: [ours]
-  ema_p: 2
+  ema_methods: [risk_minimax, regret_minimax]
   warmup_fraction: 0.05
   final_lr_ratio: 0.1
   save_best: false

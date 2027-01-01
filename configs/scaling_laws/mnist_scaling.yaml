@@ -24,8 +24,7 @@ base:
   amp: false
   precision: bf16
   ema_decay: [0.99, 0.995, 0.999, 0.9995, 0.9999]
-  ema_methods: [ours, calibrated_constant, averaging_only, calibration_only, no_lr_scaling, one_epoch_calibration]
-  ema_p: 2
+  ema_methods: [risk_minimax, regret_minimax, calibrated_constant, averaging_only, calibration_only, no_lr_scaling, one_epoch_calibration]
   eval_every: 5
   save_best: false
   train_size: 50000
@@ -33,7 +32,6 @@ base:
   split_seed: 2026
   split_strategy: stratified_nested
   sampling: rr
-  ema_p_values: [1, 2, 3, 4]
   hidden_dims: [128, 128]
   activation: relu
 cases:

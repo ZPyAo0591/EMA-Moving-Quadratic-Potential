@@ -50,8 +50,7 @@ base:
   precision: bf16
   num_workers: 4
   ema_decay: [0.9999]
-  ema_methods: [ours]
-  ema_p: 2
+  ema_methods: [risk_minimax, regret_minimax]
   solver: heun2
   sample_steps: 50
   sample_size: 16

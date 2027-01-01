@@ -39,8 +39,7 @@ base:
   amp: true
   precision: bf16
   ema_decay: [0.99, 0.995, 0.999, 0.9995, 0.9999]
-  ema_methods: [ours]
-  ema_p: 2
+  ema_methods: [risk_minimax, regret_minimax]
   eval_every: 5
   save_best: false
   pretrained: false

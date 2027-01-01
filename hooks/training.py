@@ -27,14 +27,24 @@ class TrainingHooks:
         self.previous_lag = {}
         self.nonzero_frozen = {}
         representative = [e for e in emas if e.method == "constant"]
-        primary = next((e.name for e in emas if e.method == "ours" and e.p == args.ema_p), None)
-        default_ids = [primary] if primary is not None else []
+        default_ids = [e.name for e in emas if e.method in ("risk_minimax", "regret_minimax")]
         if representative:
             default_ids.append(min(representative, key=lambda e: abs(e.decay-.99)).name)
         requested = args.hook_emas or default_ids or list(self.emas)[:1]
-        ids = list(self.emas) if requested == ["all"] else [
-            primary if name == "ours" else name for name in requested
-        ]
+        if requested == ["all"]:
+            ids = list(self.emas)
+        else:
+            ids = []
+            for name in requested:
+                if name == "ours":
+                    expanded = [n for n in ("risk_minimax", "regret_minimax") if n in self.emas]
+                    if not expanded:
+                        raise ValueError("Unknown hook EMA identifier")
+                else:
+                    expanded = [name]
+                for item in expanded:
+                    if item not in ids:
+                        ids.append(item)
         if any(name not in self.emas for name in ids):
             raise ValueError("Unknown hook EMA identifier")
         if self.names & {"tracking", "potential", "spectrum", "prediction_ema", "risk_decomposition"}:

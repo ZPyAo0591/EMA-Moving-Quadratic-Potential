@@ -231,18 +231,23 @@ def load_quadratic_landscape(lrs=None, memory=None, batches=(16, 64, 512), horiz
     return dict(lrs=lrs, memory=memory, batches=batches, horizons=horizons, risk=result)
 
 
-def load_calibration(N=50000, batch=128, T=4000, p_values=(1., 2., 3., 4.)):
-    from tools.ema import calibrated_update_weight
+def load_calibration(N=50000, batch=128, T=4000):
+    from tools.ema import calibrated_update_weight, gamma_regret
     ratio = np.geomspace(1, 10000, 100)
     sizes = np.maximum(2, np.round(ratio*batch).astype(int))
     memory = np.array([1/calibrated_update_weight(int(n), batch) for n in sizes])
     t = np.arange(T)
     lr = np.where(t < T//2, 1., .5*(1+np.cos(np.pi*(t-T//2)/(T-T//2))))
     delta = calibrated_update_weight(N, batch)
-    rates = {}
-    for p in p_values:
-        a = lr**(1/p)
-        rates[p] = a*np.maximum(1/np.cumsum(a), delta)
+    a = np.sqrt(lr / np.maximum.accumulate(lr))
+    clock = np.cumsum(a)
+    early = a / clock
+    late_risk = (a / clock) * np.sqrt(delta * clock)
+    late_regret = (a / clock) * gamma_regret(N, batch) * np.sqrt(delta * clock)
+    rates = {
+        "risk_minimax": np.minimum(1.0, np.maximum(early, late_risk)),
+        "regret_minimax": np.minimum(1.0, np.maximum(early, late_regret)),
+    }
     return dict(ratio=sizes/batch, memory=memory, step=t+1, lr=lr, rates=rates)
 
 
