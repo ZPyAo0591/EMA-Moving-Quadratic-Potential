@@ -108,7 +108,9 @@ def evaluate_run(args,ctx,epoch,step,*,cfg_scales=None,is_final=True):
     if ctx["hooks"]: ctx["hooks"].on_eval(step)
     predictors = ctx["predictors"]
     for name,model in predictors:
-        bn=ctx["clean_loader"] if (args.bn_policy=="recalibrate" and is_final) else None
+        bn_when=args.protocol.get("bn_recalibrate_when","every_eval")
+        should_recalibrate=(args.bn_policy=="recalibrate") and (bn_when=="every_eval" or is_final)
+        bn=ctx["clean_loader"] if should_recalibrate else None
         with evaluation_model(model,bn,device):
             if args.task=="generation":
                 if ctx["fid"] is None: continue
@@ -127,7 +129,8 @@ def evaluate_run(args,ctx,epoch,step,*,cfg_scales=None,is_final=True):
                 if loader is None: continue
                 metrics=evaluate(args,model,loader,device,logit_norm="logit_norm" in args.hooks)
                 results[split]=metrics
-                log.append("eval",step=step,epoch=epoch,method=name,split=split,**metrics)
+                log.append("eval",step=step,epoch=epoch,method=name,split=split,
+                           bn_recalibrated=bool(bn is not None),**metrics)
             if "train_clean" in results and "test" in results:
                 log.append("gap",step=step,epoch=epoch,method=name,train_loss=results["train_clean"]["loss"],
                            test_loss=results["test"]["loss"],gap=results["test"]["loss"]-results["train_clean"]["loss"])
