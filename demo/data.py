@@ -633,15 +633,16 @@ def figure4():
     H = 1 / delta
     coeff = np.geomspace(1e-5, 1e-1, 40)
 
-    q_fixed = _weights(1 - _rates(np.ones(T), N, b)[0])
+    t_idx = np.arange(1, T + 1, dtype=float)
+    q_fixed = _weights(1 - _rates(np.ones(T), N, b, "risk_minimax")[0])
     q_epoch = _weights(np.full(T, np.exp(-b / N)))
     opt, matched_ours, unadapted, epoch = [], [], [], []
     for a in coeff:
         fun = lambda w: w @ w + 2 * a * (w @ age)
         opt.append(fun(_qp_weights(T, a)))
-        # Matched-c Algorithm 1: optimal exponential update rate delta*(a) = min(1, 2*sqrt(a)/(1+sqrt(a)))
+        # Matched-c Algorithm 1 (sqrt branch): match terminal rate at t=T to delta*(a)
         d_match = min(1.0, 2.0 * np.sqrt(a) / (1.0 + np.sqrt(a)))
-        rates_m = np.maximum(1.0 / np.arange(1, T + 1), d_match)
+        rates_m = np.minimum(1.0, np.maximum(1.0 / t_idx, d_match * np.sqrt(T / t_idx)))
         matched_ours.append(fun(_weights(1 - rates_m)))
         unadapted.append(fun(q_fixed))
         epoch.append(fun(q_epoch))
@@ -665,7 +666,7 @@ def figure4():
     q2_ours, age_ours = [], []
     for a in sel_a:
         d_m = min(1.0, 2.0 * np.sqrt(a) / (1.0 + np.sqrt(a)))
-        w_m = _weights(1 - np.maximum(1.0 / np.arange(1, T + 1), d_m))
+        w_m = _weights(1 - np.minimum(1.0, np.maximum(1.0 / t_idx, d_m * np.sqrt(T / t_idx))))
         q2_ours.append(w_m @ w_m); age_ours.append(w_m @ age)
     # Suboptimal fixed-window (constant beta without early averaging)
     sub_q2, sub_age = [], []
