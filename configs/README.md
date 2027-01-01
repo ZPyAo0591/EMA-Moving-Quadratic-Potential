@@ -54,7 +54,7 @@ and EMA methods share the underlying training trajectory.
 - Constant EMA and Algorithm 1 (`risk_minimax`, `regret_minimax`) share
   the online trajectory with finite-sample calibration and optimizer-step updates.
 - Generation: one 400K-step trajectory per model, FID-50K at
-  100K/200K/300K/400K, constant LR without warmup. RK4 uses 25 steps
+  100K/200K/300K/400K, constant LR without warmup. Heun2 uses 50 steps
   (100 model evaluations without CFG). ImageNet H5 stores mean/std;
   confirm the VAE checkpoint and latent scaling before training.
 - Language: disabled. Exact minimax objective and dynamic baseline

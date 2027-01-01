@@ -102,13 +102,13 @@ def paired_sensitivity(left, right, loader, device):
 
 
 @torch.no_grad()
-def evaluate_run(args,ctx,epoch,step,*,cfg_scales=None):
+def evaluate_run(args,ctx,epoch,step,*,cfg_scales=None,is_final=True):
     if not dist_util.is_main_process(): return []
     log=ctx["log"]; best=[]; device=ctx["device"]
     if ctx["hooks"]: ctx["hooks"].on_eval(step)
     predictors = ctx["predictors"]
     for name,model in predictors:
-        bn=ctx["clean_loader"] if args.bn_policy=="recalibrate" else None
+        bn=ctx["clean_loader"] if (args.bn_policy=="recalibrate" and is_final) else None
         with evaluation_model(model,bn,device):
             if args.task=="generation":
                 if ctx["fid"] is None: continue
