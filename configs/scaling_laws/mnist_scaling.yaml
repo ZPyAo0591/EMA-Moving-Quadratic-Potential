@@ -24,7 +24,7 @@ base:
   amp: false
   precision: bf16
   ema_decay: [0.99, 0.995, 0.999, 0.9995, 0.9999]
-  ema_methods: [risk_minimax, regret_minimax, calibrated_constant, averaging_only, calibration_only, no_lr_scaling, one_epoch_calibration]
+  ema_methods: [risk_minimax, regret_minimax, calibrated_constant, averaging_only, calibration_only, no_lr_scaling, one_epoch_calibration, e4_schedule]
   eval_every: 5
   save_best: false
   train_size: 50000
