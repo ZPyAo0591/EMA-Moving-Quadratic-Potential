@@ -22,7 +22,7 @@
 | :--- | :--- | :--- |
 | `mnist` | Classification | Torchvision |
 | `cifar10`, `cifar100` | Classification / Generation | Torchvision |
-| `imagenet` | Classification / Generation | ImageFolder (`train/`, `val/`) |
+| `imagenet` | Classification / Generation | ImageFolder (`train/`, `val/`), Hugging Face Arrow (`save_to_disk`), or Hugging Face Parquet (`train-*.parquet`, `validation-*.parquet`) |
 | `imagenet_latent` | Generation | H5 VAE mean and std (`train_latents`, `train_labels`; optional `val_*`, `test_*`) |
 | `ptb`, `wikitext2`, `wikitext103` | Language | Word-level text |
 | `openwebtext`, `fineweb_edu` | Language | Local token files |
@@ -75,9 +75,15 @@ train, val, test, probe, channels, size, classes = data.build_loaders(device)
 loader, channels, size, classes = data.build_eval_loader("train", device)
 ```
 
-Evaluation splits use deterministic transforms. ImageNet `val/` is exposed
-as the test split. For H5 latents, set `data_dir` to the H5 file or use
-`latent_path`. RGB FID references use
+Evaluation splits use deterministic transforms. For `imagenet`, the loader
+auto-detects ImageFolder (`train/`, `val/`), Hugging Face Arrow
+(`dataset_dict.json` or `train/`/`validation/` with `dataset_info.json` under
+`data_dir` or `data_dir/imagenet`), and Hugging Face Parquet
+(`train-*.parquet`, `validation-*.parquet` under `data_dir`, `data_dir/data`,
+`data_dir/imagenet`, or `data_dir/imagenet/data`). The `validation` (or `val`)
+split is exposed as the test split, and Hugging Face images are always
+converted to RGB before applying transforms. For H5 latents, set `data_dir` to
+the H5 file or use `latent_path`. RGB FID references use
 `ReferenceImages("imagenet", rgb_data_dir, "train", image_size=256)`.
 
 ## ImageNet Latents
