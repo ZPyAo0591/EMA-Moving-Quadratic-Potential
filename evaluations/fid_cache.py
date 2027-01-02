@@ -36,7 +36,10 @@ def load_reference(metric, path, protocol):
         required = {"meta_json", "feature_sum", "feature_outer_sum", "count"}
         if not required.issubset(data.files):
             raise ValueError(f"Unsupported FID cache format: {path}. Use a new --ref_batch path to build repository-compatible statistics.")
-        if json.loads(data["meta_json"].item()) != protocol:
+        stored_meta = json.loads(data["meta_json"].item())
+        if (not isinstance(stored_meta, dict)
+                or {k: v for k, v in stored_meta.items() if k != "versions"}
+                != {k: v for k, v in protocol.items() if k != "versions"}):
             raise ValueError(f"FID reference protocol mismatch: {path}. Choose a new --ref_batch or remove the stale cache.")
         total = data["feature_sum"]
         outer = data["feature_outer_sum"]
