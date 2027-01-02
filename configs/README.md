@@ -4,7 +4,7 @@
 | :--- | :--- |
 | `theory_verification/` | Optimization dynamics, functional approximation, generalization and stability. |
 | `scaling_laws/` | Finite-time minimax, N/b/LR/horizon sweeps, EMA ablations and augmentation. |
-| `benchmark_eval/` | Vision, flow-matching generation and deferred language benchmarks. |
+| `benchmark_eval/` | Vision, flow-matching generation and language benchmarks. |
 
 ## YAML Format
 

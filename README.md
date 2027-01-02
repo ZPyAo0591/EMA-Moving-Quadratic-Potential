@@ -74,6 +74,24 @@ python main.py --config configs/benchmark_eval/cifar_resnet34.yaml --case adamw/
 
 > **Tip:** `python main.py --help` lists all options. Explicit command-line options override YAML values; omit `--case` or `--seed` to run all corresponding configured cases or seeds.
 
+### Grouped Runs
+
+`run.sh` wraps `main.py` for grouped benchmark parts, fine-grained targets, and single config short names. Set `NPROC` (>1) to launch with `torchrun --nproc_per_node="${NPROC}" main.py --parallel true`, and append extra flags to forward them to `main.py`. Passing no arguments or a flag starting with `-` forwards directly to `python main.py`.
+
+```bash
+# Main parts: cifar, imagenet, generation, nlp
+./run.sh cifar
+NPROC=32 ./run.sh imagenet --data_dir ./data
+
+# Fine-grained targets: gen_cifar, gen_imagenet, nlp_wiki, nlp_large, theory
+./run.sh nlp_wiki
+./run.sh nlp_large --seed 0
+./run.sh gen_cifar
+
+# Single benchmark config short name (maps to configs/benchmark_eval/<name>.yaml)
+./run.sh cifar_resnet34 --seed 0
+```
+
 ### EMA and Hooks
 
 ```bash
