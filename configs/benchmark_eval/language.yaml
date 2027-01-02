@@ -22,7 +22,6 @@
 # These budgets and the EMA grid are benchmark settings, not upstream defaults.
 
 runner: train
-enabled: false
 seeds: [0, 1, 2]
 base:
   task: language
@@ -472,6 +471,5 @@ protocol:
     expand_grid_at_boundary: false, selection_per_horizon: true}
   selection: {mode: validation, split: val, metric: nll, across_seeds: mean, near_optimal_tolerance: 0.005}
   metrics: [nll, perplexity]
-  status: deferred
   sample_unit: fixed_length_token_sequence
   verify_tokenizer_and_effective_N: true
