@@ -1,4 +1,8 @@
 import os
+import sys
+import threading
+from contextlib import contextmanager
+from importlib import import_module
 from pathlib import Path
 from functools import partial
 
@@ -28,23 +32,214 @@ def input_size(args, native_size):
     return size
 
 
+_HF_IMPORT_LOCK = threading.RLock()
+_HF_MODULES_CACHE = {}
+_LOCAL_DATASETS_DIR = Path(__file__).resolve().parent
+_REPO_ROOT = _LOCAL_DATASETS_DIR.parent
+
+
+def _is_local_datasets_module(module):
+    mod_file = getattr(module, "__file__", None)
+    if mod_file is not None:
+        try:
+            Path(mod_file).resolve().relative_to(_LOCAL_DATASETS_DIR)
+            return True
+        except ValueError:
+            pass
+    for path in getattr(module, "__path__", ()):
+        try:
+            if Path(path).resolve() == _LOCAL_DATASETS_DIR:
+                return True
+        except OSError:
+            pass
+    return False
+
+
+@contextmanager
+def _hf_datasets_context():
+    """Import and access Hugging Face `datasets` without shadowing the local package."""
+    with _HF_IMPORT_LOCK:
+        current = sys.modules.get("datasets")
+        if current is not None and not _is_local_datasets_module(current) and hasattr(current, "load_from_disk"):
+            yield current
+            return
+
+        saved_path = list(sys.path)
+        local_mods = {
+            name: mod for name, mod in list(sys.modules.items())
+            if name == "datasets" or name.startswith("datasets.")
+        }
+        for name in local_mods:
+            sys.modules.pop(name, None)
+        sys.path = [
+            entry for entry in saved_path
+            if Path(entry or ".").resolve() != _REPO_ROOT
+        ]
+        if _HF_MODULES_CACHE:
+            sys.modules.update(_HF_MODULES_CACHE)
+        try:
+            hf_datasets = import_module("datasets")
+            if _is_local_datasets_module(hf_datasets) or not hasattr(hf_datasets, "load_from_disk"):
+                raise ImportError(
+                    "Could not import Hugging Face 'datasets' package; install it with `pip install datasets`."
+                )
+            yield hf_datasets
+        finally:
+            current_hf = {
+                name: mod for name, mod in list(sys.modules.items())
+                if name == "datasets" or name.startswith("datasets.")
+            }
+            if current_hf:
+                _HF_MODULES_CACHE.clear()
+                _HF_MODULES_CACHE.update(current_hf)
+            for name in current_hf:
+                sys.modules.pop(name, None)
+            sys.modules.update(local_mods)
+            sys.path = saved_path
+
+
+def _is_hf_arrow_split(path):
+    return (path / "dataset_info.json").is_file()
+
+
+def _detect_hf_imagenet(data_dir):
+    root = Path(data_dir)
+    for base in (root, root / "imagenet"):
+        if (base / "dataset_dict.json").is_file():
+            return "arrow_dict", base
+        if any(_is_hf_arrow_split(base / name) for name in ("train", "validation", "val")):
+            return "arrow_split", base
+    for base in (root, root / "data", root / "imagenet", root / "imagenet" / "data"):
+        if not base.is_dir():
+            continue
+        train_files = sorted(base.glob("train-*.parquet"))
+        val_files = sorted(base.glob("validation-*.parquet"))
+        fallback_val_files = sorted(base.glob("val-*.parquet"))
+        files = {}
+        if train_files:
+            files["train"] = train_files
+        if val_files:
+            files["validation"] = val_files
+        elif fallback_val_files:
+            files["val"] = fallback_val_files
+        if files:
+            return "parquet", files
+    return None
+
+
+def _hf_split_name(split, available):
+    if split == "train":
+        if "train" in available:
+            return "train"
+    else:
+        for candidate in ("validation", "val"):
+            if candidate in available:
+                return candidate
+    raise FileNotFoundError(
+        f"Requested ImageNet split {split!r} not found in available splits {sorted(available)}"
+    )
+
+
+class HFImageNet(Dataset):
+    """ImageNet-1K loader for Hugging Face Arrow (save_to_disk) and Parquet layouts."""
+
+    def __init__(self, data_dir, split, transform=None, *, source=None):
+        if split not in ("train", "val", "test"):
+            raise ValueError(f"Unsupported image split: {split!r}")
+        if source is None:
+            source = _detect_hf_imagenet(data_dir)
+        if source is None:
+            raise FileNotFoundError(
+                f"Expected Hugging Face Arrow or Parquet ImageNet layout under {Path(data_dir)}"
+            )
+        self.data_dir = str(data_dir)
+        self.split = split
+        self.source = source
+        self.transform = transform
+        self.dataset = None
+        self._pid = None
+        ds = self._ensure_loaded()
+        self._length = len(ds)
+        with _hf_datasets_context() as hf_datasets:
+            features = getattr(ds, "features", None)
+            label_feature = features.get("label") if features is not None else None
+            if isinstance(label_feature, hf_datasets.ClassLabel) and label_feature.names:
+                self.class_to_idx = {name: idx for idx, name in enumerate(label_feature.names)}
+            else:
+                self.class_to_idx = {str(idx): idx for idx in range(1000)}
+
+    def _ensure_loaded(self):
+        pid = os.getpid()
+        if self.dataset is not None and self._pid == pid:
+            return self.dataset
+        kind, target = self.source
+        with _hf_datasets_context() as hf_datasets:
+            if kind == "arrow_dict":
+                ds_dict = hf_datasets.load_from_disk(str(target))
+                hf_split = _hf_split_name(self.split, ds_dict.keys())
+                ds = ds_dict[hf_split]
+            elif kind == "arrow_split":
+                available = [
+                    name for name in ("train", "validation", "val")
+                    if _is_hf_arrow_split(target / name)
+                ]
+                hf_split = _hf_split_name(self.split, available)
+                ds = hf_datasets.load_from_disk(str(target / hf_split))
+            elif kind == "parquet":
+                hf_split = _hf_split_name(self.split, target.keys())
+                data_files = {hf_split: [str(path) for path in target[hf_split]]}
+                ds = hf_datasets.load_dataset("parquet", data_files=data_files, split=hf_split)
+            else:
+                raise ValueError(f"Unsupported Hugging Face ImageNet source kind: {kind!r}")
+        self.dataset = ds
+        self._pid = pid
+        return ds
+
+    def __len__(self):
+        return self._length
+
+    def __getitem__(self, index):
+        ds = self._ensure_loaded()
+        with _hf_datasets_context():
+            row = ds[index]
+            image = row["image"].convert("RGB")
+        if self.transform is not None:
+            image = self.transform(image)
+        return image, int(row["label"])
+
+    def __getstate__(self):
+        state = self.__dict__.copy()
+        state["dataset"] = None
+        state["_pid"] = None
+        return state
+
+
 def imagenet_root(data_dir):
     root = Path(data_dir)
-    if (root / "train").is_dir():
-        return root
-    if (root / "imagenet" / "train").is_dir():
-        return root / "imagenet"
-    raise FileNotFoundError(f"Expected ImageNet train/ and val/ folders under {root} or {root / 'imagenet'}")
+    for base in (root, root / "imagenet"):
+        if (base / "train").is_dir() and not _is_hf_arrow_split(base / "train"):
+            return base
+    raise FileNotFoundError(
+        f"Expected ImageNet train/ and val/ folders (or Hugging Face Arrow/Parquet) "
+        f"under {root} or {root / 'imagenet'}"
+    )
+
+
+def open_imagenet_split(data_dir, split, transform):
+    if split not in ("train", "val", "test"):
+        raise ValueError(f"Unsupported image split: {split!r}")
+    hf_source = _detect_hf_imagenet(data_dir)
+    if hf_source is not None:
+        return HFImageNet(data_dir, split, transform=transform, source=hf_source)
+    directory = imagenet_root(data_dir) / ("train" if split == "train" else "val")
+    return datasets.ImageFolder(str(directory), transform=transform)
 
 
 def open_image_split(args, split, transform, *, dataset_name=None):
     dataset_name = args.dataset if dataset_name is None else dataset_name
     dataset_class = IMAGE_DATASETS[dataset_name][0]
     if dataset_name == "imagenet":
-        if split not in ("train", "val", "test"):
-            raise ValueError(f"Unsupported image split: {split!r}")
-        directory = imagenet_root(args.data_dir) / ("train" if split == "train" else "val")
-        return dataset_class(str(directory), transform=transform)
+        return open_imagenet_split(args.data_dir, split, transform)
     if split not in ("train", "test"):
         raise ValueError(f"{dataset_name} only has train and test splits")
     return dataset_class(args.data_dir, train=split == "train", transform=transform,
@@ -255,8 +450,7 @@ class ReferenceImages(Dataset):
         transform = transforms.PILToTensor()
         if dataset == "imagenet":
             transform = transforms.Compose([transforms.Lambda(partial(center_crop_arr, size=size)), transform])
-            root = imagenet_root(data_dir) / ("train" if split == "train" else "val")
-            self.images = dataset_class(str(root), transform=transform)
+            self.images = open_imagenet_split(data_dir, split, transform)
         else:
             if split not in ("train", "test"):
                 raise ValueError(f"{dataset} only has train and test splits")
