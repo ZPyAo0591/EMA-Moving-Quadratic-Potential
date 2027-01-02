@@ -19,7 +19,7 @@
 │   ├── js/
 │   │   ├── math-config.js / math-render.js
 │   │   ├── navigation.js / overview.js
-│   │   ├── roadmap-data.js    # 30 nodes, 46 edges, geometry and adjacency
+│   │   ├── roadmap-data.js    # 29 nodes, 47 edges, geometry and adjacency
 │   │   ├── roadmap.js         # Graph UI, camera, inspector and trace
 │   │   ├── schedule-core.js   # Numerical kernel, no DOM access
 │   │   └── schedule.js        # Controls, chart, readout and CSV

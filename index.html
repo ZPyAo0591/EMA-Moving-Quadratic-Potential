@@ -4,14 +4,14 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Exponential Moving Average: Gradient Descent on Moving Quadratic Potentials</title>
-  <link rel="stylesheet" href="assets/css/tokens.css?v=34">
-  <link rel="stylesheet" href="assets/css/styles.css?v=34">
-  <link rel="stylesheet" href="assets/css/design-system.css?v=34">
-  <script src="assets/js/math-config.js?v=34"></script>
+  <link rel="stylesheet" href="assets/css/tokens.css?v=35">
+  <link rel="stylesheet" href="assets/css/styles.css?v=35">
+  <link rel="stylesheet" href="assets/css/design-system.css?v=35">
+  <script src="assets/js/math-config.js?v=35"></script>
   <script defer src="assets/vendor/mathjax-tex-svg.js"></script>
-  <script defer src="assets/js/math-render.js?v=34"></script>
-  <link rel="stylesheet" href="assets/css/navigation.css?v=34">
-  <link rel="stylesheet" href="assets/css/overview.css?v=34">
+  <script defer src="assets/js/math-render.js?v=35"></script>
+  <link rel="stylesheet" href="assets/css/navigation.css?v=35">
+  <link rel="stylesheet" href="assets/css/overview.css?v=35">
 </head>
 <body class="overview-body">
   <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -88,41 +88,42 @@
             <h3>Scale Law</h3>
             <p class="pillar-question">How large should the gain be?</p>
           </div>
-          <div class="pillar-equation">$$1-\beta_\infty=\frac{2b}{N\bigl(\sqrt{1-1/N}+\sqrt{\log(e+N/b)}\bigr)^2+b}$$</div>
+          <div class="pillar-equation">$$1-\beta_\infty=\frac{2b}{N+b},\qquad q_\infty^{(2)}=\frac{b}{N}$$</div>
           <div class="pillar-explanation">
             <p class="pillar-condition">Contractive constant-step minibatch SGD.</p>
-            <p>Decoupled weight decay enables contraction. Matching retained exposure to the stability target calibrates the gain for both WR and RR.</p>
+            <p>One-pass stability calibration matches stationary WR exposure variance to a single uniform dataset pass, yielding finite-sample guarantees for both WR and RR.</p>
           </div>
           <a class="text-link pillar-link" href="#prop-e2">Sampling assumptions &amp; bounds <span aria-hidden="true">↓</span></a>
         </article>
       </div>
       <div class="theory-join">
-        <div class="join-text"><span class="join-label">PROP. E.4</span><strong>From shape and scale to one schedule</strong>
-          <p>An effective-time floor connects the two results in a horizon-free EMA law.</p></div>
+        <div class="join-text"><span class="join-label">PROP. E.4–E.5</span><strong>From shape and scale to one schedule</strong>
+          <p>Combining the effective clock with the square-root balancing law (Prop. E.4–E.5) yields the hyperparameter-free Risk- / Regret-Minimax EMA schedule (Algorithm 1).</p></div>
         <a class="btn btn-outline" href="#algorithm">Algorithm 1 ↓</a>
       </div>
     </section>
     <section class="section-block" id="algorithm" tabindex="-1">
       <div class="section-heading"><span class="eyebrow">03 / METHOD</span><h2 class="section-title">Zero-Hyperparameter General EMA Law</h2></div>
       <p class="section-lead">
-        Calibrating the detached-suffix scaling $\sqrt{\alpha_t}$ to the universal stability ceiling $1-\beta_\infty$ (Proposition E.3) and using an effective-time floor gives a horizon-free schedule with no tunable EMA hyperparameters (Proposition E.4). Remark E.2 explains why the implemented schedule is not pointwise optimal for every unknown task.
+        Calibrating the effective clock $n_t$ to the one-pass stability reference $1-\beta_\infty=\frac{2b}{N+b}$ (Proposition E.3) yields a horizon-free floor schedule (Proposition E.4) and its square-root balanced minimax refinement (Proposition E.5). Remark E.2 explains why no task-agnostic schedule is pointwise optimal for every unknown progress profile.
       </p>
       <div class="algo-box">
         <div class="algo-header">
-          <span>Algorithm 1 · Hyperparameter-Free Minimax EMA Schedule</span>
-          <a class="text-link" href="./schedule/">Explore legacy schedule →</a>
+          <span>Algorithm 1 · Hyperparameter-Free Risk- / Regret-Minimax EMA Schedule</span>
+          <a class="text-link" href="./schedule/">Explore Algorithm 1 →</a>
         </div>
         <div class="algo-body">
-          <div class="algo-line"><span class="algo-num">1</span><div><strong>Input:</strong> Initial weights $\bm{w}_0$, update directions $\{\bm{u}_t\}$, step sizes $\{\alpha_t\}$, dataset size $N$, batch size $b$.</div></div>
-          <div class="algo-line"><span class="algo-num">2</span><div>Initialize $\widetilde{\bm{w}}_0 \gets \bm{w}_0$ and compute universal stability calibration</div></div>
-          <div class="algo-line"><span class="algo-num">3</span><div class="algo-step"><span class="algo-math">$1 - \beta_\infty \gets \dfrac{2b}{N\bigl(\sqrt{1 - 1/N} + \sqrt{\log(e + N/b)}\bigr)^2 + b}$</span><span class="algo-comment">asymptotic $1/N^2$ calibration (WR/RR)</span></div></div>
-          <div class="algo-line"><span class="algo-num">4</span><div><strong>for</strong> $t = 0, 1, \ldots$ <strong>do</strong></div></div>
-          <div class="algo-line"><span class="algo-num">5</span><div class="algo-math">$\bm{w}_{t+1} \gets \bm{w}_t - \alpha_t \bm{u}_t$</div></div>
-          <div class="algo-line"><span class="algo-num">6</span><div class="algo-step"><span class="algo-math">$1-\beta_t\gets\max\left\{\frac{\sqrt{\alpha_t/\max_{s\le t}\alpha_s}}{\sum_{k=0}^{t}\sqrt{\alpha_k/\max_{s\le k}\alpha_s}},(1-\beta_\infty)\sqrt{\frac{\alpha_t}{\max_{s\le t}\alpha_s}}\right\}$</span><span class="algo-comment">effective-time floor and KKT scaling</span></div></div>
+          <div class="algo-line"><span class="algo-num">1</span><div><strong>Input:</strong> Initial weights $\bm{w}_0$, update directions $\{\bm{u}_t\}$, step sizes $\{\alpha_t \ge 0\}$ ($\alpha_0 &gt; 0$), dataset size $N \ge 2$, batch size $1 \le b \le N$.</div></div>
+          <div class="algo-line"><span class="algo-num">2</span><div class="algo-step"><span class="algo-math">Initialize $\widetilde{\bm{w}}_0 \gets \bm{w}_0$, $n_{-1} \gets 0$, $\gamma \in \bigl\{1,\, \frac{\sqrt{11}-\sqrt{2}}{3}\sqrt{1+b/N}\bigr\}$.</span><span class="algo-comment">risk / regret</span></div></div>
+          <div class="algo-line"><span class="algo-num">3</span><div><strong>for</strong> $t = 0, 1, \ldots$ <strong>do</strong></div></div>
+          <div class="algo-line"><span class="algo-num">4</span><div class="algo-math">$\bm{w}_{t+1} \gets \bm{w}_t - \alpha_t \bm{u}_t$</div></div>
+          <div class="algo-line"><span class="algo-num">5</span><div class="algo-step"><span class="algo-math">$n_t \gets n_{t-1} + \sqrt{\alpha_t / \max_{s\le t}\alpha_s}$</span><span class="algo-comment">effective clock</span></div></div>
+          <div class="algo-line"><span class="algo-num">6</span><div class="algo-step"><span class="algo-math">$1 - \beta_t \gets \dfrac{n_t - n_{t-1}}{n_t}\max\!\left\{1,\, \gamma\sqrt{\dfrac{2b\,n_t}{N+b}}\right\}$</span><span class="algo-comment">balanced $\tau_T$ &amp; $q_T^{(2)}$</span></div></div>
           <div class="algo-line"><span class="algo-num">7</span><div class="algo-math">$\widetilde{\bm{w}}_{t+1} \gets \beta_t \widetilde{\bm{w}}_t + (1 - \beta_t)\bm{w}_{t+1}$</div></div>
           <div class="algo-line"><span class="algo-num">8</span><div><strong>end for</strong></div></div>
           <div class="algo-line"><span class="algo-num">9</span><div><strong>Output:</strong> Final EMA iterate $\widetilde{\bm{w}}_T$.</div></div>
         </div>
+        <p class="algo-note" style="padding:10px 18px 14px;margin:0;border-top:1px solid var(--border-subtle);font-size:0.86rem;color:var(--text-secondary);">$\gamma=1$ selects Risk-Minimax and $\gamma^\star=\frac{\sqrt{11}-\sqrt{2}}{3}\sqrt{1+b/N}$ selects Regret-Minimax (simplified branch $\frac{\sqrt{22}-2}{3}\sqrt{b n_t / N}$); for $n_t \le \gamma^{-2}(1-\beta_\infty)^{-1}$, the schedule reduces to weighted Polyak–Ruppert averaging.</p>
       </div>
     </section>
 
@@ -130,20 +131,20 @@
     <div class="detail-heading">
       <div class="section-heading"><span class="eyebrow">04 / THEORY DETAILS</span><h2 class="section-title">Assumptions and guarantees</h2></div>
       <nav class="detail-nav" aria-label="Theory details">
-        <a href="#prop-e1">E.1 · Shape</a><a href="#prop-e2">E.3 · Scale</a><a href="#prop-e3">E.4 · Schedule</a>
+        <a href="#prop-e1">E.1 · Shape</a><a href="#prop-e2">E.3 · Scale</a><a href="#prop-e3">E.4 · Schedule</a><a href="#prop-e5">E.5 · Minimax</a>
       </nav>
     </div>
     <section class="section-block proof-section" id="prop-e1" tabindex="-1">
       <div class="section-heading"><span class="eyebrow proof-shape">APPENDIX E.1</span><h2 class="section-title">Proposition E.1 · Finite-Time Minimax Functional</h2></div>
-      <p class="proof-scope"><strong>Scope.</strong> Under Theorem C.3, with $(\mu s_{\min}^2-m_P)V&gt;0$, $r\in[0,1)$ and $\mathbb E[L_P(w_s)-L_P(w_{s+1})]\le\bar\Delta_s$ for $\bar\Delta_s&gt;0$. The objective is the Schur-bounded risk-lag lower bound, not the exact population risk.</p>
+      <p class="proof-scope"><strong>Scope.</strong> Under Theorem C.3, with $(\mu s_{\min}^2-m_P)V&gt;0$, $r\in[0,1)$ and $\mathbb E[L_P(w_s)-L_P(w_{s+1})]\le\vartheta_s$ for $\vartheta_s&gt;0$. The objective is the Schur-bounded risk-lag lower bound, not the exact population risk.</p>
       <div class="equation-block"><div class="equation-caption">Weight functional <span>(E.1)</span></div>
         <div class="formula-banner math-scroll">$$\min_{\substack{q_{T,t}\ge0\\\sum_{t=0}^Tq_{T,t}=1}}\left\{\begin{aligned}
         &amp;\frac{1+r}{1-r}\frac{(\mu s_{\min}^2-m_P)V}{2}\sum_{t=0}^Tq_{T,t}^2\\
-        &amp;+\sum_{t=0}^Tq_{T,t}\sum_{s=t}^{T-1}\bar\Delta_s
+        &amp;+\sum_{t=0}^Tq_{T,t}\sum_{s=t}^{T-1}\vartheta_s
         \end{aligned}\right\}$$</div>
       </div>
       <h3 class="proof-subtitle">Terminal Scaling</h3>
-      <p>For $\bar\Delta_t=\Delta_0(t+1)^{-p}$, with $\Delta_0&gt;0$ and $p\in[0,2]$, let $c=(1-r)\Delta_0/[(1+r)(\mu s_{\min}^2-m_P)V]$.</p>
+      <p>For $\vartheta_t=\vartheta_0(t+1)^{-p}$, with $\vartheta_0&gt;0$ and $p\in[0,2]$, let $c=(1-r)\vartheta_0/[(1+r)(\mu s_{\min}^2-m_P)V]$.</p>
       <div class="scaling-table" role="table" aria-label="Terminal scaling cases">
         <div class="scaling-header" role="row"><span role="columnheader">Progress regime</span><span role="columnheader">Optimal terminal gain $1-\beta_{T-1}^\star$ · (E.2)</span></div>
         <div class="scaling-row" role="row"><div role="cell"><strong>$p=0$</strong><small>Discrete suffix, $T\ge M$</small></div><div class="scaling-math math-scroll" role="cell">$$\frac1M+\frac{c(M-1)}2=\sqrt{2c}+O(c)$$</div></div>
@@ -153,41 +154,46 @@
       <p>Here $M\in\mathbb N$ uniquely satisfies $cM(M-1)&lt;2\le cM(M+1)$, and $u&gt;1$ solves $u-1-\log u=c^{-1}$. The $O(c)$ term is as $c\to0$.</p>
       <h3 class="proof-subtitle">Detached-suffix realization</h3>
       <p>The unique minimizer is supported on $\{T_0,\ldots,T\}$. Its successive weights satisfy, for $T_0\le t&lt;T$,</p>
-      <div class="formula-banner math-scroll">$$q_{T,t+1}^\star-q_{T,t}^\star=\frac{(1-r)\bar\Delta_t}{(1+r)(\mu s_{\min}^2-m_P)V}.$$</div>
+      <div class="formula-banner math-scroll">$$q_{T,t+1}^\star-q_{T,t}^\star=\frac{(1-r)\vartheta_t}{(1+r)(\mu s_{\min}^2-m_P)V}.$$</div>
       <p>For $T_0\ge1$, reset $\beta_{T_0-1}^\star=0$; earlier decay values may be arbitrary in $[0,1)$. On the suffix ($T_0\le t&lt;T$),</p>
       <div class="formula-banner math-scroll">$$1-\beta_t^\star=\frac{q_{T,t+1}^\star}{\sum_{j=0}^{t+1}q_{T,j}^\star}.$$</div>
       <div class="scope-note"><strong>Boundary case.</strong> At $p=0$, $c=2/[T(T+1)]$, the solution is $1-\beta_t^\star=2/(t+2)$. This is not Algorithm 1. <strong>Remark E.2.</strong> Distinct task-specific minimizers of (E.1) imply a strictly positive worst-case surrogate optimality gap (E.6); a schedule using only training configuration cannot be pointwise optimal for all such tasks.</div>
     </section>
     <section class="section-block proof-section" id="prop-e2" tabindex="-1">
-      <div class="section-heading"><span class="eyebrow proof-scale">APPENDIX E.2</span><h2 class="section-title">Proposition E.3 · Sampling Guarantees</h2></div>
-      <p class="proof-scope"><strong>Scope.</strong> Decoupled weight decay ($\lambda&gt;\rho\ge0$, Theorem D.2 and Corollary D.3) gives projection-free boundedness and contraction $r=1-\alpha(\lambda-\rho)\in[0,1)$ in contractive minibatch SGD. Proposition E.3 assumes constant step size, constant EMA $\beta\in(0,1)$ and $q_\infty^{(2)}=(1-\beta)/(1+\beta)&lt;\alpha(\lambda-\rho)$.</p>
-      <p>For equal-size RR minibatches ($N/b\in\mathbb N$), Eq. (E.9) bounds the centered exposure variance by</p>
-      <div class="equation-block"><div class="equation-caption">Centered exposure variance <span>(E.9)</span></div><div class="formula-banner math-scroll">$$\begin{aligned}&amp;\frac{1}{N}\sum_j\left[\sum_{\ell=1}^N a_{j,\ell}^2-\frac1N\left(\sum_{\ell=1}^N a_{j,\ell}\right)^2\right]\\&amp;\qquad\le\frac{1-b/N}{N}M_{T,2}.\end{aligned}$$</div></div>
-      <p>The centered variance vanishes at $b=N$. At $\eta=(e+N/b)^{-1}$, the ceiling (E.7) yields the following normalized asymptotic contributions:</p>
+      <div class="section-heading"><span class="eyebrow proof-scale">APPENDIX E.2</span><h2 class="section-title">Proposition E.3 · One-Pass Stability Calibration</h2></div>
+      <p class="proof-scope"><strong>Scope.</strong> In any constant-parameter contractive minibatch setting ($N\ge2$, $1\le b\le N$, $r_t\equiv r\in[0,1)$, $\psi_t\equiv\psi&gt;0$, $b_t\equiv b$, $\beta_t\equiv\beta\in[0,1)$), minimizing the stationary mean lag $\tau_\infty(\beta)=\beta/(1-\beta)$ subject to the stationary unsmoothed WR exposure constraint $\mathbb{E}[\mathcal{V}_{\mathrm{WR}}(\beta)]\le\mathbb{E}[\mathcal{V}_{\mathrm{ref}}]=(1-1/N)/N^2$ yields a unique closed-form calibration.</p>
+      <div class="equation-block"><div class="equation-caption">One-pass stability calibration <span>(E.8)</span></div><div class="formula-banner math-scroll">$$\beta_\infty=\frac{N-b}{N+b},\quad 1-\beta_\infty=\frac{2b}{N+b},\quad q_\infty^{(2)}=\frac{b}{N},\quad \tau_\infty=\frac{N-b}{2b}.$$</div></div>
+      <p>For any fixed horizon $T\ge1$ and $\eta\in(0,1)$, with probability at least $1-\eta$, Eq. (E.9) bounds the normalized centered exposure variance $\mathcal{V}_T$:</p>
       <div class="sampling-comparison">
-        <div><span>WITH REPLACEMENT · WR</span><strong>$\sqrt{2}/N$</strong><small>Combined bound</small><p>Stochastic exposure term: at most $1/N^2$.</p></div>
-        <div><span>RANDOM RESHUFFLING · RR</span><strong>$\sqrt{3}/N$</strong><small>Combined bound</small><p>Stochastic exposure term: at most $2/N^2$.</p></div>
+        <div><span>WR &amp; RR · $\beta\in[\beta_\infty,1)$</span><strong>$V_T\le\dfrac{1+\sqrt{2/(N\eta)}}{N^2}$</strong><small>Finite-sample high-prob. bound</small><p>Holds for both with-replacement and random reshuffling.</p></div>
+        <div><span>RR SHARPENING · $\beta=\beta_\infty$, $m=N/b\in\mathbb{N}$</span><strong>$V_T\le\dfrac{1+\beta_\infty^{N/b}}{2N^2}\!\left(1+\sqrt{\dfrac{2}{\eta(N-1)}}\right)$</strong><small>Strictly less than $\dfrac{1+e^{-2}}{2N^2}\bigl(1+\sqrt{\frac{2}{\eta(N-1)}}\bigr)$</small><p>At $b=N$, $V_T=0$ identically under RR.</p></div>
       </div>
-      <div class="scope-note"><strong>Interpretation.</strong> Both sampling schemes attain $O(1/N)$ high-probability stability under the stated conditions. These are normalized stability contributions, not the entire generalization bound.</div>
+      <div class="scope-note"><strong>Interpretation.</strong> The calibration achieves exposure effective sample size $b/q_\infty^{(2)}=N$ and order-optimal $\Theta(b/N)$ decay rate (Eq. E.8–E.9), providing the stability reference used by Propositions E.4 and E.5.</div>
     </section>
     <section class="section-block proof-section" id="prop-e3" tabindex="-1">
-      <div class="section-heading"><span class="eyebrow proof-schedule">APPENDIX E.3</span><h2 class="section-title">Proposition E.4 · Schedule Guarantees</h2></div>
-      <p class="proof-scope"><strong>Scope.</strong> With $1-\beta_\infty\in(0,1)$ from Eq. (E.7), nonnegative learning rates with $\alpha_0&gt;0$, $T\ge1$, and the gain in Eq. (E.10), with $0/0=0$. The schedule starts with $\beta_0=0$ and freezes at $\alpha_t=0$.</p>
-      <div class="formula-banner math-scroll">$$\begin{gathered}1-\beta_t=\max\left\{\frac{\sqrt{\alpha_t/\max_{s\le t}\alpha_s}}{\sum_{k=0}^{t}\sqrt{\alpha_k/\max_{s\le k}\alpha_s}},(1-\beta_\infty)\sqrt{\frac{\alpha_t}{\max_{s\le t}\alpha_s}}\right\},\\ \beta_{m:T}\le\frac{\sum_{k=0}^{m-1}\sqrt{\alpha_k/\max_{s\le k}\alpha_s}}{\sum_{k=0}^{T-1}\sqrt{\alpha_k/\max_{s\le k}\alpha_s}}\quad(0\le m&lt;T).\end{gathered}$$</div>
-      <p>Under constant positive step sizes, $1-\beta_t=\max\{1/(t+1),1-\beta_\infty\}$. Inserting zero-step-size updates leaves the EMA and effective-time state unchanged.</p>
-      <h3 class="proof-subtitle">Tracking lag</h3>
-      <p>Under bounded updates (Assumption A.2(4)), the tracking bound is independent of the schedule shape:</p>
-      <div class="formula-banner math-scroll">$$\|\widetilde{\bm w}_T-\bm w_T\|\le\frac{G\max_{s&lt;T}\alpha_s}{1-\beta_\infty}.$$</div>
-      <h3 class="proof-subtitle">Squared-weight mass</h3>
-      <div class="equation-block"><div class="equation-caption"><span>Finite-time bound, $T\ge1$</span><span>(E.11)</span></div><div class="formula-banner math-scroll">$$\begin{gathered}\frac1T\le q_T^{(2)}\le q_\infty^{(2)}+\frac{1-q_\infty^{(2)}}{\sum_{k=0}^{T-1}\sqrt{\alpha_k/\max_{s\le k}\alpha_s}},\\ q_\infty^{(2)}=\frac{1-\beta_\infty}{1+\beta_\infty}.\end{gathered}$$</div></div>
-      <p>For constant positive step sizes, let $m=\lfloor(1-\beta_\infty)^{-1}\rfloor$. Then $q_T^{(2)}=1/T$ for $T\le m$, and $q_T^{(2)}=q_\infty^{(2)}+\beta_\infty^{2(T-m)}(1/m-q_\infty^{(2)})$ for $T&gt;m$. If $\sum_{k=0}^{\infty}\sqrt{\alpha_k/\max_{s\le k}\alpha_s}=\infty$, then $\mathbb{E}p_T(P)\to0$ under Assumption A.2(1) with nonnegative summable progress. If additionally $\alpha_t/\max_{s\le t}\alpha_s\to0$, then $q_T^{(2)},\chi_T^\star(r)\to0$ for fixed $r&lt;1$.</p>
-      <div class="scope-note"><strong>Interpretation.</strong> The stability calibration is asymptotic; Eq. (E.11) supplies the finite-time mass bound. Neither result asserts task-specific risk optimality or extends the constant-step stability proof to arbitrary learning rates.</div>
+      <div class="section-heading"><span class="eyebrow proof-schedule">APPENDIX E.3</span><h2 class="section-title">Proposition E.4 · Horizon-Free Floor Schedule</h2></div>
+      <p class="proof-scope"><strong>Scope.</strong> With $1-\beta_\infty=\frac{2b}{N+b}\in(0,1]$ from Eq. (E.8) ($1\le b\le N$), $q_\infty^{(2)}=\frac{b}{N}$, nonnegative step sizes $\alpha_t\ge0$ ($\alpha_0&gt;0$), effective increment $a_t=\sqrt{\alpha_t/\max_{s\le t}\alpha_s}$, and effective clock $n_t=\sum_{k=0}^t a_k$ ($n_{-1}=0$).</p>
+      <div class="equation-block"><div class="equation-caption"><span>Horizon-free floor schedule</span><span>(E.13)</span></div><div class="formula-banner math-scroll">$$1-\beta_t=\max\left\{\frac{a_t}{n_t},\;\frac{2b}{N+b}\,a_t\right\}\qquad(t\ge0).$$</div></div>
+      <p>The schedule initializes with $\beta_0=0$, freezes at $\alpha_t=0$, and satisfies $\beta_{m:T}\le n_{m-1}/n_{T-1}$ ($0\le m&lt;T$). Under constant positive step sizes ($t_\star=\lfloor(1-\beta_\infty)^{-1}\rfloor$), $q_T^{(2)}=1/T$ for $T\le t_\star$ and $q_T^{(2)}=q_\infty^{(2)}+\beta_\infty^{2(T-t_\star)}(1/t_\star-q_\infty^{(2)})$ for $T&gt;t_\star$.</p>
+      <h3 class="proof-subtitle">Squared-weight mass &amp; tracking lag</h3>
+      <div class="equation-block"><div class="equation-caption"><span>Finite-time bound, $T\ge1$</span><span>(E.14)</span></div><div class="formula-banner math-scroll">$$\frac1T\le q_T^{(2)}\le\frac{b}{N}+\frac{1-b/N}{n_{T-1}},\qquad \|\widetilde{\bm w}_T-\bm w_T\|\le\frac{\beta_\infty}{1-\beta_\infty}(\max_{s&lt;T}G_s)(\max_{s&lt;T}\alpha_s)\ \ (b\le N/3).$$</div></div>
+      <p>For $b&lt;N/3$, the schedule attains $(2,3/2)$-bicriteria and $9/8$ oracle asymptotic optimality against simplex competitors, together with exact $1\times$ single-copy EMA minimaxity over step-size sequences. If $\sum_{k=0}^\infty a_k=\infty$, then $\mathbb{E}p_T(P)\to0$ under nonnegative summable progress; if additionally $\alpha_t/\max_{s\le t}\alpha_s\to0$, then $q_T^{(2)},\chi_T^\star(r)\to0$ for fixed $r&lt;1$.</p>
+      <div class="scope-note"><strong>Interpretation.</strong> Eq. (E.13)–(E.14) give the baseline horizon-free floor schedule calibrated to $1-\beta_\infty$; Proposition E.5 replaces its constant floor with the square-root balanced schedule implemented in Algorithm 1.</div>
+    </section>
+    <section class="section-block proof-section" id="prop-e5" tabindex="-1">
+      <div class="section-heading"><span class="eyebrow proof-schedule">APPENDIX E.3</span><h2 class="section-title">Proposition E.5 · Square-Root Balanced Minimax Schedule</h2></div>
+      <p class="proof-scope"><strong>Scope.</strong> Under the setup of Proposition E.4 ($1\le b\le N$, $1-\beta_\infty=\frac{2b}{N+b}$), for any $\gamma\in(0,1]$, replacing the constant floor in Eq. (E.13) with a square-root floor balances stability mass and tracking lag across all horizons.</p>
+      <div class="equation-block"><div class="equation-caption"><span>Square-root balanced schedule</span><span>(E.23)</span></div><div class="formula-banner math-scroll">$$1-\beta_t=\frac{n_t-n_{t-1}}{n_t}\max\!\left\{1,\,\gamma\sqrt{\frac{2b\,n_t}{N+b}}\right\}\qquad(t\ge0).$$</div></div>
+      <p>For $n_t\ge(1-\beta_\infty)^{-1}$, the gain satisfies $1-\beta_t\le 1-\beta_\infty$, and for all $T\ge1$ it yields balanced finite-time bounds:</p>
+      <div class="equation-block"><div class="equation-caption"><span>Balanced mass and tracking bounds</span><span>(E.24)</span></div><div class="formula-banner math-scroll">$$q_T^{(2)}\le\max\!\left\{\frac{1}{n_{T-1}},\,\gamma\sqrt{\frac{2b}{(N+b)n_{T-1}}}\right\},\qquad \frac{1}{\max_{s&lt;T}\alpha_s}\sum_{t=0}^{T-1}\alpha_t\beta_{t:T}\le\frac{1}{\gamma}\sqrt{\frac{(N+b)n_{T-1}}{2b}}.$$</div></div>
+      <p>Under constant step sizes ($\gamma^2(1-\beta_\infty)T\ge1$), both $\tau_T/T$ and $q_T^{(2)}/q_\infty^{(2)}$ decay at rate $O\bigl(((1-\beta_\infty)T)^{-1/2}\bigr)$, matching the universal lower bound $\frac{\sqrt{2}}{3\sqrt{(1-\beta_\infty)T}}$ for $b&lt;N/3$.</p>
+      <div class="scope-note"><strong>Risk- vs. Regret-Minimax ($\gamma$).</strong> Under $\max\{\|\bm{q}\|_2^2/q_\infty^{(2)},\,\varrho\,\tau_T(\bm{q})/T\}$ with $\varrho\in[0,1]$ as $x_T=q_\infty^{(2)}T\to\infty$, $\gamma=1$ is asymptotically Risk-Minimax on $(0,1]$, while minimax regret uniquely yields $\gamma^\star=\frac{\sqrt{11}-\sqrt{2}}{3}\sqrt{1+b/N}\in(0,1]$ (Algorithm 1).</div>
     </section>
     <section class="section-block companion-section">
       <div class="section-heading"><span class="eyebrow">05 / EXPLORE</span><h2 class="section-title">Interactive Companion Pages</h2></div>
       <div class="card-grid-2">
         <div class="card card-accent-teal">
-          <span class="card-tag tag-opt">Sub-Page 1 · 30 Theoretical Results</span>
+          <span class="card-tag tag-opt">Sub-Page 1 · 29 Theoretical Results</span>
           <h3>Interactive Theory Dependency Tree</h3>
           <p>
             Inspect the proof graph across Appendices A–F with LaTeX equations, stage filters, and instant upstream/downstream dependency highlighting—from variational foundations to Algorithm 1.
@@ -195,10 +201,10 @@
           <a class="btn btn-outline" href="./roadmap/" style="margin-top:6px;">Open Theory Roadmap →</a>
         </div>
         <div class="card card-accent-blue">
-          <span class="card-tag tag-sched">Sub-Page 2 · Legacy $\beta_t$ Calculator</span>
-          <h3>Legacy EMA &amp; Mass-Matched Constant $\beta$ Explorer</h3>
+          <span class="card-tag tag-sched">Sub-Page 2 · Algorithm 1 Calculator</span>
+          <h3>Algorithm 1 · Interactive Schedule Explorer</h3>
           <p>
-            Explore the earlier bias-normalized schedule with dataset size $N$, batch size $b$, horizon $E$, and Constant / Cosine / Step LR. The original numerical engine is retained for comparison; it does not simulate the current effective-time Algorithm 1.
+            Simulate the current Algorithm 1 directly with dataset size $N$, batch size $b$, horizon $E$, and Constant / Cosine / Step LR. Switch between Risk-Minimax ($\gamma=1$) and Regret-Minimax ($\gamma^\star$), and compare against the Prop. E.4 floor, mass-matched $\beta^\star$, and fixed $\beta$ references.
           </p>
           <a class="btn btn-outline" href="./schedule/" style="margin-top:6px;">Open Schedule Explorer →</a>
         </div>
@@ -214,7 +220,7 @@
   title     = {Exponential Moving Average: Gradient Descent on Moving Quadratic Potentials},
   author    = {Anonymous Authors},
   note      = {Under review at the International Conference on Machine Learning (ICML)},
-  year      = {2026}
+  year      = {2027}
 }</pre>
       </div>
     </section>
@@ -224,7 +230,7 @@
     </footer>
   </main>
 
-  <script defer src="assets/js/overview.js?v=34"></script>
-  <script defer src="assets/js/navigation.js?v=34"></script>
+  <script defer src="assets/js/overview.js?v=35"></script>
+  <script defer src="assets/js/navigation.js?v=35"></script>
 </body>
 </html>

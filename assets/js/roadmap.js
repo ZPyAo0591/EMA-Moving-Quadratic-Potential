@@ -1,7 +1,7 @@
 /* ============================================================================
-   EMA Theory Roadmap — Public Showcase Edition (30 Clean Results)
+   EMA Theory Roadmap — Public Showcase Edition (29 Clean Results)
    Stage I (App. A) | Stage II (App. B) | Stage III-A (App. C) & III-B (App. D)
-   Stage IV (App. E: Prop. E.1, E.2, E.3 & Alg. 1) | Stage V (App. F: Lem. F.1–F.11)
+   Stage IV (App. E: Prop. E.1, E.3, E.4, E.5 & Alg. 1) | Stage V (App. F: Lem. F.1–F.9)
    Orthogonal proof routes and separate core/all-result reading views.
    ============================================================================ */
 
@@ -129,9 +129,9 @@ function initDiagram() {
   });
 }
 
-const CORE_IDS = new Set(['A1', 'A2', 'A3', 'A4', 'A5', 'B1', 'B2', 'B3', 'B4', 'F1', 'F2', 'F3']);
-const FUNC_BRANCH_IDS = new Set(['A1', 'A2', 'A4', 'B1', 'B2', 'B4', 'C1', 'C2', 'C3', 'E1', 'E3', 'ALG1', 'F1', 'F2', 'F3', 'F5', 'F6']);
-const STAB_BRANCH_IDS = new Set(['A1', 'A2', 'A4', 'A5', 'B1', 'B2', 'B3', 'B4', 'D1', 'D2', 'D3', 'E2', 'E3', 'ALG1', 'F4', 'F7', 'F8', 'F9', 'F10', 'F11']);
+const CORE_IDS = new Set(['A1', 'A2', 'A3', 'A4', 'A5', 'B1', 'B2', 'B3', 'B4', 'F1', 'F2']);
+const FUNC_BRANCH_IDS = new Set(['A1', 'A2', 'A4', 'B1', 'B2', 'B4', 'C1', 'C2', 'C3', 'E1', 'E3', 'E5', 'ALG1', 'F1', 'F2', 'F4']);
+const STAB_BRANCH_IDS = new Set(['A1', 'A2', 'A4', 'A5', 'B1', 'B2', 'B3', 'B4', 'D1', 'D2', 'D3', 'E2', 'E3', 'E5', 'ALG1', 'F3', 'F5', 'F6', 'F7', 'F8', 'F9']);
 
 function matchesFilter(node) {
   if (activeFilter === 'all') return true;
