@@ -1,6 +1,6 @@
 """Passive EMA bank; update only after a successful optimizer update.
 
-Algorithm 1, Proposition E.4 of the accompanying paper.
+Algorithm 1, Proposition E.5 of the accompanying paper.
 """
 import math
 from copy import deepcopy
@@ -27,7 +27,7 @@ class EMA:
             raise ValueError("Constant EMA decay must be in [0, 1)")
         if buffers not in ("copy", "ema"):
             raise ValueError("Invalid EMA buffer policy")
-        if method not in ("constant", "risk_minimax", "regret_minimax", "calibrated_constant", "averaging_only", "calibration_only", "no_lr_scaling", "one_epoch_calibration"):
+        if method not in ("constant", "risk_minimax", "regret_minimax", "calibrated_constant", "averaging_only", "calibration_only", "no_lr_scaling", "one_epoch_calibration", "e4_schedule"):
             raise ValueError(f"Unknown EMA method: {method}")
         self.method = method
         self.decay = decay
@@ -56,6 +56,8 @@ class EMA:
         a = 1.0 if self.method == "no_lr_scaling" else math.sqrt(lr / self.lr_max)
         self.clock += a
         early = a / self.clock
+        if self.method == "e4_schedule":
+            return min(1.0, max(early, a * self.delta))
         late = (a / self.clock) * self.gamma * math.sqrt(self.delta * self.clock)
         if self.method == "averaging_only":
             return min(1.0, early)
