@@ -7,8 +7,8 @@ import argparse
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-NATIVE_SIZE = {"cifar10": 32, "mnist": 28, "cifar100": 32}
-EXPECTED_COUNT = {"cifar10": 50_000, "mnist": 60_000, "cifar100": 50_000}
+NATIVE_SIZE = {"cifar10": 32, "mnist": 28, "cifar100": 32, "imagenet": 256}
+EXPECTED_COUNT = {"cifar10": 50_000, "mnist": 60_000, "cifar100": 50_000, "imagenet": 1_281_167}
 
 
 def main():
